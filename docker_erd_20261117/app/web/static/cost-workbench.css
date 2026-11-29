@@ -116,7 +116,7 @@ html body.cost-workbench .ca-steps li.ca-pop .ca-dot{animation:none}
 html body.cost-workbench .ca-steps li.ca-pop[data-status=DONE] .ca-dot:after{display:none}
 html body.cost-workbench .ca-head-ic[data-status=WAITING]{animation:none;box-shadow:none}
 html body.cost-workbench .ca-chips span{background:#f5f6f7;border-radius:0;font-weight:400}
-html body.cost-workbench .ca-orb{width:26px;height:26px;border:2px solid #dde0e4;border-top-color:#df1b36;border-radius:50%;animation:ca-spin 1s linear infinite}
+html body.cost-workbench .ca-orb{width:22px;height:22px;box-sizing:border-box;border:2px solid #e6e8eb;border-top-color:#df1b36;border-radius:50%;will-change:transform;animation:ca-spin 1.4s cubic-bezier(.45,.05,.55,.95) infinite}
 html body.cost-workbench .ca-orb i,html body.cost-workbench .ca-orb:after,html body.cost-workbench .ca-shimmer{display:none}
 html body.cost-workbench .ca-live-feed li[aria-current=true]{background:#eef0f3}
 html body.cost-workbench .ca-live-feed li[aria-current=true] span:after{display:none}
