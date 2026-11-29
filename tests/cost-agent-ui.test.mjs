@@ -412,6 +412,20 @@ test('review card: blocking items first with the suggestion and three actions, n
   assert.ok(html.includes('재검토') && html.includes('$1.74') && html.includes('$1.40'));
 });
 
+test('review card does not reuse the stepper dot class (its 8px legend style shrank the step dots)', () => {
+  const html = renderReview(reviewQ, { approval: { verdict: '재검토' }, simulation: { hourlyCost: 1.4, candidatePrice: 1.74 } });
+  assert.ok(!/class="ca-dot\b/.test(html));
+  assert.ok(!html.includes('💡'));
+});
+
+test('review card reads like a business form: summary table, recommended action row, segmented actions', () => {
+  const html = renderReview(reviewQ, { approval: { verdict: '재검토' }, simulation: { hourlyCost: 1.4, candidatePrice: 1.74 } });
+  assert.ok(html.includes('class="ca-rv-summary"'));
+  for (const label of ['막는 것', '참고', '제안가', '시간당 원가']) assert.ok(html.includes(`<dt>${label}</dt>`));
+  assert.ok(html.includes('권장 조치'));
+  assert.ok(html.includes('ca-rv-level') && html.includes('>재검토<'));
+});
+
 test('remaining blocking decisions', () => {
   assert.equal(reviewRemaining([{ value: '' }]), 1);
   assert.equal(reviewRemaining([{ value: 'apply' }, { value: 'fix' }]), 0);

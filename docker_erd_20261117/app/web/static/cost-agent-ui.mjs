@@ -257,8 +257,8 @@ export function renderReview(q, s) {
     const c = code(f), m = f.meta, sug = m.suggestion;
     const chipF = byName[`reason:${c}`], textF = byName[`reason_text:${c}`];
     return `<article class="ca-rv-item" data-code="${esc(c)}">
-      <p class="ca-rv-msg">${esc(m.message)}</p>
-      ${sug ? `<div class="ca-rv-sug"><span aria-hidden="true">💡</span><div><b>${esc(sug.label)}</b><small>${esc(sug.effect)}</small></div></div>` : ''}
+      <div class="ca-rv-row"><span class="ca-rv-level">${esc(m.level || '재검토')}</span><p class="ca-rv-msg">${esc(m.message)}</p></div>
+      ${sug ? `<div class="ca-rv-sug"><span class="ca-rv-sug-k">권장 조치</span><div><b>${esc(sug.label)}</b><small>${esc(sug.effect)}</small></div></div>` : ''}
       <input type="hidden" name="${esc(f.name)}" value="${esc(f.value ?? '')}" data-rv>
       <div class="ca-rv-actions" role="radiogroup" aria-label="처리 방법">${f.options.map(o => `<button type="button" class="ca-rv-act" role="radio" data-rv-set="${esc(f.name)}" data-value="${esc(o.value)}" aria-pressed="${String(o.value) === String(f.value)}"><b>${esc(o.label)}</b><small>${esc(o.value === 'fix' && m.fix_step ? `'${m.fix_step}' 단계로` : RV_ACTION_HINT[o.value] || '')}</small></button>`).join('')}</div>
       ${chipF ? `<div class="ca-rv-chips" data-rv-when="${esc(f.name)}" ${f.value === 'proceed' ? '' : 'hidden'}><span>진행 사유</span>${chipF.options.map(o => `<label class="ca-chip"><input type="radio" name="${esc(chipF.name)}" value="${esc(o.value)}" data-rv ${String(o.value) === String(chipF.value) ? 'checked' : ''}><span>${esc(o.label)}</span></label>`).join('')}
@@ -274,9 +274,9 @@ export function renderReview(q, s) {
   return `<div class="ca-card ca-question ca-review" role="form" aria-label="${esc(q.title)}" data-qid="${esc(q.id)}">
     <p class="ca-step-label">STEP ${STEP_ORDER.indexOf('REVIEW') + 1} · 승인 검토 · 담당자 확인</p>
     <div class="ca-rv-head"><h3>승인 전 확인</h3><span class="ca-rv-verdict" data-verdict="${esc(verdict)}">${esc(verdict)}</span></div>
-    <p class="ca-desc">막는 것 ${blocks.length}개 · 참고 ${notes.length}개${r.candidatePrice != null ? ` · 제안가 ${usd(r.candidatePrice)} · 원가 ${usd(r.hourlyCost)}` : ''}</p>
-    ${blocks.length ? `<section class="ca-rv-section"><h4><i class="ca-dot ca-dot-block" aria-hidden="true"></i>막는 것 <small>고칠지, 그대로 진행할지 골라 주세요</small></h4>${blocks.map(blockCard).join('')}</section>` : ''}
-    ${notes.length ? `<section class="ca-rv-section"><h4><i class="ca-dot" aria-hidden="true"></i>참고 <small>보고서에 단서로 들어가요 · 고칠 것만 고르세요</small></h4><ul class="ca-rv-notes">${notes.map(noteRow).join('')}</ul></section>` : ''}
+    <dl class="ca-rv-summary"><div><dt>막는 것</dt><dd>${blocks.length}건</dd></div><div><dt>참고</dt><dd>${notes.length}건</dd></div>${r.candidatePrice != null ? `<div><dt>제안가</dt><dd>${usd(r.candidatePrice)}</dd></div><div><dt>시간당 원가</dt><dd>${usd(r.hourlyCost)}</dd></div>` : ''}</dl>
+    ${blocks.length ? `<section class="ca-rv-section"><h4><i class="ca-rv-mark" data-kind="block" aria-hidden="true"></i>막는 것 <small>고칠지, 그대로 진행할지 골라 주세요</small></h4>${blocks.map(blockCard).join('')}</section>` : ''}
+    ${notes.length ? `<section class="ca-rv-section"><h4><i class="ca-rv-mark" aria-hidden="true"></i>참고 <small>보고서에 단서로 들어가요 · 고칠 것만 고르세요</small></h4><ul class="ca-rv-notes">${notes.map(noteRow).join('')}</ul></section>` : ''}
     <div class="ca-actions ca-rv-foot"><span class="ca-rv-left" aria-live="polite">${left ? `막는 것 ${left}개 남음` : '모두 정했어요'}</span><button type="button" class="ca-btn ca-btn-primary" data-submit ${left ? 'disabled' : ''}>${esc(q.submit_label)}</button></div>
     <div class="ca-error" role="alert"></div>
   </div>`;
