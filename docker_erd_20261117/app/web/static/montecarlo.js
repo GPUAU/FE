@@ -11,9 +11,9 @@
  const month=value=>value.replace('-','.');
  const stages=['가격 이력 확인','월별 변화 분석','미래 경로 생성','가격 범위 정리'];
  VIEWS.push('forecast');GRP_KEY.forecast='gBiz';PAGES.forecast={grp:'forecast',tools:false};PAGE_KEY.forecast='pForecast';
- SH.ko.pForecast='몬테카를로 시뮬레이션';SH.ko.d_forecast='계약 기간 중 시장 단가 변동 범위에서 제안가가 어느 수준인지 확인합니다.';
+ SH.ko.pForecast='장기계약 시뮬레이션';SH.ko.d_forecast='계약 기간 중 시장 단가 변동 범위에서 제안가가 어느 수준인지 확인합니다.';
  READABLE_PAGES.forecast=['장기계약 가격 검토','장기계약 가격 변동 시뮬레이션','계약 기간 중 시장 단가 변동 범위에서 제안가가 어느 수준인지 확인합니다.'];
- PORTAL_ROUTES.push(['forecast','몬테카를로 시뮬레이션','장기계약 제안가 vs 향후 시장 단가','graph-up-arrow','미래가격 예측 몬테카를로 시뮬레이션']);
+ PORTAL_ROUTES.push(['forecast','장기계약 시뮬레이션','장기계약 제안가 vs 향후 시장 단가','graph-up-arrow','미래가격 예측 몬테카를로 시뮬레이션']);
  const root=document.createElement('section');root.id='v-forecast';root.className='view';root.hidden=true;$('content').append(root);
  function settings(){return S.core.validateSettings({nPaths:Number($('mfPaths').value),seed:$('mfSeed').value.trim()===''?NaN:Number($('mfSeed').value),blockLength:$('mfBlock').value.trim()===''?NaN:Number($('mfBlock').value),jumpProbability:$('mfJump').value.trim()===''?NaN:Number($('mfJump').value)/100});}
  function status(text,error=false){$('mfStatus').textContent=text;$('mfStatus').className='mf-status'+(error?' is-error':'');}

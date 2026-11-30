@@ -190,3 +190,10 @@
  #v-forecast .mfs-steps b{color:#262d38;margin-right:6px}
  body.mfs-noscroll{overflow:hidden}
  @media(max-width:1200px){#v-forecast .mfs-v-grid{grid-template-columns:1fr}#v-forecast .mfs-v-cell+.mfs-v-cell{border-left:0;border-top:1px solid #e2e6ed}}
+ #v-forecast .mfs-v-titles{flex:1 1 320px;min-width:0}
+ #v-forecast .mfs-v-titles h3{margin:0;font-size:19px;font-weight:500;letter-spacing:-.5px;color:#262d38}
+ #v-forecast .mfs-v-titles p{margin:6px 0 0;font-size:13px;color:#596577}
+ #v-forecast .mfs-v-titles p b{color:#be1035;font-weight:700}
+ #v-forecast .mfs-v-titles h3{max-width:none;width:auto;flex:none;word-break:keep-all}
+ #v-forecast .mfs-v-titles p b{white-space:nowrap}
+ #v-forecast .mfs-v-titles h3,#v-forecast .mfs-v-titles p{text-wrap:wrap}

@@ -58,7 +58,7 @@
  let HLO=-2e6,HHI=4e6,HB=30,HW=(HHI-HLO)/HB;
  let charts=[];
 
- const verdictOf=p=>p>=0.75?{k:'strong',b:'강력 방어 · Go',t:'향후 시장 단가 상위 25% 이내 가격입니다'}:p>=0.5?{k:'go',b:'방어 유효 · Go',t:'향후 시장 단가 중앙값보다 높은 가격입니다'}:{k:'nogo',b:'방어 미흡 · No-Go',t:'향후 시장 단가 중앙값보다 낮아 지금 묶을 이유가 약합니다'};
+ const verdictOf=p=>p>=0.75?{k:'strong',b:'강력 방어 · Go',t:'향후 시장 단가 상위 25% 이내'}:p>=0.5?{k:'go',b:'방어 유효 · Go',t:'향후 시장 단가 중앙값 이상'}:{k:'nogo',b:'방어 미흡 · No-Go',t:'향후 시장 단가 중앙값 미만'};
  // 보조 체크: 우리 체급(GPUaaS) 현재 견적 범위 대비 제안가
  function guard(price){const pts=termPts(TIERS[0].pts).map(([n,v])=>[n,v]).sort((a,b)=>a[1]-b[1]),lo=pts[0],hi=pts[pts.length-1],md=med(termPts(TIERS[0].pts)),d=price/md-1,dm=Math.abs(d)<0.005?`중앙값 ${money(md)}과 같음`:`중앙값 ${money(md)} 대비 ${d>=0?'+':'−'}${Math.abs(Math.round(d*100))}%`;
   if(price>hi[1])return {k:'warn',t:'최고 견적 초과',s:`${hi[0]} ${money(hi[1])}보다 높음 · 고객 설득 근거 필요`};
@@ -70,12 +70,12 @@
   <div class="mf-heading mfc-heading"><div><h2>B300 장기 고정가 검토 (3년 · 5년)</h2><p>베라루빈을 바로 살 수 있게 되면 B300 가격이 내려갑니다. 지금 제안가로 묶으면 향후 시장 단가 대비 어느 수준인지 판정합니다</p></div></div>
   <div class="mf-layout"><div class="mf-main mfc-main">
    <section class="mfs-verdict">
-    <div class="mfs-v-head"><span class="mfs-v-badge" id="mfsBadge" data-k="idle">실행 전</span><h3 id="mfsPosTitle">시뮬레이션을 실행하면 ${YR}년 제안가 ${money(CONTRACT)}의 판정이 나옵니다</h3>
+    <div class="mfs-v-head"><span class="mfs-v-badge" id="mfsBadge" data-k="idle">실행 전</span><div class="mfs-v-titles"><h3 id="mfsPosTitle">시뮬레이션을 실행하면 ${YR}년 제안가 ${money(CONTRACT)}의 판정이 나옵니다</h3><p id="mfsWin">시점·하락 폭·선상승·안 내려갈 확률을 함께 뽑은 시나리오 ${N.toLocaleString()}개로 판정합니다</p></div>
      <div class="mfs-v-actions"><button type="button" id="mfsCopy" disabled>요약 복사</button><button type="button" id="mfsEvidence">산출 근거 · 출처</button></div></div>
     <div class="mfs-v-grid">
      <div class="mfs-v-cell is-main"><span>향후 ${M}개월 시장 단가 대비 <small>판정 기준</small></span><strong id="mfsRank">—</strong><em id="mfsRankSub">상위 50% 이내(중앙값 이상)면 Go · 상위 25% 이내면 강력 방어</em></div>
      <div class="mfs-v-cell" id="mfsGuardCell"><span>현재 GPUaaS 견적 대비 <small>보조 체크</small></span><strong id="mfsGuard">—</strong><em id="mfsGuardSub">—</em></div>
-     <div class="mfs-v-cell"><span>고정가 계약 효과 <small>중앙값 · ${M}개월 누적</small></span><strong id="mfsG50">—</strong><em class="mfs-krw" id="mfsK50">—</em><small id="mfsGRange">시장가로 매달 판매했을 때 대비 매출 차이</small></div>
+     <div class="mfs-v-cell"><span>시장가 판매 대비 추가 매출 <small>중앙값 · ${M}개월 누적</small></span><strong id="mfsG50">—</strong><em class="mfs-krw" id="mfsK50">—</em><small id="mfsGRange">같은 물량을 매달 시장가로 팔았을 때보다 더 받는 매출 (총매출·이익 아님)</small></div>
     </div>
     <div class="mfs-posbar" id="mfsPosBar" hidden><div class="mfs-posbar-track"><span class="mfs-pb-band"></span><span class="mfs-pb-mid"></span><span class="mfs-pb-me"></span></div><div class="mfs-posbar-scale"><span id="mfsPosLo">하위 10% —</span><span id="mfsPosMid">중앙값 —</span><span id="mfsPosHi">상위 10% —</span></div></div>
     <p class="mfs-fx" id="mfsFxNote">원화 환산 · 환율 조회 중</p>
@@ -229,11 +229,11 @@
    $('mfsPosLo').textContent=`하위 10% ${money(SIM.avg10)}`;$('mfsPosMid').textContent=`중앙값 ${money(SIM.avg50)}`;$('mfsPosHi').textContent=`상위 10% ${money(SIM.avg90)}`;
    const d=CONTRACT/SIM.avg50-1,v=verdictOf(SIM.pos),done=n>=N||!running;
    const b=$('mfsBadge');b.dataset.k=done?v.k:'run';b.textContent=done?v.b:'계산 중';
-   $('mfsPosTitle').textContent=`${YR}년 제안가 ${money(CONTRACT)}은 ${v.t}`;
+   $('mfsPosTitle').textContent=`${YR}년 제안가 ${money(CONTRACT)} · ${v.t}`;
    $('mfsRank').innerHTML=`${rank(SIM.pos)} <small>(비싼 순)</small>`;
    $('mfsRankSub').textContent=`시장 평균 단가 중앙값 ${money(SIM.avg50)}보다 ${Math.abs(Math.round(d*100))}% ${d>=0?'높음':'낮음'} · ${tierOf(TIER).name} 기준`;
    $('mfsYears').querySelectorAll(':scope>div').forEach((el,i)=>{const y=SIM.years[i];if(!y)return;el.querySelector('strong').textContent=rank(y.pos);el.querySelector('em').textContent=`${money(y.p10)}~${money(y.p90)} · ${money(y.p50)}`;el.classList.toggle('is-low',y.pos<0.5);});}
-  $('mfsG50').textContent=mil(SIM.g50);$('mfsGRange').textContent=`하위 10% ${mil(SIM.g10)} ~ 상위 10% ${mil(SIM.g90)} · ${GPUS}장 · 가동률 ${Math.round(UTIL*100)}%`;krwRefresh();
+  $('mfsG50').textContent=`${SIM.g50>=0?'+':''}${mil(SIM.g50)}`;$('mfsWin').innerHTML=`시나리오 ${n.toLocaleString()}개 중 <b>${pct(SIM.win)}</b>에서 시장가 판매보다 유리 · 불리한 경우(하위 10%) <b>${mil(SIM.g10)}</b>`;$('mfsGRange').textContent=`하위 10% ${mil(SIM.g10)} ~ 상위 10% ${mil(SIM.g90)} · ${GPUS}장 · 가동률 ${Math.round(UTIL*100)}%`;krwRefresh();
  }
  async function run(){if(running)return;if(!readInputs())return;running=true;for(const k in RES)delete RES[k];for(const k in TERMCMP)delete TERMCMP[k];tierRows();termRows();resetAcc();SIM=null;
   const btn=$('mfsRun');$('mfsOverlay').hidden=true;$('mfsProg').classList.add('is-on');btn.innerHTML='경로 계산 중…';btn.disabled=true;
@@ -274,7 +274,7 @@
  function tierRows(){const tb=$('mfsTierRows');if(!tb)return;tb.querySelectorAll('tr').forEach(tr=>{const r=RES[tr.dataset.tier];if(r){tr.children[4].textContent=rank(r.SIM.pos);tr.children[5].textContent=mil(r.SIM.g50);tr.children[6].textContent=pct(r.SIM.win);}});}
  function switchTier(id){if(running||id===TIER)return;setTier(id);const r=RES[id];if(r){ACC.paths=r.ACC.paths;ACC.gains=r.ACC.gains;ACC.times=r.ACC.times;SIM=r.SIM;}else{ACC.paths=[];ACC.gains=[];ACC.times=[];SIM=null;}mount();}
  function renderGuard(price){const g=guard(price),c=$('mfsGuardCell');if(!c)return;c.dataset.k=g.k;$('mfsGuard').textContent=g.t;$('mfsGuardSub').textContent=g.s;}
- function summary(){const v=verdictOf(SIM.pos),g=guard(CONTRACT),k=eok(SIM.g50);return [`[B300 ${YR}년 장기 고정가 검토] 제안가 ${money(CONTRACT)} / GPU·시간 · 판정: ${v.b}`,`- 향후 ${M}개월 시장 단가 대비: ${rank(SIM.pos)} (비싼 순) · 시장 평균 단가 중앙값 ${money(SIM.avg50)} (하위 10% ${money(SIM.avg10)} ~ 상위 10% ${money(SIM.avg90)}) · ${tierOf(TIER).name} 기준`,`- 현재 GPUaaS 견적 대비: ${g.t} · ${g.s}`,`- 고정가 계약 효과 (${GPUS}장 · 가동률 ${Math.round(UTIL*100)}% · ${M}개월 누적, 시장가 판매 대비): 중앙값 ${mil(SIM.g50)}${k?` (${k})`:''} · 하위 10% ${mil(SIM.g10)}`,`- 가정: 계약 기간 내 인하 없음 ${pct(P_NONE)} · 인하 시점 ${TIME_TRI[0]}~${TIME_TRI[2]}개월(유력 ${TIME_TRI[1]}) · 인하 폭 ${pct(SIZE_TRI[0])}~${pct(SIZE_TRI[2])} · 선상승 ${pct(P_UP)} · 경로 ${SIM.n.toLocaleString()}개 · 시드 ${SEED}`,`- 출처: GetDeploying 공개 가격 집계 (2026-11-28) · NVIDIA 공개 사양 · AWS 가격 인하 공지 (2025.06)${FX&&fxRate()!=null?` · ${fxNote()}`:''}`].join('\n');}
+ function summary(){const v=verdictOf(SIM.pos),g=guard(CONTRACT),k=eok(SIM.g50);return [`[B300 ${YR}년 장기 고정가 검토] 제안가 ${money(CONTRACT)} / GPU·시간 · 판정: ${v.b}`,`- 향후 ${M}개월 시장 단가 대비: ${rank(SIM.pos)} (비싼 순) · 시장 평균 단가 중앙값 ${money(SIM.avg50)} (하위 10% ${money(SIM.avg10)} ~ 상위 10% ${money(SIM.avg90)}) · ${tierOf(TIER).name} 기준`,`- 현재 GPUaaS 견적 대비: ${g.t} · ${g.s}`,`- 시나리오 ${SIM.n.toLocaleString()}개 중 ${pct(SIM.win)}에서 시장가 판매보다 유리`,`- 시장가 판매 대비 추가 매출 (${GPUS}장 · 가동률 ${Math.round(UTIL*100)}% · ${M}개월 누적): 중앙값 ${mil(SIM.g50)}${k?` (${k})`:''} · 하위 10% ${mil(SIM.g10)}`,`- 가정: 계약 기간 내 인하 없음 ${pct(P_NONE)} · 인하 시점 ${TIME_TRI[0]}~${TIME_TRI[2]}개월(유력 ${TIME_TRI[1]}) · 인하 폭 ${pct(SIZE_TRI[0])}~${pct(SIZE_TRI[2])} · 선상승 ${pct(P_UP)} · 경로 ${SIM.n.toLocaleString()}개 · 시드 ${SEED}`,`- 출처: GetDeploying 공개 가격 집계 (2026-11-28) · NVIDIA 공개 사양 · AWS 가격 인하 공지 (2025.06)${FX&&fxRate()!=null?` · ${fxNote()}`:''}`].join('\n');}
  async function copySummary(){if(!SIM)return;const t=summary(),btn=$('mfsCopy');try{await navigator.clipboard.writeText(t);}catch{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();}btn.textContent='복사했습니다 ✓';setTimeout(()=>{if(btn.isConnected)btn.textContent='요약 복사';},1600);}
  function drawer(open){const d=$('mfsDrawer');d.hidden=!open;document.body.classList.toggle('mfs-noscroll',open);if(open)charts[2]?.resize();}
  function tab(id){document.querySelectorAll('#v-forecast [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===id));document.querySelectorAll('#v-forecast [data-panel]').forEach(p=>p.hidden=p.dataset.panel!==id);charts[1]?.resize();}
