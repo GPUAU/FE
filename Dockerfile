@@ -11,6 +11,7 @@ RUN npm run build
 FROM nginxinc/nginx-unprivileged:1.29-alpine
 ENV BACKEND_URL=http://backend.u1-3.svc.cluster.local \
     AGENT_URL=http://cost-agent.u1-3.svc.cluster.local:8000 \
+    QUERY_AGENT_URL=http://query-agent.u1-3.svc.cluster.local:8000 \
     NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
 COPY deploy/nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY docker_erd_20261117/app/web/static /usr/share/nginx/html/static
