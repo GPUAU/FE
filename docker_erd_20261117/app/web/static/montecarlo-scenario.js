@@ -90,11 +90,11 @@
    <section class="mfs-detail">
     <div class="mfs-tabs" role="tablist"><button type="button" role="tab" data-tab="cmp" aria-selected="true">조건별 비교 <small>3년 vs 5년 · 체급별</small></button><button type="button" role="tab" data-tab="risk" aria-selected="false">리스크 · 민감도 <small>연차별 · 분포 · 가정별</small></button></div>
     <div class="mfs-panel" data-panel="cmp"><p class="mfs-empty" ${SIM?'hidden':''}>시뮬레이션을 실행하면 3년·5년과 체급별 결과가 채워집니다. 오른쪽 아래 <b>시뮬레이션 실행</b>을 누르세요.</p>
-     <div class="mfc-table-heading"><h3>계약 기간 비교 · 3년 vs 5년</h3><small>GPUaaS 체급 · 기간마다 따로 시뮬레이션</small></div>
-     <div class="mf-table-wrap"><table><thead><tr><th>계약 기간</th><th>제안가 (체급 시세)</th><th>시장 단가 대비 (비싼 순)</th><th>추가 매출 중앙값</th><th>연평균</th><th>하위 10%</th><th>매출 증가 경로</th></tr></thead><tbody id="mfsTermRows">
+     <div class="mfc-table-heading"><h3>계약 기간 비교 · 3년 vs 5년</h3><small>GPUaaS 사업자 기준 · 기간마다 따로 시뮬레이션</small></div>
+     <div class="mf-table-wrap"><table><thead><tr><th>계약 기간</th><th>제안가 (GPUaaS 시세 중앙값)</th><th>시장 단가 대비 (비싼 순)</th><th>추가 매출 중앙값</th><th>연평균</th><th>하위 10%</th><th>매출 증가 경로</th></tr></thead><tbody id="mfsTermRows">
      ${[36,60].map(m=>{const r=TERMCMP[m];return `<tr data-term="${m}"${m===M?' class="is-selected"':''}><td><b>${m/12}년</b> <small>${m}개월 · ${ym(m)} 만료</small></td><td>${r?money(r.c):'—'}</td><td>${r?rank(r.pos):'—'}</td><td>${r?smil(r.g50):'—'}</td><td>${r?smil(r.g50/(m/12)):'—'}</td><td>${r?smil(r.g10):'—'}</td><td>${r?pct(r.win):'—'}</td></tr>`;}).join('')}
      </tbody></table></div>
-     <p class="mfc-table-foot">5년 제안가는 36개월 가격을 60개월 할인율(STN 공개 가격 비율, 약 13% 낮음)로 환산한 체급 시세 중앙값입니다. 5년 계약은 우리 AI 팩토리(2027년 가동 예정)에서 베라루빈을 제공할 수 있게 된 뒤에도 고객이 B300에 묶여 있는 기간이 깁니다.</p>
+     <p class="mfc-table-foot">5년 제안가는 36개월 가격을 60개월 할인율(STN 공개 가격 비율, 약 13% 낮음)로 환산한 GPUaaS 시세 중앙값입니다. 5년 계약은 우리 AI 팩토리(2027년 가동 예정)에서 베라루빈을 제공할 수 있게 된 뒤에도 고객이 B300에 묶여 있는 기간이 깁니다.</p>
      <div class="mfc-table-heading mfs-gap"><h3>체급별 비교</h3><small>같은 제안가 ${money(CONTRACT)} · 행을 누르면 판정과 그래프가 그 체급 기준으로 바뀝니다</small></div>
      <div class="mf-table-wrap"><table><thead><tr><th>체급</th><th>사례</th><th>시세 중앙값</th><th>제안가 − 시세</th><th>시장 단가 대비 (비싼 순)</th><th>추가 매출 중앙값</th><th>매출 증가 경로</th></tr></thead><tbody id="mfsTierRows">
      ${TIERS.map(t=>{const b=med(termPts(t.pts)),r=RES[t.id];return `<tr data-tier="${t.id}"${t.id===TIER?' class="is-selected"':''}><td><b>${t.name}</b> <small>${t.desc}</small></td><td>${t.pts.length}곳</td><td>${money(b)}</td><td>${CONTRACT-b>=0?'+':'−'}${money(Math.abs(CONTRACT-b))}</td><td>${r?rank(r.SIM.pos):'—'}</td><td>${r?smil(r.SIM.g50):'—'}</td><td>${r?pct(r.SIM.win):'—'}</td></tr>`;}).join('')}
@@ -119,7 +119,7 @@
     <fieldset class="mfc-group"><legend>계약 기간</legend><div class="mfc-seg">${[36,60].map(m=>`<button type="button" data-term="${m}" aria-pressed="${m===M}">${m/12}년</button>`).join('')}</div></fieldset>
     <dl class="mf-dataset-facts"><div><dt>GPUaaS ${YR}년 시세</dt><dd>${money(med(termPts(TIERS[0].pts)))} <small>중앙값</small></dd></div><div><dt>기준</dt><dd>사업자 ${TIERS[0].pts.length}곳 · 2026-11-28</dd></div></dl>
     <div class="mfc-fields">
-     <label>${YR}년 제안가 (USD / GPU·시간)<input id="mfsPrice" inputmode="decimal" value="${CONTRACT.toFixed(2)}"><small>기본값은 GPUaaS 체급 시세 중앙값입니다.</small></label>
+     <label>${YR}년 제안가 (USD / GPU·시간)<input id="mfsPrice" inputmode="decimal" value="${CONTRACT.toFixed(2)}"><small>기본값은 GPUaaS 사업자 시세 중앙값입니다.</small></label>
      <label>계약 기간 안에 안 내려갈 확률 (%)<input id="mfsNone" type="number" min="0" max="100" value="${Math.round(P_NONE*100)}"><small>베라루빈 공급이 늦어져 B300 가격이 계약 내내 버티는 경우입니다. 판정을 가장 크게 바꾸는 값입니다.</small></label>
     </div>
     <details class="mf-settings"><summary>세부 시나리오 설정 <span>수량 · 인하 시점·폭 · 선상승</span></summary><div class="mfc-fields mfs-tri">
