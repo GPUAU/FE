@@ -16,6 +16,10 @@ const publicPriceExamples = [
 const springAgentWelcome = $('#agentWelcome');
 let springAgentSessionId = null;
 let springAgentBusy = false;
+// BE가 범위 밖이라 되묻는 질문은 query-agent(query-agent-client.js)로 넘긴다.
+// 한 번 넘어간 대화는 맥락이 그쪽에 있으므로 '새 대화' 전까지 계속 query-agent로 보낸다.
+let queryAgentThreadId = null;
+let springLastQuestion = null;  // BE가 답한 직전 질문(처음 넘길 때 맥락으로). 차단·실패한 질문은 넣지 않는다
 
 function syncSpringCopilotControls() {
   $('#agentReset').disabled = springAgentBusy || !state.hist.length;
@@ -55,8 +59,13 @@ async function askSpringPrice(text) {
   renderHist();
   syncSpringCopilotControls();
   try {
+    if (queryAgentThreadId) return await answerByQueryAgent(reply, message, null);
     const result = await GpuSpringAnalysis.askPrice(message, undefined, springAgentSessionId);
     springAgentSessionId = result.sessionId || null;
+    if (typeof GpuQueryAgent !== 'undefined' && GpuQueryAgent.shouldHandOff(result)) {
+      return await answerByQueryAgent(reply, message, result);
+    }
+    springLastQuestion = message;
     const label = {
       ANSWERED: '확인된 공개가격',
       NO_DATA: '가격 미확보',
@@ -87,7 +96,7 @@ async function askSpringPrice(text) {
       <div class="md"><p>${esc(answer)}</p>
       ${items.length ? '<h4>조회 가격·수집 시각·출처</h4><ul>' + items.join('') + '</ul>' : ''}</div>`;
   } catch (error) {
-    if (error instanceof GpuSpringAnalysis.AgentSessionExpiredError) springAgentSessionId = null;
+    if (error instanceof GpuSpringAnalysis.AgentSessionExpiredError) springAgentSessionId = springLastQuestion = null;
     reply.textContent = error.message;
   } finally {
     springAgentBusy = false;
@@ -101,6 +110,21 @@ async function askSpringPrice(text) {
   }
 }
 
+async function answerByQueryAgent(reply, message, springResult) {
+  const feed = $('#feed');
+  const out = await GpuQueryAgent.answer(reply, message, {
+    threadId: queryAgentThreadId,
+    previous: queryAgentThreadId ? null : springLastQuestion,
+    fallback: springResult?.answer,  // AI 분석이 실패하면 BE의 되묻기 답을 보여 준다
+    onUpdate() { if (feed.closest('#agentMiniWindow, #agentEmbeddedPanel')) feed.scrollTop = feed.scrollHeight; }
+  });
+  queryAgentThreadId = out.threadId || queryAgentThreadId;
+  // 전체 화면 패널은 기존 BE 답과 같이 끝에서 한 번 보이게 한다(미니 창은 onUpdate가 스크롤)
+  if (!feed.closest('#agentMiniWindow, #agentEmbeddedPanel') && feed.getClientRects().length) {
+    reply.scrollIntoView({ block: 'nearest' });
+  }
+}
+
 async function resetSpringCopilot() {
   if (springAgentBusy || !state.hist.length) return;
   const status = $('#agentSessionStatus');
@@ -110,6 +134,8 @@ async function resetSpringCopilot() {
   try {
     if (springAgentSessionId) await GpuSpringAnalysis.deleteAgentSession(springAgentSessionId);
     springAgentSessionId = null;
+    queryAgentThreadId = null;
+    springLastQuestion = null;
     state.hist.length = 0;
     $('#feed').replaceChildren(springAgentWelcome);
     renderHist();
