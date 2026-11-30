@@ -269,3 +269,4 @@
  #v-forecast .mfs-panel table th{white-space:nowrap}
  #v-forecast .mfs-panel table th,#v-forecast .mfs-panel table td{padding-left:10px;padding-right:10px}
  #v-forecast .mfs-panel td>small{display:block;margin-top:2px}
+ #v-forecast .mfs-v-sub .mfs-fx{margin:0;font-size:10.5px;color:#a0a8b4;text-align:left}#v-forecast .mfs-v-sub .mfs-fx[hidden]{display:none}
