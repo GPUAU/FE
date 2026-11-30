@@ -166,9 +166,15 @@
       <tr><td><b>STN</b> <small>60개월</small></td><td>$4.95</td><td>$6.50</td><td>$0.37</td><td>$0.19</td><td><b class="mfs-down">−49%</b></td></tr>
      </tbody></table></div>
      <p>성능당 = 시간당 가격 ÷ GPU 1장의 FP4 dense PFLOPS (B300 13.5 · 베라루빈 35, NVIDIA 공개 사양). 베라루빈 가격은 선주문 가격입니다.</p></section>
-    <section><h4>세대교체 때 구모델 가격 <small>신모델 온디맨드 시작 뒤 개월 · 변동률</small></h4>
-     <div class="mf-canvas-wrap mfs-event"><canvas id="mfsEvent"></canvas></div>
-     <p>참고 사례: AWS는 B200 인스턴스 출시(2025.05.15) 후 2025.06.01부터 H100(P5) 온디맨드 가격을 최대 44% 인하했습니다. 성능당 범위(35~49%) 안에 있습니다.</p></section>
+    <section><h4>하락 폭 근거 확인 <small>구모델 가격 하락률 · 0%에서 오른쪽일수록 많이 내림</small></h4>
+     <div class="mfs-dropbar">
+      <div class="mfs-db-plot">
+       <span class="mfs-db-band" style="left:63.64%;width:25.45%"><em>가정 범위 −35% ~ −49% · 성능당 가격 차이</em></span>
+       <span class="mfs-db-dot" style="left:80.00%"><em>AWS H100 실제 인하 −44%<small>B200 출시 17일 후</small></em></span>
+      </div>
+      <div class="mfs-db-axis">${[0,10,20,30,40,50].map(v=>`<span style="left:${v/55*100}%">${v?'−'+v:0}%</span>`).join('')}</div>
+     </div>
+     <p>분홍 띠는 시뮬레이션이 쓰는 B300 하락 폭 범위로, 같은 연산량 기준 베라루빈이 B300보다 싼 정도(35~49%)에서 잡았습니다. AWS는 B200 인스턴스 출시(2025.05.15) 17일 뒤인 2025.06.01부터 H100(P5) 온디맨드 가격을 최대 44% 내렸고, 이 실제 사례가 가정 범위 안에 들어옵니다.</p></section>
     <section><h4>베라루빈 판매 단계 <small>10개 사업자 15개 상품</small></h4>
      <div class="mfs-signal mfs-stage"><div><span>온디맨드</span><strong>0<small>개</small></strong></div><div><span>재고 있음</span><strong>1<small>개</small></strong></div><div><span>선주문</span><strong>10<small>개</small></strong></div><div><span>대기·미표기</span><strong>4<small>개</small></strong></div></div>
      <p>온디맨드 상품이 처음 잡히는 날이 가격 인하의 기준점(0개월)입니다.</p></section>
@@ -212,18 +218,7 @@
      title:it=>{const i=it[0].dataIndex;return `추가 매출 ${smil(HLO+HW*i)} ~ ${smil(HLO+HW*(i+1))}`;},
      label:c=>`경로 비율: ${c.raw.toFixed(1)}% (${Math.round(c.raw/100*(SIM?SIM.n:0)).toLocaleString()}개)`,
      footer:it=>{const i=it[0].dataIndex;return HLO+HW*(i+1)<=0?'이 경로들은 시장가 판매보다 매출이 적습니다.':'이 경로들은 시장가 판매보다 매출이 많습니다.';}}}},scales:{x:{grid:{display:false},ticks:{color:'#7b8594',maxRotation:0,autoSkip:true,maxTicksLimit:8},title:{display:true,text:`시장가 판매 대비 추가 매출 (${M}개월 누적)`,color:'#7b8594',font:{size:11}}},y:{min:0,max:20,grid:{color:'#edf0f4'},border:{display:false},ticks:{color:'#7b8594',callback:v=>`${v}%`},title:{display:true,text:'경로 비율',color:'#7b8594',font:{size:11}}}}}}));
-  const ev=[...Array(19).keys()].map(i=>i-6);
-  const h100=ev.map(m=>m>3?null:m<1?0:-44);
-  const sc=s=>ev.map(m=>m<0?null:m<1?0:-s*100);
-  charts.push(new Chart($('mfsEvent'),{type:'line',data:{labels:ev.map(m=>m===0?'0':m>0?`+${m}`:`${m}`),datasets:[
-   {label:'참고 · H100 (AWS)',data:h100,borderColor:'#262d38',borderWidth:2.6,pointRadius:ev.map(m=>m===1?4:0),stepped:true},
-   {label:'B300 35%',data:sc(0.35),borderColor:'#f08a9f',borderWidth:1.6,borderDash:[5,4],pointRadius:0,stepped:true},
-   {label:'B300 42%',data:sc(0.42),borderColor:'#ea002c',borderWidth:2,borderDash:[5,4],pointRadius:0,stepped:true},
-   {label:'B300 49%',data:sc(0.49),borderColor:'#9b0a29',borderWidth:1.6,borderDash:[5,4],pointRadius:0,stepped:true}]},
-   plugins:[{id:'z',beforeDatasetsDraw(ch){const {ctx,chartArea:a,scales}=ch;const x=scales.x.getPixelForValue(6);ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle='#adb5c0';ctx.beginPath();ctx.moveTo(x,a.top);ctx.lineTo(x,a.bottom);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#7a8392';ctx.font='11px sans-serif';ctx.fillText('신모델 온디맨드 시작',x+8,a.top+14);ctx.restore();}}],
-   options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{position:'bottom',align:'start',labels:{boxWidth:18,boxHeight:2,color:'#596577',font:{size:11}}},tooltip:{enabled:false}},
-    scales:{x:{grid:{display:false},title:{display:true,text:'신모델 온디맨드 시작 뒤 (개월)',color:'#7b8594',font:{size:11}},ticks:{color:'#7b8594'}},y:{min:-55,max:5,grid:{color:'#edf0f4'},border:{display:false},ticks:{color:'#7b8594',callback:v=>`${v}%`}}}}}));
- }
+   }
  function update(){
   SIM=stats();document.querySelectorAll('#v-forecast .mfs-empty,#v-forecast .mfs-hist-empty').forEach(e=>e.hidden=true);const [main,hist]=charts;const n=SIM.n;
   main.data.datasets[0].data=SIM.p10;main.data.datasets[1].data=SIM.p90;main.data.datasets[2].data=SIM.p50;main.update('none');
@@ -281,7 +276,7 @@
  function renderGuard(price){const g=guard(price),c=$('mfsGuardCell');if(!c)return;c.dataset.k=g.k;$('mfsGuard').textContent=g.t;$('mfsGuardSub').innerHTML=g.s.split(' · ').map(x=>`<span>${esc2(x)}</span>`).join('');}
  function summary(){const v=verdictOf(SIM.pos),g=guard(CONTRACT),k=eok(SIM.g50);return [`[B300 ${YR}년 장기 고정가 검토] 제안가 ${money(CONTRACT)} / GPU·시간 · 판정: ${v.b}`,`- ${v.t}. ${nextStep(SIM.pos,CONTRACT)}`,`- 향후 ${M}개월 시장 단가 대비: ${rank(SIM.pos)} (비싼 순) · 시장 평균 단가 중앙값 ${money(SIM.avg50)} (하위 10% ${money(SIM.avg10)} ~ 상위 10% ${money(SIM.avg90)}) · ${tierOf(TIER).name} 기준`,`- 다른 GPUaaS 사업자 견적과 비교: ${g.t} (${g.s})`,`- 시나리오 ${SIM.n.toLocaleString()}개 중 ${pct(SIM.win)}에서 시장가 판매보다 유리`,`- 시장가 판매 대비 추가 매출 (${GPUS}장 · 가동률 ${Math.round(UTIL*100)}% · ${M}개월 누적): 중앙값 ${smil(SIM.g50)}${k?` (${k})`:''} · 하위 10% ${smil(SIM.g10)}`,`- 가정: 계약 기간 내 인하 없음 ${pct(P_NONE)} · 인하 시점 ${TIME_TRI[0]}~${TIME_TRI[2]}개월(유력 ${TIME_TRI[1]}개월) · 인하 폭 ${pct(SIZE_TRI[0])}~${pct(SIZE_TRI[2])} · 선상승 확률 ${pct(P_UP)}(유력 폭 +${pct(UP_TRI[1])}, 최대 +${pct(UP_TRI[2])}) · 경로 ${SIM.n.toLocaleString()}개 · 시드 ${SEED}`,`- 출처: GetDeploying 공개 가격 집계 (2026-11-28) · NVIDIA 공개 사양 · AWS 가격 인하 공지 (2025.06)${FX&&fxRate()!=null?` · ${fxNote()}`:''}`].join('\n');}
  async function copySummary(){if(!SIM)return;const t=summary(),btn=$('mfsCopy');try{await navigator.clipboard.writeText(t);}catch{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();}btn.textContent='복사했습니다 ✓';setTimeout(()=>{if(btn.isConnected)btn.textContent='요약 복사';},1600);}
- function drawer(open){const d=$('mfsDrawer');d.hidden=!open;document.body.classList.toggle('mfs-noscroll',open);if(open)charts[2]?.resize();}
+ function drawer(open){const d=$('mfsDrawer');d.hidden=!open;document.body.classList.toggle('mfs-noscroll',open);}
  function tab(id){document.querySelectorAll('#v-forecast [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===id));document.querySelectorAll('#v-forecast [data-panel]').forEach(p=>p.hidden=p.dataset.panel!==id);charts[1]?.resize();}
  function mount(){const root=document.getElementById('v-forecast');root.innerHTML=`<div class="mf">${page()}</div>`;draw();$('mfsRun').onclick=run;
   root.querySelectorAll('[data-tier]').forEach(el=>el.onclick=()=>switchTier(el.dataset.tier));
