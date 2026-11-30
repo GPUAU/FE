@@ -32,16 +32,17 @@
   function enhance(select) {
     if (select.dataset.regionEnhanced) return;
     select.dataset.regionEnhanced = 'true';
-    const isRegion = select.id === 'mfRegion' || select.id === 'cpRegion';
-    const controlLabel = isRegion ? '서비스 지역' : select.id === 'mfModel' ? 'GPU 모델' : '사업자';
+    const isPairRegion = /^rwPairRegion[01]$/.test(select.id);
+    const isRegion = isPairRegion || select.id === 'mfRegion' || select.id === 'cpRegion';
+    const controlLabel = isPairRegion ? (select.id.endsWith('0') ? '왼쪽 리전' : '오른쪽 리전') : isRegion ? '서비스 지역' : select.id === 'mfModel' ? 'GPU 모델' : '사업자';
     const wrapper = document.createElement('div');
-    wrapper.className = 'region-picker';
+    wrapper.className = 'region-picker' + (isPairRegion ? ' region-picker--pair' : '');
     select.parentNode.insertBefore(wrapper, select);
     wrapper.append(select);
     const label = select.closest('label');
     const labelText = label?.querySelector('span');
-    if (labelText?.textContent === '리전') labelText.textContent = '서비스 지역';
-    for (const node of label?.childNodes || []) if (node.nodeType === 3 && node.textContent.trim() === '리전') node.textContent = '서비스 지역';
+    if (!isPairRegion && labelText?.textContent === '리전') labelText.textContent = '서비스 지역';
+    for (const node of label?.childNodes || []) if (!isPairRegion && node.nodeType === 3 && node.textContent.trim() === '리전') node.textContent = '서비스 지역';
     const button = document.createElement('button');
     button.type = 'button'; button.className = 'region-trigger';
     button.id = select.id + '-trigger';
@@ -61,6 +62,12 @@
       if (!option) return '';
       if (!isRegion) return `<span class="region-place">${escape(option.textContent)}</span>`;
       const isAll = !option.value || option.value === 'ALL';
+      if (isPairRegion) {
+        const suffix = ' · ' + option.value;
+        const fallback = option.textContent.endsWith(suffix) ? option.textContent.slice(0, -suffix.length) : '지역 미확인';
+        const place = labels[option.value] || fallback;
+        return `<span class="region-place">${escape(isAll ? '전체' : place)}</span>${isAll ? '' : `<span class="region-code">${escape(option.value)}</span>`}`;
+      }
       return `<span class="region-place">${escape(isAll ? '전체 지역' : labels[option.value] || option.textContent)}</span>${isAll || !labels[option.value] ? '' : `<span class="region-code">${escape(option.value)}</span>`}`;
     };
     const sync = () => {
@@ -97,6 +104,6 @@
     new MutationObserver(sync).observe(select,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
     sync();
   }
-  const scan = () => document.querySelectorAll('select#mfModel,select#mfProvider,select#mfRegion,select#cpRegion').forEach(enhance);
+  const scan = () => document.querySelectorAll('select#mfModel,select#mfProvider,select#mfRegion,select#cpRegion,select#rwPairRegion0,select#rwPairRegion1').forEach(enhance);
   new MutationObserver(scan).observe(document.body, {childList:true,subtree:true}); scan();
 })();
