@@ -3,7 +3,7 @@
  * 에이전트(cost-agent /agent/v1/agent/sessions)가 단계를 진행하고, 이 화면은 상태를 그리기만 한다. 숫자 계산은 서버가 한다.
  */
 import { createProgressPlayback } from './agent-progress-playback.mjs?v=hold5-1127';
-import { AGENT_BASE, toCostForm, applyToForm, markMissing, requestJson, UPLOAD_LIMITS } from './bill-import.mjs?v=noint1130';
+import { AGENT_BASE, toCostForm, applyToForm, markMissing, requestJson, UPLOAD_LIMITS, errorMessage, NETWORK_MESSAGE } from './bill-import.mjs?v=noint1130';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const STEP_ORDER = ['ANALYZE', 'MISSING', 'ASSUMPTIONS', 'SIMULATE', 'MARKET', 'TERMS', 'REVIEW', 'REPORT'];
@@ -47,7 +47,7 @@ export function checkUpload(files) {
 }
 
 /** 파일 하나(File)는 예전처럼 'file', 여러 개(배열)는 'files'로 보낸다 (부서별 문서 → 원가 기준표). */
-export function startSession(fileOrFiles, goal, fetchImpl = fetch) {
+function startForm(fileOrFiles, goal) {
   const body = new FormData();
   const files = Array.isArray(fileOrFiles) ? fileOrFiles : [fileOrFiles];
   if (files.length === 1) body.append('file', files[0], files[0].name);
@@ -55,7 +55,53 @@ export function startSession(fileOrFiles, goal, fetchImpl = fetch) {
   if (goal.modelId) body.append('model_id', goal.modelId);
   if (goal.gpuCount) body.append('gpu_count', String(goal.gpuCount));
   body.append('terms', (goal.terms || [3, 5]).join(','));
-  return call(fetchImpl, '/agent/sessions', { method: 'POST', body });
+  return body;
+}
+
+export const JOB_POLL_MS = 1500;
+const POLL_RETRIES = 3;  // 진행률 조회가 잠깐 끊겨도 바로 실패로 보지 않는다
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/** 백그라운드 작업 진행률 → 대기 문구 */
+export function jobProgressText(job) {
+  if (!job) return '처리하는 중';
+  if (job.status === 'queued') return job.ahead ? `앞선 문서 읽기 ${job.ahead}건을 기다리는 중` : '곧 문서 읽기를 시작해요';
+  if (job.status === 'analyzing') return '문서를 다 읽었어요. 항목을 분류하고 원가를 대조하는 중';
+  if (job.status === 'reading') {
+    const n = Math.min((job.done || 0) + 1, job.total || 1);
+    const pages = job.pages > 1 ? ` (${job.page}/${job.pages}쪽)` : '';
+    return `문서 읽는 중 ${n}/${job.total || 1}${job.current ? ` · ${job.current}` : ''}${pages}`;
+  }
+  return '처리하는 중';
+}
+
+/**
+ * 세션 시작. 스캔 PDF OCR은 수 분 걸릴 수 있어 서버 백그라운드 작업(/agent/jobs)으로 맡기고 진행률을 받아 온다.
+ * onProgress(job)로 진행 상황을 알리고, cancelled()가 참이면 기다리기를 멈춘다. 서버가 예전 버전이면(404·405) 기다리는 방식으로.
+ */
+export async function startSession(fileOrFiles, goal, fetchImpl = fetch, { onProgress, cancelled, wait = sleep } = {}) {
+  let res;
+  try { res = await fetchImpl(`${AGENT_BASE}/agent/jobs`, { method: 'POST', body: startForm(fileOrFiles, goal) }); }
+  catch { throw new Error(NETWORK_MESSAGE); }
+  if (res.status === 404 || res.status === 405) {
+    return call(fetchImpl, '/agent/sessions', { method: 'POST', body: startForm(fileOrFiles, goal) });
+  }
+  let job = null;
+  try { job = await res.json(); } catch { /* 비 JSON (프록시 오류 페이지 등) */ }
+  if (!res.ok) throw new Error(errorMessage(res.status, job));
+  if (!job?.jobId) return job;  // 작업이 아니라 세션을 바로 준 경우
+  let misses = 0;
+  for (;;) {
+    if (job.status === 'done') { onProgress?.(job); return job.session; }
+    if (job.status === 'error') throw new Error(job.error?.message || '문서를 읽지 못했어요. 다시 시도해 주세요.');
+    onProgress?.(job);
+    await wait(JOB_POLL_MS);
+    if (cancelled?.()) { const e = new Error('취소됨'); e.name = 'AbortError'; throw e; }
+    try { job = await call(fetchImpl, `/agent/jobs/${encodeURIComponent(job.jobId)}`); misses = 0; }
+    catch (ex) {
+      if (/찾을 수 없어요/.test(ex.message) || ++misses > POLL_RETRIES) throw ex;  // 작업이 사라졌으면(서버 재시작) 바로 알린다
+    }
+  }
 }
 
 export function sendAnswer(id, answer, fetchImpl = fetch) {
@@ -879,7 +925,14 @@ export function mountAgentWorkspace({ host, models = [], onSendToCalculator, onR
       showWaiting(placeholder);
       host.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
       try {
-        const next = await startSession(files.length === 1 ? files[0] : files, { modelId: goal.model_id, gpuCount: goal.gpu_count }, fetchImpl);
+        const onProgress = job => {  // 서버가 알려 주는 실제 진행률로 대기 문구를 바꾼다 (순환 문구는 멈춘다)
+          if (requestId !== run || !isCurrent()) return;
+          stopHints();
+          const el = host.querySelector('.ca-live-hint');
+          if (el) el.textContent = jobProgressText(job);
+        };
+        const next = await startSession(files.length === 1 ? files[0] : files, { modelId: goal.model_id, gpuCount: goal.gpu_count }, fetchImpl,
+          { onProgress, cancelled: () => requestId !== run || !isCurrent() });
         await replay(placeholder, next, requestId);
       } catch (ex) {
         if (requestId !== run || !isCurrent()) return;
