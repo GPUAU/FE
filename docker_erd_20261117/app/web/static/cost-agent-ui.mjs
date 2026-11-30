@@ -3,7 +3,7 @@
  * 에이전트(cost-agent /agent/v1/agent/sessions)가 단계를 진행하고, 이 화면은 상태를 그리기만 한다. 숫자 계산은 서버가 한다.
  */
 import { createProgressPlayback } from './agent-progress-playback.mjs?v=hold5-1127';
-import { AGENT_BASE, toCostForm, applyToForm, markMissing, requestJson, UPLOAD_LIMITS } from './bill-import.mjs?v=err-1128';
+import { AGENT_BASE, toCostForm, applyToForm, markMissing, requestJson, UPLOAD_LIMITS } from './bill-import.mjs?v=noint1130';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const STEP_ORDER = ['ANALYZE', 'MISSING', 'ASSUMPTIONS', 'SIMULATE', 'MARKET', 'TERMS', 'REVIEW', 'REPORT'];
@@ -11,7 +11,7 @@ const STATUS_LABEL = { PENDING: '대기', RUNNING: '진행 중', WAITING: '확�
 const KIND_LABEL = { think: '판단', tool: '도구', ask: '질문', answer: '답변', result: '결과', warn: '주의' };
 const ITEM_LABEL = {
   ELECTRICITY: '전기료', RACK_FACILITY: '랙·상면', RENT: '임차료·공간', NETWORK_STORAGE: '네트워크·스토리지', OPERATIONS: '운영·유지보수',
-  MEMORY: '메모리', GPU: 'GPU 임차', ACQUISITION: '취득비(1회)', OTHER: '기타', FINANCING: '조달 금리'
+  MEMORY: '메모리', GPU: 'GPU 임차', ACQUISITION: '취득비(1회)', OTHER: '기타'
 };
 const MAPPER_LABEL = { llm: 'AI 분류', rules: '키워드 규칙', template: '저장된 양식' };
 
@@ -136,13 +136,12 @@ function stepHead(p) {
 const LEVEL_OF = { 재검토: 'high', 조건부: 'mid' };
 const LEVEL_RANK = { note: 1, mid: 2, high: 3 };
 const FLAG_LABEL = { high: '재검토 필요', mid: '확인 필요', note: '참고' };
-const STEP_CODES = { SIMULATE: ['NO_FINANCING'] };  // fix_step은 다르지만 이 단계 경고에서 이어지는 발견 사항
 const levelOfFinding = f => LEVEL_OF[f?.level] || 'mid';
 
 /** 이 단계와 이어진 승인 검토 발견 사항. 승인 검토 단계는 전부. */
 export function stepFindings(s, key) {
   const fs = s?.approval?.findings || [];
-  return key === 'REVIEW' ? fs : fs.filter(f => f.fix_step === key || (STEP_CODES[key] || []).includes(f.code));
+  return key === 'REVIEW' ? fs : fs.filter(f => f.fix_step === key);
 }
 
 /** WARNING·ERROR 단계의 무게: high(손실·재검토) · mid(확인 필요) · note(판정에 들어가지 않는 참고). 그 밖은 null. */
@@ -381,7 +380,7 @@ const CELL_LABEL = {
   operations: '운영비 (청구서 운영비 + 사내 인건비·판관비)', gpu_lease: 'GPU 임차', memory: '메모리', other: '기타',
   acquisition: '서버·GPU 취득비', gpu_model: 'GPU 모델', gpu_count: 'GPU 수', depreciation_years: '감가상각 연수',
   utilization: '유료 가동률', pricing_method: '마진 방식', target_rate: '목표 마진', fx_krw_per_usd: '환율 (원/달러)',
-  interest_rate_type: '금리 종류', annual_interest_rate: '연 금리', discount_3: '3년 약정 할인', discount_5: '5년 약정 할인',
+  discount_3: '3년 약정 할인', discount_5: '5년 약정 할인',
   plan_annual_cost: '검산 연간 원가', plan_hourly_cost: '검산 시간당 원가', plan_price: '검산 시간당 판매가', plan_price_usd: '검산 달러 판매가'
 };
 const CORE_CELLS = ['rack', 'electricity', 'network', 'operations', 'acquisition'];

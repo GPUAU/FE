@@ -28,7 +28,7 @@ export function sensitivity(result) {
   const itTypes = new Set(['ACQUISITION', 'MEMORY', 'NETWORK_STORAGE']);
   return [3, 5, 7].map(years => {
     const annualCapital = result.capitalAssets.reduce((sum, asset) => sum + annualRecovery(
-      asset.capex, asset.salvage, !result.assetSpecificLives || itTypes.has(asset.type) ? years : asset.years, result.rate), 0);
+      asset.capex, asset.salvage, !result.assetSpecificLives || itTypes.has(asset.type) ? years : asset.years, 0), 0);  // 금리는 원가에 넣지 않음
     return { years, values: [.60, .75, .85].map(util => (annualCapital + result.opex) / (result.gpu * 8760 * util)) };
   });
 }
