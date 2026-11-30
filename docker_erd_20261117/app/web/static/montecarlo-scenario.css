@@ -1,0 +1,126 @@
+/* Long-term contract risk section: reuses .mf tokens and components from montecarlo.css. */
+#v-forecast .mfc-root{display:block}
+#v-forecast .mfc-heading h2{font-size:25px;letter-spacing:-.8px;font-weight:500;margin:4px 0 0}
+#v-forecast .mfc-main{display:flex;flex-direction:column;gap:24px}
+#v-forecast .mfc-main .mf-insights,#v-forecast .mfc-main .mf-method{margin-top:0}
+#v-forecast .mf-legend .contract:before{height:0;border-top:2px dashed #262d38;background:none}
+#v-forecast .mfc-chart-foot{margin:18px 0 0;padding-top:14px;border-top:1px solid #edf0f4;font-size:11px;color:#85909e}
+#v-forecast .mfc-horizons-1{grid-template-columns:minmax(0,1fr)}
+#v-forecast .mfc-horizons-1>div:last-child strong{color:#df173d}
+#v-forecast .mf-insight-copy strong{color:#3c4655;font-weight:600}
+#v-forecast .mfc-table{border:1px solid var(--mf-line);border-top:2px solid var(--mf-red);background:#fff;padding:24px 26px}
+#v-forecast .mfc-table-heading{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px}
+#v-forecast .mfc-table-heading h3{margin:0;font-size:18px;font-weight:500;letter-spacing:-.5px}
+#v-forecast .mfc-table tr[data-price]{cursor:pointer}
+#v-forecast .mfc-table tr[data-price]:hover{background:#fafbfc}
+#v-forecast .mfc-table tr.is-selected{background:#fff4f6}
+#v-forecast .mfc-table tr[data-price]:focus-visible{outline:2px solid #262d38;outline-offset:-2px}
+#v-forecast .mfc-table-foot{margin:14px 0 0;font-size:11px;color:#919ba8;line-height:1.8}
+#v-forecast .mfc-verdict{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;white-space:nowrap}
+#v-forecast .mfc-verdict:before{content:'';width:8px;height:8px;background:currentColor}
+#v-forecast .mfc-verdict.is-risk{color:#c3183d}
+#v-forecast .mfc-verdict.is-caution{color:#9a5b10}
+#v-forecast .mfc-verdict.is-ok{color:#262d38}
+#v-forecast .mfc-controls{border:0;margin:0;padding:0;min-width:0}
+#v-forecast .mfc-controls .mf-model-picker{margin-bottom:0}
+#v-forecast .mfc-group{border:0;margin:18px 20px 0;padding:0;min-width:0}
+#v-forecast .mfc-group legend{font-size:12px;color:#596577;margin-bottom:8px;padding:0}
+#v-forecast .mfc-seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#v-forecast .mfc-seg button{min-height:44px;font-size:13px}
+#v-forecast .mfc-seg button[aria-pressed="true"]{border-color:var(--mf-red);background:#fff1f4;color:#be1035;font-weight:600}
+#v-forecast .mfc-radios{display:flex;flex-direction:column;gap:6px;font-size:13px}
+#v-forecast .mfc-radios label{display:flex;gap:8px;align-items:center}
+#v-forecast .mfc-radios input,#v-forecast .mfc-events input{accent-color:var(--mf-red)}
+#v-forecast .mfc-radios small{line-height:1.6}
+#v-forecast .mfc-controls .mf-dataset-facts{margin:18px 20px 0}
+#v-forecast .mfc-fields{display:flex;flex-direction:column;gap:14px;margin:14px 20px 20px}
+#v-forecast .mfc-fields label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:#596577;min-width:0}
+#v-forecast .mfc-fields input{width:100%;box-sizing:border-box;min-height:44px;padding:9px 11px;border:1px solid #cfd6e0;border-radius:0;background:#fff;color:#263241;font:inherit;font-size:13px;font-weight:600}
+#v-forecast .mfc-fields small{line-height:1.6}
+#v-forecast .mfc-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#v-forecast .mfc-events{display:flex;flex-direction:column;gap:12px;margin:12px 0 6px;font-size:13px}
+#v-forecast .mfc-events label{display:flex;gap:8px;align-items:flex-start}
+#v-forecast .mfc-events input{margin-top:4px}
+#v-forecast .mfc-events small{display:block}
+#v-forecast .mfc-controls .mf-settings+.mf-settings{border-top:0}
+#v-forecast .mf .mfc-run{width:calc(100% - 40px);margin:20px 20px 0;border:1px solid var(--mf-red);background:var(--mf-red);color:#fff;font-size:13px;font-weight:600;min-height:48px;padding:11px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#v-forecast .mf .mfc-run:disabled,#v-forecast .mfc-controls:disabled .mfc-run{opacity:.6;cursor:progress}
+#v-forecast .mfc-root .mf-chart-overlay{left:0;right:0;top:0;bottom:0;padding:0 16px;display:flex;flex-direction:column;justify-content:center;align-items:center}
+#v-forecast .mfc-root .mf-chart-overlay[hidden]{display:none}
+
+/* 제안가 vs 향후 시장 단가 */
+ #v-forecast .mf-horizons strong.is-pick{color:#df173d}
+ #v-forecast .mfs-cell-pick{background:#fff1f4;color:#be1035;font-weight:700}
+ #v-forecast .mfs-event{height:300px;margin-top:18px}
+ #v-forecast .mfs-cases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
+ #v-forecast .mfs-cases>div{background:#f7f8fa;border:1px solid #e8ebf0;padding:14px 16px;display:flex;flex-direction:column;gap:6px;font-size:12px;color:#596577;line-height:1.6}
+ #v-forecast .mfs-cases b{color:#262d38;font-size:13px}
+ #v-forecast .mfs-cases small{color:#919ba8}
+ #v-forecast .mfs-signal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:16px;background:#f7f8fa;border-top:1px solid #e8ebf0;border-bottom:1px solid #e8ebf0}
+ #v-forecast .mfs-signal>div{padding:16px 18px;display:flex;flex-direction:column;gap:6px}
+ #v-forecast .mfs-signal>div+div{border-left:1px solid #e2e6ed}
+ #v-forecast .mfs-signal span{font-size:12px;color:#637083}
+ #v-forecast .mfs-signal strong{font-size:26px;font-weight:500;color:#262d38}
+ #v-forecast .mfs-signal strong small{font-size:12px;margin-left:2px;color:#7b8594}
+ #v-forecast .mfs-signal em{font-style:normal;font-size:11px;color:#919ba8}
+ #v-forecast .mfs-signal>div:first-child strong{color:#df173d}
+ #v-forecast .mfs-now{border:1px solid var(--mf-line);border-top:2px solid #262d38;background:#fff;padding:22px 26px}
+ #v-forecast .mfs-now-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+ #v-forecast .mfs-now-head small{margin-left:auto;font-size:11px;color:#919ba8}
+ #v-forecast .mfs-badge{font-size:12px;font-weight:600;color:#be1035;background:#fff1f4;border:1px solid #f6c3ce;padding:4px 10px}
+ #v-forecast .mfs-now .mfs-signal strong{font-size:22px}\n #v-forecast .mfs-now .mfs-signal>div:first-child strong{color:#262d38}\n #v-forecast .mfs-now .mfs-signal>div:last-child strong{color:#df173d}
+ #v-forecast .mfs-signal em.up{color:#be1035;font-weight:600}
+ #v-forecast .mfs-down{color:#be1035}
+ #v-forecast .mfs-overlay{left:0;right:0;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;align-items:center}
+ #v-forecast .mfs-overlay[hidden]{display:none}
+ #v-forecast .mfs-prog{margin-top:16px;display:flex;flex-direction:column;gap:8px}
+ #v-forecast .mfs-bar{height:4px;background:#edf0f4;overflow:hidden}
+ #v-forecast .mfs-bar i{display:block;height:100%;width:0;background:#ea002c;transition:width .04s linear}
+ #v-forecast .mfs-prog-text{display:flex;gap:12px;align-items:baseline;font-size:12px;color:#596577}
+ #v-forecast .mfs-prog-text b{font-variant-numeric:tabular-nums;color:#262d38;min-width:110px}
+ #v-forecast .mfs-prog.is-on .mfs-prog-text span{color:#be1035}
+ #v-forecast .mfs-krw{display:block;font-style:normal;font-size:13px;font-weight:600;color:#596577;margin-top:2px}
+ #v-forecast .mfs-fx{margin:12px 0 0;font-size:11px;color:#919ba8}
+ #v-forecast .mfs-tiers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:16px 0 10px;border:1px solid #d9dee6}
+ #v-forecast .mfs-tiers button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:10px 12px;border:0;border-right:1px solid #d9dee6;background:#fff;text-align:left;cursor:pointer;min-height:56px}
+ #v-forecast .mfs-tiers button:last-child{border-right:0}
+ #v-forecast .mfs-tiers button b{font-size:13px;color:#262d38}
+ #v-forecast .mfs-tiers button small{font-size:11px;color:#7b8594}
+ #v-forecast .mfs-tiers button[aria-selected="true"]{background:#fff1f4;box-shadow:inset 0 -2px 0 #ea002c}
+ #v-forecast .mfs-tiers button[aria-selected="true"] b{color:#be1035}
+ #v-forecast .mfs-peers{list-style:none;margin:0 0 6px;padding:0;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px;color:#596577}
+ #v-forecast .mfs-peers small{color:#919ba8}
+ #v-forecast .mfs-peers .warn{color:#9a5b10}
+ #v-forecast #mfsTierRows tr,#v-forecast #mfsTermRows tr{cursor:pointer}
+ #v-forecast .mfs-lab b{color:#262d38;font-weight:600}
+ #v-forecast .mfs-help{display:block;font-size:11px;line-height:1.6;color:#7b8594;margin:-2px 0 2px}
+ #v-forecast .mfs-help-box{background:#f5f6f8;padding:8px 10px;margin-top:6px}
+ #v-forecast .mfs-pos{border-top:2px solid #ea002c}
+ #v-forecast .mfs-posbar{margin:34px 0 8px}
+ #v-forecast .mfs-posbar[hidden]{display:none}
+ #v-forecast .mfs-posbar-track{position:relative;height:34px;background:#f2f4f7}
+ #v-forecast .mfs-pb-band{position:absolute;top:8px;height:18px;background:rgba(234,0,44,.18)}
+ #v-forecast .mfs-pb-mid{position:absolute;top:4px;width:2px;height:26px;background:#ea002c}
+ #v-forecast .mfs-pb-me{position:absolute;top:-22px;transform:translateX(-50%);font-size:11px;font-weight:700;color:#262d38;white-space:nowrap}
+ #v-forecast .mfs-pb-me:after{content:'';position:absolute;left:50%;top:18px;width:0;height:40px;border-left:2px dashed #262d38}
+ #v-forecast .mfs-posbar-scale{position:relative;height:16px;font-size:11px;color:#7b8594;margin-top:6px}
+ #v-forecast .mfs-posbar-scale span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+ #v-forecast .mfs-years{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin-top:20px;background:#f7f8fa;border-top:1px solid #e8ebf0;border-bottom:1px solid #e8ebf0}
+ #v-forecast .mfs-years>div{padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+ #v-forecast .mfs-years>div+div{border-left:1px solid #e2e6ed}
+ #v-forecast .mfs-years span{font-size:12px;color:#637083}
+ #v-forecast .mfs-years span small{display:block;color:#919ba8;font-size:10px}
+ #v-forecast .mfs-years strong{font-size:24px;font-weight:600;color:#df173d}
+ #v-forecast .mfs-years>div.is-low strong{color:#262d38}
+ #v-forecast .mfs-years em{font-style:normal;font-size:12px;color:#3c4655}
+ #v-forecast .mfs-years>div>small{font-size:10px;color:#919ba8}
+ #v-forecast .mfs-hist{height:260px;margin-top:16px}
+ #v-forecast .mf-legend .mfs-paths:before{background:rgba(102,120,141,.45);height:1px}
+ #v-forecast .mfs-tri{gap:8px}
+ #v-forecast .mfs-tri3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ #v-forecast .mfs-tri3 label{font-size:11px}
+ #v-forecast .mfs-assume>div{display:flex;flex-direction:column;gap:8px}
+ #v-forecast .mfs-lab{font-size:12px;color:#596577}
+ #v-forecast .mfc-seg.mfs-seg3{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #v-forecast .mfc-seg.mfs-seg3 button{min-height:40px;font-size:12px}
+ #v-forecast .mfs-prog.is-error .mfs-prog-text span{color:#be1035}
