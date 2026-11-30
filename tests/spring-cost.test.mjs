@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { calculateCost, costPayload, marketChoices } from '../docker_erd_20261117/app/web/static/spring-cost.mjs';
 
 const input = {
-  modelId: '2', gpu: 8, years: 5, util: .7, rate: null, fx: null, margin: .2, marginType: 'profit',
+  modelId: '2', gpu: 8, years: 5, util: .7, fx: null, margin: .2, marginType: 'profit',
   items: [
     { id: 'server', state: 'user', period: 'once', amount: '400000', currency: 'USD' },
     { id: 'memory', state: 'included', includedIn: 'server', amount: null, currency: 'USD' },
@@ -15,26 +15,28 @@ test('sends the existing cost inputs to Spring without agent or private external
   const r = await calculateCost(async (path, payload) => {
     assert.equal(path, '/api/v1/cost-simulations');
     assert.deepEqual(payload.assumptions, { gpuCount: 8, depreciationYears: 5, utilization: '0.7',
-      annualInterestRate: null, interestRateType: 'NOT_APPLIED', residualValueUsd: null, calendarMonth: null, costProfile: 'SCREEN_SCENARIO' });
+      residualValueUsd: null, calendarMonth: null, costProfile: 'SCREEN_SCENARIO' });
+    assert.ok(payload.items.every(item => item.itemType !== 'FINANCING'));  // 금리는 원가에 넣지 않는다
     assert.equal(payload.items[1].includedInItemType, 'ACQUISITION');
     assert.equal(payload.items[2].amount, '34000');
     return { isSuccess: true, result: {
       unit: 'USD/GPU-hour', hourlyCost: '2.323874755382', candidatePrice: '2.904843444227',
-      annualCost: '114000', missingItems: ['FINANCING'], warnings: [], costCompleteness: 'INCOMPLETE',
+      annualCost: '114000', missingItems: ['RENT'], warnings: [], costCompleteness: 'INCOMPLETE',
       marketComparison: { status: 'NOT_REQUESTED' }, appliedAssumptions: { capitalRecoveryFactor: '0.2' }, saved: false
     }};
   }, input);
   assert.equal(r.unit, 2.323874755382);
   assert.equal(r.candidate, 2.904843444227);
-  assert.deepEqual(r.missing, ['조달 금리']);
+  assert.deepEqual(r.missing, ['임차료']);
+  assert.equal('rate' in r, false);
 });
 
 test('preserves calendar month, residual and metered electricity when supplied', () => {
   const payload = costPayload({ ...input, period: 'month', month: '2028-02', salvage: 100000,
-    rate: 0, fx: 1400, electricity: { mode: 'separate', kw: 10, pue: 1.2, tariff: 100 } });
+    fx: 1400, electricity: { mode: 'separate', kw: 10, pue: 1.2, tariff: 100 } });
   assert.equal(payload.assumptions.calendarMonth, '2028-02');
   assert.equal(payload.assumptions.residualValueUsd, '100000');
-  assert.equal(payload.assumptions.annualInterestRate, '0');
+  assert.equal('annualInterestRate' in payload.assumptions, false);
   assert.deepEqual(payload.electricity, { itPowerKw: '10', pue: '1.2', krwPerKwh: '100' });
 });
 
@@ -55,7 +57,7 @@ test('included costs require a selected parent and never assume a parent', () =>
   assert.throws(() => costPayload({ ...input, items }), /상위/);
 });
 
-const assetInput = { ...input, capitalMode: 'asset', rate: .08, salvage: 9999,
+const assetInput = { ...input, capitalMode: 'asset', salvage: 9999,
   items: input.items.map(row => row.id === 'server'
     ? {...row,usefulLifeYears:'5',residualValueUsd:'0'}
     : {...row,usefulLifeYears:'14',residualValueUsd:'100'})
