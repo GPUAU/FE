@@ -133,7 +133,7 @@
      <span class="mfs-lab"><b>그 전에 먼저 오르나</b> · 확률과 상승 폭</span>
      <small class="mfs-help">베라루빈을 못 구한 수요가 B300에 몰리면 인하 전까지 가격이 먼저 오릅니다.</small>
      <div class="mfs-tri3"><label>오를 확률 %<input id="mfsUpP" type="number" value="${Math.round(P_UP*100)}"></label><label>상승 폭 %<input id="mfsUpM" type="number" value="${Math.round(UP_TRI[1]*100)}"></label><label>최대 상승 %<input id="mfsUpX" type="number" value="${Math.round(UP_TRI[2]*100)}"></label></div>
-     <div class="mf-setting-fields"><label>계산할 경로 수<select id="mfsPaths">${[1000,2000,5000].map(n=>`<option value="${n}"${n===N?' selected':''}>${n.toLocaleString()}개</option>`).join('')}</select></label><label>재현용 난수 시드<input id="mfsSeed" type="number" min="0" step="1" value="${SEED}"></label></div>
+     <div class="mf-setting-fields"><label>계산할 경로 수<select id="mfsPaths">${[1000,2000,5000].map(n=>`<option value="${n}"${n===N?' selected':''}>${n.toLocaleString()}개</option>`).join('')}</select></label></div>
      <small class="mfs-help mfs-help-box">선상승·인하 없음 확률의 기본값은 근거가 있는 값이 아니라 시작값입니다. 팀 판단에 맞게 바꿔서 돌려 보세요.</small>
     </div></details>
     <button type="button" class="mfc-run" id="mfsRun">시뮬레이션 실행 <span aria-hidden="true">→</span></button>
@@ -173,6 +173,7 @@
       <li><b>하락 폭</b> 성능당 가격 차이(${pct(SIZE_TRI[0])}~${pct(SIZE_TRI[2])})에서 경로마다 뽑습니다.</li>
       <li><b>판정</b> 경로마다 ${M}개월 평균 시장 단가를 구하고, 제안가보다 낮은 경로 비율로 위치(상위 %)를 정합니다. 중앙값 이상이면 Go입니다.</li>
       <li><b>계약 효과</b> (제안가 − 시장가) × 과금 시간 × ${GPUS}장을 ${M}개월 누적합니다(할인 전).</li>
+      <li><b>재현성</b> 난수 시드를 ${SEED}로 고정해, 같은 조건이면 누가 언제 돌려도 같은 결과가 나옵니다. 시드는 요약 복사 문단에도 자동으로 기록됩니다.</li>
      </ol></section>
    </aside></div>
   </div>`;
@@ -251,7 +252,7 @@
   const blob=new Blob(['\uFEFFpath,drop_month,avg_market_price_usd_per_gpu_hour,fixed_price_effect_usd\n'+rows.join('\n')],{type:'text/csv;charset=utf-8'});
   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`B300_${TIER}_${M}m_proposal_${CONTRACT.toFixed(2)}_paths.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
  function readInputs(){const v=id=>Number($(id).value),fail=m=>{const el=$('mfsProgMsg');el.textContent=m;$('mfsProg').classList.add('is-error');return false;};$('mfsProg').classList.remove('is-error');
-  const price=v('mfsPrice'),g=v('mfsGpus'),u=v('mfsUtil'),t=[v('mfsT0'),v('mfsT1'),v('mfsT2')],z=[v('mfsS0'),v('mfsS1'),v('mfsS2')].map(x=>x/100),up=v('mfsUpP')/100,um=v('mfsUpM')/100,ux=v('mfsUpX')/100,nd=v('mfsNone')/100,seed=v('mfsSeed');
+  const price=v('mfsPrice'),g=v('mfsGpus'),u=v('mfsUtil'),t=[v('mfsT0'),v('mfsT1'),v('mfsT2')],z=[v('mfsS0'),v('mfsS1'),v('mfsS2')].map(x=>x/100),up=v('mfsUpP')/100,um=v('mfsUpM')/100,ux=v('mfsUpX')/100,nd=v('mfsNone')/100;
   if(!(price>0&&price<1000))return fail('제안가는 0보다 큰 금액으로 입력하세요.');
   if(!Number.isInteger(g)||g<1)return fail('수량은 1 이상의 정수로 입력하세요.');
   if(!(u>0&&u<=100))return fail('가동률은 1~100% 사이로 입력하세요.');
@@ -259,8 +260,7 @@
   if(!(z[0]>=0&&z[0]<=z[1]&&z[1]<=z[2]&&z[2]<=0.95))return fail('인하 폭은 작으면 ≤ 가장 유력 ≤ 크면 순서로, 0~95% 사이로 입력하세요.');
   if(!(up>=0&&up<=1&&um>=0&&um<=ux&&ux<=2))return fail('선상승은 확률 0~100%, 상승 폭 ≤ 최대 상승(200% 이하)으로 입력하세요.');
   if(!(nd>=0&&nd<=1))return fail('인하 없음 확률은 0~100% 사이로 입력하세요.');
-  if(!Number.isInteger(seed)||seed<0)return fail('난수 시드는 0 이상의 정수로 입력하세요.');
-  USER_PRICE=price;CONTRACT=price;GPUS=g;UTIL=u/100;HOURS=730*UTIL*GPUS;TIME_TRI=t;SIZE_TRI=z;P_UP=up;UP_TRI=[Math.min(0.05,um),um,ux];P_NONE=nd;N=v('mfsPaths');SEED=seed;return true;}
+  USER_PRICE=price;CONTRACT=price;GPUS=g;UTIL=u/100;HOURS=730*UTIL*GPUS;TIME_TRI=t;SIZE_TRI=z;P_UP=up;UP_TRI=[Math.min(0.05,um),um,ux];P_NONE=nd;N=v('mfsPaths');return true;}
  const TERMCMP={};
  async function sideRun(){resetAcc();const r=await fetchChunk(N_CMP,SEED);absorb(r.paths);return stats();}
  async function runTermCmp(){const keep={m:M,t:TIER,u:USER_PRICE,a:{paths:ACC.paths,gains:ACC.gains,times:ACC.times},sim:SIM};
