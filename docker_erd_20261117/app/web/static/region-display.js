@@ -32,11 +32,13 @@
   function enhance(select) {
     if (select.dataset.regionEnhanced) return;
     select.dataset.regionEnhanced = 'true';
-    const isPairRegion = /^rwPairRegion[01]$/.test(select.id);
+    const pairField = /^rwPair(Region|Provider|Offer)([01])$/.exec(select.id);
+    const isPairControl = Boolean(pairField) || select.id === 'rwPairTerm';
+    const isPairRegion = pairField?.[1] === 'Region';
     const isRegion = isPairRegion || select.id === 'mfRegion' || select.id === 'cpRegion';
-    const controlLabel = isPairRegion ? (select.id.endsWith('0') ? '왼쪽 리전' : '오른쪽 리전') : isRegion ? '서비스 지역' : select.id === 'mfModel' ? 'GPU 모델' : '사업자';
+    const controlLabel = pairField ? `${pairField[2] === '0' ? '왼쪽' : '오른쪽'} ${{Region:'리전',Provider:'사업자',Offer:'비교 상품'}[pairField[1]]}` : select.id === 'rwPairTerm' ? '계약 유형' : isRegion ? '서비스 지역' : select.id === 'mfModel' ? 'GPU 모델' : '사업자';
     const wrapper = document.createElement('div');
-    wrapper.className = 'region-picker' + (isPairRegion ? ' region-picker--pair' : '');
+    wrapper.className = 'region-picker' + (isPairControl ? ' region-picker--pair' : '');
     select.parentNode.insertBefore(wrapper, select);
     wrapper.append(select);
     const label = select.closest('label');
@@ -104,6 +106,6 @@
     new MutationObserver(sync).observe(select,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
     sync();
   }
-  const scan = () => document.querySelectorAll('select#mfModel,select#mfProvider,select#mfRegion,select#cpRegion,select#rwPairRegion0,select#rwPairRegion1').forEach(enhance);
+  const scan = () => document.querySelectorAll('select#mfModel,select#mfProvider,select#mfRegion,select#cpRegion,select#rwPairRegion0,select#rwPairRegion1,select#rwPairProvider0,select#rwPairProvider1,select#rwPairOffer0,select#rwPairOffer1,select#rwPairTerm').forEach(enhance);
   new MutationObserver(scan).observe(document.body, {childList:true,subtree:true}); scan();
 })();
