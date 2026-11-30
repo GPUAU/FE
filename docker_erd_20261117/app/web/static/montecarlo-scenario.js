@@ -83,7 +83,7 @@
    <section class="mf-chart-panel">
     <div class="mf-chart-heading"><div><span class="mf-eyebrow">B300 · ${GPUS}장 · 비교 기준 ${tn} ${NOW.length}곳 · 경로 ${N.toLocaleString()}개</span><h3>향후 ${M}개월 B300 시장 단가 범위와 제안가</h3></div><span class="mf-unit">USD / GPU·시간</span></div>
     <div class="mfs-chips"><span>B300 3년 예약가 <b>$4.65~7.69</b></span><span>베라루빈 온디맨드 <b>0개</b> · 선주문·대기</span><span>B300 온디맨드 최근 90일 <b>+20%</b></span><small>GetDeploying · 2026-11-28</small></div>
-    <div class="mf-chart-tools"><div class="mf-legend"><span class="history">현재 ${tn} 장기 예약가</span><span class="median">시장가 중앙값</span><span class="range">모의 경로 중앙 80% 범위</span><span class="contract">제안가</span></div></div>
+    <div class="mf-chart-tools"><div class="mf-legend"><span class="history">현재 ${tn} 견적 범위 (오늘)</span><span class="median">시장가 중앙값</span><span class="range">모의 경로 중앙 80% 범위</span><span class="contract">제안가</span></div></div>
     <div class="mf-canvas-wrap"><canvas id="mfsMain"></canvas><div class="mf-chart-overlay mfs-overlay" id="mfsOverlay"><strong>시뮬레이션을 실행해 보세요</strong><span>경로를 하나씩 만들면서 범위가 쌓이는 과정을 보여줍니다.</span></div></div>
     <div class="mfs-prog" id="mfsProg"><div class="mfs-bar"><i id="mfsBar"></i></div><div class="mfs-prog-text"><b id="mfsProgN">0 / ${N.toLocaleString()}</b><span id="mfsProgMsg">아직 실행 전입니다</span></div></div>
    </section>
@@ -183,21 +183,20 @@
   const offs=[...Array(M+1).keys()],split=0;
   const labels=offs.map(o=>o===0?today:ym(o));
   const step=s=>offs.map(o=>o<=T?BASE:BASE*(1-s));
-  const divider={id:'d',beforeDatasetsDraw(ch){const {ctx,chartArea:a,scales}=ch;const xs=SIM?scales.x.getPixelForValue(Math.round(SIM.t50)):null;ctx.save();ctx.fillStyle='rgba(245,247,250,.6)';ctx.fillRect(a.left,a.top,a.right-a.left,a.bottom-a.top);if(SIM&&SIM.n===N){ctx.setLineDash([4,4]);ctx.strokeStyle='#adb5c0';ctx.beginPath();ctx.moveTo(xs,a.top);ctx.lineTo(xs,a.bottom);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#be1035';ctx.font='11px sans-serif';ctx.fillText(`베라루빈 온디맨드 시점 중앙값 ${ym(Math.round(SIM.t50))}`,xs+8,a.top+16);}ctx.font='11px sans-serif';const x0=scales.x.getPixelForValue(0);ctx.strokeStyle='#66788d';ctx.lineWidth=2;ctx.beginPath();const sv=[...NOW].sort((p,q)=>q[1]-p[1]);ctx.moveTo(x0,scales.y.getPixelForValue(sv[0][1]));ctx.lineTo(x0,scales.y.getPixelForValue(sv[sv.length-1][1]));ctx.stroke();ctx.fillStyle='#596577';let last=-1e9;sv.forEach(([n,v])=>{let y=scales.y.getPixelForValue(v)+4;if(y-last<15)y=last+15;last=y;ctx.fillText(`${n} ${money(v)}`,x0+10,y);});ctx.restore();}};
+  const divider={id:'d',beforeDatasetsDraw(ch){const {ctx,chartArea:a,scales}=ch;const xs=SIM?scales.x.getPixelForValue(Math.round(SIM.t50)):null;ctx.save();ctx.fillStyle='rgba(245,247,250,.6)';ctx.fillRect(a.left,a.top,a.right-a.left,a.bottom-a.top);if(SIM&&SIM.n===N){ctx.setLineDash([4,4]);ctx.strokeStyle='#adb5c0';ctx.beginPath();ctx.moveTo(xs,a.top);ctx.lineTo(xs,a.bottom);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#be1035';ctx.font='11px sans-serif';ctx.fillText(`베라루빈 온디맨드 시점 중앙값 ${ym(Math.round(SIM.t50))}`,xs+8,a.top+16);}const x0=scales.x.getPixelForValue(0),vs=NOW.map(p=>p[1]),yh=scales.y.getPixelForValue(Math.max(...vs)),yl=scales.y.getPixelForValue(Math.min(...vs));ctx.fillStyle='rgba(102,120,141,.28)';ctx.fillRect(x0-3,yh,6,yl-yh);ctx.restore();}};
   const ticks=new Map([[0,'오늘'],[12,'1년 뒤'],[24,'2년 뒤'],[36,'3년 뒤'],[48,'4년 뒤'],[60,'5년 뒤']]);
   const E=offs.map(()=>null);
   charts.push(new Chart($('mfsMain'),{type:'line',data:{labels,datasets:[
    {label:'최저 (P10)',data:E.slice(),borderWidth:0,pointRadius:0,fill:false},
    {label:'최고 (P90)',data:E.slice(),borderWidth:0,pointRadius:0,backgroundColor:'rgba(234,0,44,.10)',fill:'-1'},
    {label:'중앙값 (P50)',data:E.slice(),borderColor:'#ea002c',borderWidth:2.6,pointRadius:0,pointHoverRadius:5},
-   ...NOW.map(([n,v])=>({label:`${n} ${YR}년 예약가`,data:offs.map(o=>o===0?v:null),borderColor:'#66788d',backgroundColor:'#66788d',pointRadius:4,showLine:false})),
    {label:'제안가',data:offs.map(()=>CONTRACT),borderColor:'#262d38',borderWidth:1.6,borderDash:[6,4],pointRadius:0}]},plugins:[divider],
    options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},elements:{line:{tension:0}},plugins:{legend:{display:false},tooltip:{
-     filter:it=>it.raw!=null&&!(it.dataIndex===0&&it.datasetIndex<3)&&!(it.dataIndex>0&&it.datasetIndex>=3&&it.datasetIndex<3+NOW.length),
-     itemSort:(a,b)=>{const o=i=>i===1?0:i===2?1:i===0?2:i===3+NOW.length?9:3+(NOW.length-(i-3));return o(a.datasetIndex)-o(b.datasetIndex);},
+     filter:it=>it.raw!=null&&!(it.dataIndex===0&&it.datasetIndex<3),
+     itemSort:(a,b)=>{const o=i=>i===1?0:i===2?1:i===0?2:9;return o(a.datasetIndex)-o(b.datasetIndex);},
      callbacks:{title:it=>it.length?`${labels[it[0].dataIndex]} · ${it[0].dataIndex===0?'계약 시점 (오늘)':`${it[0].dataIndex}개월 뒤`}`:'',
       label:c=>`${c.dataset.label}: ${money(c.raw)}`,
-      footer:it=>{const i=it[0]?.dataIndex;if(!SIM||!i)return i===0?[`${tierOf(TIER).name} 사업자의 현재 장기 예약가입니다.`]:'';const d=CONTRACT-SIM.p50[i];return [`제안가와 차이 (중앙값 기준): ${d>=0?'제안가가 ':'시장가가 '}${money(Math.abs(d))} 높음`, d>=0?'이 달은 제안가가 시장가보다 높아 매출이 증가합니다.':'이 달은 제안가가 시장가보다 낮아 매출이 감소합니다.'];}}}},
+      footer:it=>{const i=it[0]?.dataIndex;if(i===0)return [`현재 ${tierOf(TIER).name} ${YR}년 예약가 (${NOW.length}곳)`,...[...NOW].sort((a,b)=>b[1]-a[1]).map(([n,v])=>`· ${n} ${money(v)}`)];if(!SIM)return '';const d=CONTRACT-SIM.p50[i];return [`제안가와 차이 (중앙값 기준): ${d>=0?'제안가가 ':'시장가가 '}${money(Math.abs(d))} 높음`, d>=0?'이 달은 제안가가 시장가보다 높아 매출이 증가합니다.':'이 달은 제안가가 시장가보다 낮아 매출이 감소합니다.'];}}}},
     scales:{x:{grid:{display:false},ticks:{autoSkip:false,maxRotation:0,color:'#7b8594',callback:v=>ticks.has(offs[v])?[ticks.get(offs[v]),labels[v]]:''}},y:{min:2,max:9.5,grid:{color:'#edf0f4'},border:{display:false},ticks:{color:'#7b8594',callback:v=>money(v)}}}}}));
   const cnt=Array(HB).fill(0);
   const mids=cnt.map((_,i)=>HLO+HW*(i+.5));
