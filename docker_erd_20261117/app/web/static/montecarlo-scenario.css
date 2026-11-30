@@ -236,3 +236,7 @@
  #v-forecast .mfs-nw{white-space:nowrap}
  #v-forecast .mfs-v-label{white-space:normal;flex-wrap:wrap;row-gap:4px}
  @media(max-width:1360px){#v-forecast .mfs-v-cell,#v-forecast .mfs-v-cell+.mfs-v-cell{padding:16px 16px 14px}#v-forecast .mfs-v-cell strong,#v-forecast .mfs-v-cell.is-main strong,#v-forecast #mfsGuardCell strong{font-size:24px}#v-forecast .mfs-v-cell strong small{font-size:12px}#v-forecast .mfs-v-sub{font-size:12px}}
+ #v-forecast .mfs-v-titles #mfsNext{margin-top:4px;font-size:14px;font-weight:500;color:#262d38}
+ #v-forecast .mfs-v-titles #mfsNext[hidden]{display:none}
+ #v-forecast .mfs-v-titles #mfsWin{font-size:12.5px;color:#7b8594}
+ #v-forecast .mfs-v-titles p{word-break:keep-all}#v-forecast .mfs-v-titles #mfsNext{font-size:13.5px}
