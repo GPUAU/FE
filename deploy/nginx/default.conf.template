@@ -4,6 +4,7 @@
 #   /app/*           → 새 Vue 앱 (점진 이전)
 #   /api/v1/*        → Spring BE 프록시
 #   /agent/*         → 원가 에이전트(cost-agent) 프록시. ${AGENT_URL}, 리졸버는 NGINX_LOCAL_RESOLVERS
+#   /query/*         → 가격 질의 챗봇(query-agent, SSE) 프록시. ${QUERY_AGENT_URL}
 #   그 밖의 /api/*    → 503 (레거시 호환 서버는 배포하지 않음)
 #   /public-data     → public-data.html
 
@@ -83,6 +84,26 @@ server {
         proxy_connect_timeout 5s;
         proxy_read_timeout 300s;  # 스캔 PDF OCR은 오래 걸릴 수 있다
         client_max_body_size 25m;  # cost-agent 합계 한도 20MB + multipart 여유 (ingress proxy-body-size와 맞춤)
+        add_header Cache-Control "no-store" always;
+    }
+
+    # 가격 질의 챗봇(query-agent, GPUAU/AI). POST /query/v1/messages → SSE(text/event-stream).
+    # 토큰을 바로 흘리도록 버퍼링·캐시를 끈다. 15초마다 keepalive가 와서 읽기 시간 제한에 걸리지 않는다.
+    location /query/ {
+        resolver ${NGINX_LOCAL_RESOLVERS} valid=30s ipv6=off;
+        set $query_upstream ${QUERY_AGENT_URL};
+        rewrite ^/query/(.*)$ /$1 break;
+        proxy_pass $query_upstream;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 120s;
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_pass_header X-Accel-Buffering;  # 앞단 EKS Ingress(nginx)도 버퍼링하지 않게 앱 헤더를 넘긴다
         add_header Cache-Control "no-store" always;
     }
 
