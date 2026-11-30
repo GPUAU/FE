@@ -439,3 +439,19 @@ test('non-review questions keep the generic card', () => {
   const html = renderQuestion({ ...question }, session);
   assert.ok(!html.includes('ca-review'));
 });
+
+const reportFields = [
+  ['report_doc_no', '문서번호'], ['report_dept', '작성부서'], ['report_author', '작성자 (직급 성명)'],
+  ['proposer_org', '제안사 (기업·기관명)'], ['proposer_contact', '제안사 담당자 (성명 / 연락처)'],
+  ['schedule_start', '추진 시작일'], ['schedule_end', '추진 종료일']
+].map(([name, label]) => ({ name, label, type: 'text', required: false, value: name === 'report_dept' ? '사업기획팀' : null,
+  hint: '예시', meta: { group: 'report' } }));
+
+test('review card asks report cover info with text and date inputs, even with nothing to decide', () => {
+  const q = { ...reviewQ, title: '승인 전 확인 — 막는 것 0개 · 참고 0개', fields: reportFields };
+  const html = renderReview(q, { approval: { verdict: '승인 권고' }, simulation: { hourlyCost: 2.65, candidatePrice: 3.53 } });
+  assert.ok(html.includes('보고서 표지 정보') && html.includes('비우면 보고서에 기입 칸으로 남아요'));
+  for (const [name] of reportFields.map(f => [f.name])) assert.ok(html.includes(`name="${name}"`), name);
+  assert.equal((html.match(/type="date"/g) || []).length, 2);
+  assert.ok(html.includes('value="사업기획팀"') && html.includes('모두 정했어요') && !html.includes('data-submit disabled'));
+});
