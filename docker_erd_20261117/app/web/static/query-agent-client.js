@@ -31,7 +31,7 @@
     return { events, rest };
   }
 
-  /** 질문을 보내고 이벤트를 handlers로 흘린다. 반환: { threadId, answer, metadata }. 실패하면 Error. */
+  /** 질문을 보내고 이벤트를 handlers로 흘린다. 반환: { threadId, answer, metadata, result }. 실패하면 Error. */
   async function ask(message, threadId, handlers = {}, fetcher = fetch) {
     let response;
     try {
@@ -49,7 +49,7 @@
     }
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
-    const out = { threadId, answer: null, metadata: null, expired: false };
+    const out = { threadId, answer: null, metadata: null, result: null, expired: false };
     let buffer = '', finished = false;
     try {
       for (;;) {
@@ -66,6 +66,7 @@
           else if (event.type === 'step') handlers.step?.(event.label || '분석 중');
           else if (event.type === 'token') handlers.token?.(event.text || '');
           else if (event.type === 'metadata') out.metadata = event;
+          else if (event.type === 'result') out.result = event;  // 조회 결과(columns·rows): 답변 아래 그래프로 (재시도하면 마지막 것)
           else if (event.type === 'done') out.answer = event.answer || '';
           else if (event.type === 'error') throw new Error(event.message || 'AI 분석 중 오류가 발생했습니다.');
         }
@@ -170,7 +171,10 @@
       }, options.fetcher);
       const expired = result.expired && options.threadId
         ? '<p class="muted">이전 대화가 만료돼 새 대화로 답했습니다. 앞의 조건이 필요하면 다시 적어 주세요.</p>' : '';
-      reply.innerHTML = frame(expired + renderMarkdown(result.answer || text) + renderSources(result.metadata));
+      const finalText = result.answer || text;
+      const chart = root.GpuResultChart?.render(result.result, { answerText: finalText }) || '';  // 그래프 모듈이 없으면 그냥 답변만
+      reply.innerHTML = frame(expired + renderMarkdown(finalText) + chart + renderSources(result.metadata));
+      root.GpuResultChart?.wire(reply);
       update();
       return { threadId: result.threadId };
     } catch (error) {
