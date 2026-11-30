@@ -205,3 +205,4 @@
  #v-forecast .mfs-tabs button:focus-visible{outline:2px solid #ea002c;outline-offset:-2px}
  #v-forecast .mfs .mf-legend .history:before{width:6px;height:12px;background:rgba(102,120,141,.28);border:0}
  #v-forecast .mfs-overlay strong,#v-forecast .mfs-overlay span{background:rgba(255,255,255,.92);padding:2px 8px}
+ #v-forecast #mfsGuardCell strong{font-size:22px;word-break:keep-all}
