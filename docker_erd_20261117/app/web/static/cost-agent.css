@@ -392,6 +392,10 @@
 .ca-rv-text:focus{outline:none;border-color:var(--ca-ink2)}
 /* 참고: 표의 행 */
 .ca-rv-notes{list-style:none;margin:0;padding:0}
+.ca-rv-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;padding-top:12px}
+.ca-rv-field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ca-muted)}
+.ca-rv-field .ca-rv-text{flex:none;min-width:0;width:100%}
+@media (max-width:640px){.ca-rv-fields{grid-template-columns:1fr}}
 .ca-rv-note{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 2px;border-bottom:1px solid var(--ca-line);font-size:14px;color:var(--ca-ink2)}
 .ca-rv-fix{white-space:nowrap;font-size:13px}
 .ca-rv-fix[aria-pressed="true"]{color:var(--ca-accent);font-weight:600}
