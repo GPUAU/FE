@@ -197,3 +197,7 @@
  #v-forecast .mfs-v-titles h3{max-width:none;width:auto;flex:none;word-break:keep-all}
  #v-forecast .mfs-v-titles p b{white-space:nowrap}
  #v-forecast .mfs-v-titles h3,#v-forecast .mfs-v-titles p{text-wrap:wrap}
+ #v-forecast .mfs-empty{margin:0 0 18px;padding:10px 14px;background:#fff8e8;border:1px solid #f1dfb4;font-size:12px;color:#7a5a12}
+ #v-forecast .mfs-empty[hidden],#v-forecast .mfs-hist-empty[hidden]{display:none}
+ #v-forecast .mfs-hist{position:relative}
+ #v-forecast .mfs-hist-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:#919ba8;background:rgba(255,255,255,.6)}
