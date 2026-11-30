@@ -240,3 +240,4 @@
  #v-forecast .mfs-v-titles #mfsNext[hidden]{display:none}
  #v-forecast .mfs-v-titles #mfsWin{font-size:12.5px;color:#7b8594}
  #v-forecast .mfs-v-titles p{word-break:keep-all}#v-forecast .mfs-v-titles #mfsNext{font-size:13.5px}
+ #v-forecast .mfs-v-badge[data-k="strong"]{background:var(--mf-red);border-color:var(--mf-red);color:#fff}
