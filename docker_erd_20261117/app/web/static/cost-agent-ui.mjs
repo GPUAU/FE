@@ -249,6 +249,7 @@ export function renderReview(q, s) {
   const findings = q.fields.filter(f => f.name.startsWith('finding:'));
   const blocks = findings.filter(f => f.meta.kind === 'block');
   const notes = findings.filter(f => f.meta.kind !== 'block');
+  const metaFields = q.fields.filter(f => f.meta?.group === 'report');  // 보고서 표지 기재 정보 (비우면 기입 칸)
   const code = f => f.name.split(':').slice(1).join(':');
   const r = s?.simulation || {};
   const verdict = s?.approval?.verdict || (blocks.length ? '재검토' : notes.length ? '조건부' : '승인 권고');
@@ -277,6 +278,7 @@ export function renderReview(q, s) {
     <dl class="ca-rv-summary"><div><dt>막는 것</dt><dd>${blocks.length}건</dd></div><div><dt>참고</dt><dd>${notes.length}건</dd></div>${r.candidatePrice != null ? `<div><dt>제안가</dt><dd>${usd(r.candidatePrice)}</dd></div><div><dt>시간당 원가</dt><dd>${usd(r.hourlyCost)}</dd></div>` : ''}</dl>
     ${blocks.length ? `<section class="ca-rv-section"><h4><i class="ca-rv-mark" data-kind="block" aria-hidden="true"></i>막는 것 <small>고칠지, 그대로 진행할지 골라 주세요</small></h4>${blocks.map(blockCard).join('')}</section>` : ''}
     ${notes.length ? `<section class="ca-rv-section"><h4><i class="ca-rv-mark" aria-hidden="true"></i>참고 <small>보고서에 단서로 들어가요 · 고칠 것만 고르세요</small></h4><ul class="ca-rv-notes">${notes.map(noteRow).join('')}</ul></section>` : ''}
+    ${metaFields.length ? `<section class="ca-rv-section ca-rv-meta"><h4>보고서 표지 정보 <small>비우면 보고서에 기입 칸으로 남아요</small></h4><div class="ca-rv-fields">${metaFields.map(f => `<label class="ca-rv-field"><span>${esc(f.label)}</span><input type="${f.name.startsWith('schedule_') ? 'date' : 'text'}" class="ca-rv-text" name="${esc(f.name)}" value="${esc(f.value ?? '')}" placeholder="${esc(f.hint || '')}" maxlength="60" data-rv></label>`).join('')}</div></section>` : ''}
     <div class="ca-actions ca-rv-foot"><span class="ca-rv-left" aria-live="polite">${left ? `막는 것 ${left}개 남음` : '모두 정했어요'}</span><button type="button" class="ca-btn ca-btn-primary" data-submit ${left ? 'disabled' : ''}>${esc(q.submit_label)}</button></div>
     <div class="ca-error" role="alert"></div>
   </div>`;
