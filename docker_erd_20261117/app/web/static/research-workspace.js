@@ -170,8 +170,8 @@
   marketPriceFrame('사업자 비교','선택 상품의 가격과 구성');const P=RW.pair;
   const group=location.hash.split('/')[1];if(group&&group!==P.group){P.group=group==='specialist'?'specialist':'general';P.regions=['ALL','ALL'];P.picks=['',''];}
   function draw(){
-   const focus=focusState(root),providers=P.group==='specialist'?['Nebius','Verda']:[...new Set(d.candidates.map(r=>r.provider_name))];
-   if(P.group==='specialist')P.providers=['Nebius','Verda'];else P.providers=P.providers.map((p,i)=>providers.includes(p)?p:providers[i]||providers[0]);
+   const focus=focusState(root),providers=P.group==='specialist'?['Hyperstack','Nebius','Verda','Scaleway']:['AWS','Azure','Oracle'];
+   P.providers=P.providers.map((p,i)=>providers.includes(p)?p:providers[i]);
    const pools=P.providers.map(p=>d.candidates.filter(r=>r.model_name===P.model&&r.contract_type===P.term&&r.provider_name===p));
    const choices=pools.map((rows,i)=>{if(P.regions[i]!=='ALL'&&!rows.some(r=>r.region_code===P.regions[i]))P.regions[i]='ALL';return rows.filter(r=>P.regions[i]==='ALL'||r.region_code===P.regions[i]).sort((a,b)=>cpPriceOrder(a.display_price,b.display_price,false));});
    const picked=choices.map((rows,i)=>rows.find(r=>String(r.observation_id)===P.picks[i])||rows[0]);P.picks=picked.map(r=>r?String(r.observation_id):'');
@@ -184,7 +184,7 @@
     <div class="cp-results-head"><h2>상품 구성 나란히 보기</h2><button class="mv-btn" id="rwPairCSV">선택 자료 CSV</button></div><div class="mv-tablebox" tabindex="0" role="region" aria-label="두 상품의 구성 비교"><table class="mv-table rw-spec-table"><thead><tr><th>비교 항목</th><th>${mh(P.providers[0])}</th><th>${mh(P.providers[1])}</th></tr></thead><tbody>${fields.map(([label,get])=>`<tr><th scope="row">${label}</th>${picked.map(r=>`<td>${r?mh(get(r)):'자료 미확보'}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="rw-next"><a class="mv-btn" href="${compareLink(P.model)}">동일 조건으로 가격 비교</a><a class="mv-btn" href="#discounts">계약기간별 할인</a></div>${springMarketFooter()}</div>`;
    root.querySelectorAll('[data-rw-pair-model]').forEach(b=>b.onclick=()=>{P.model=b.dataset.rwPairModel;P.picks=['',''];draw();root.querySelector(`[data-rw-pair-model="${P.model}"]`).focus({preventScroll:true});});
    $('#rwPairTerm').onchange=e=>{P.term=e.target.value;P.picks=['',''];draw();};
-   [0,1].forEach(i=>{for(const [id,key] of [['rwPairProvider','providers'],['rwPairRegion','regions'],['rwPairOffer','picks']])$('#'+id+i).onchange=e=>{P[key][i]=e.target.value;if(key!=='picks')P.picks[i]='';draw();};});
+   [0,1].forEach(i=>{for(const [id,key] of [['rwPairProvider','providers'],['rwPairRegion','regions'],['rwPairOffer','picks']])$('#'+id+i).onchange=e=>{if(key==='providers'&&!providers.includes(e.target.value))return;P[key][i]=e.target.value;if(key==='providers')P.regions[i]='ALL';if(key!=='picks')P.picks[i]='';draw();};});
    $('#rwPairCSV').onclick=()=>exportOffers(picked.filter(Boolean),'GPU_provider_comparison.csv');
    bars('rwPairChart',picked.filter(Boolean),{description:r=>r.original_product_name+' · '+r.region_code});refreshKrw();restoreFocus(focus);
   }draw();
