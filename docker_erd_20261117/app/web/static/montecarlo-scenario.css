@@ -261,3 +261,11 @@
  #v-forecast .mfs-src-table th.c-num,#v-forecast .mfs-src-table td.c-num{text-align:right;white-space:nowrap}
  #v-forecast .mfs-src-table td.c-name{font-weight:500;color:#262d38}
  #v-forecast .mfs-src-table td[rowspan]{border-right:1px solid #edf0f4}
+ #v-forecast .mfs-empty{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 20px;padding:10px 10px 10px 16px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12.5px;color:#475569}
+ #v-forecast .mfs-empty button{flex:none;height:30px;padding:0 14px;border:1px solid var(--mf-red);background:var(--mf-red);color:#fff;font-size:12px;font-weight:600;cursor:pointer}
+ #v-forecast .mfs-empty button:hover{filter:brightness(.94)}
+ #v-forecast .mfs-hist-empty{color:#7b8594;background:rgba(248,250,252,.75)}
+ #v-forecast .mfs-link:disabled{color:#b8bfca;text-decoration:none;cursor:not-allowed}
+ #v-forecast .mfs-panel table th{white-space:nowrap}
+ #v-forecast .mfs-panel table th,#v-forecast .mfs-panel table td{padding-left:10px;padding-right:10px}
+ #v-forecast .mfs-panel td>small{display:block;margin-top:2px}

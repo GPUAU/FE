@@ -16,9 +16,9 @@
  const TERM={12:4.65/5.45,24:4.65/5.05,36:1,48:7.45/7.00,60:7.45/6.50};
  const P=(name,price,term,note)=>[name,+(price*TERM[term]).toFixed(2),`${term===36?'36개월':`${term}개월 $${price.toFixed(2)} → 36개월 환산`}${note?' · '+note:''}`,price,term,note];
  const TIERS=[
-  {id:'gpuaas',name:'GPUaaS',desc:'GPU 전문 클라우드 · 우리 체급',pts:[P('Latitude.sh',5.60,12,'베어메탈'),P('TheAI',5.35,36,'베어메탈 8장 노드'),P('STN',4.95,60,'전용 프라이빗 클라우드'),P('Verda',9.39,24,'GPU 클라우드')]},
+  {id:'gpuaas',name:'GPUaaS',desc:'GPU 전문 클라우드 (기본 비교군)',pts:[P('Latitude.sh',5.60,12,'베어메탈'),P('TheAI',5.35,36,'베어메탈 8장 노드'),P('STN',4.95,60,'전용 프라이빗 클라우드'),P('Verda',9.39,24,'GPU 클라우드')]},
   {id:'hyper',name:'하이퍼스케일러',desc:'종합 클라우드',pts:[P('AWS',7.69,36,'p6-b300')]},
-  {id:'general',name:'범용 클라우드',desc:'일반 클라우드의 GPU 상품',pts:[P('Civo',5.49,36),P('UpCloud',5.83,36,'전용 클러스터')]},
+  {id:'general',name:'범용 클라우드',desc:'일반 클라우드 GPU',pts:[P('Civo',5.49,36),P('UpCloud',5.83,36,'전용 클러스터')]},
   {id:'infer',name:'추론 API 업체',desc:'모델 API + GPU 임대',pts:[P('Runware',3.66,48),P('Avian',4.65,36)]}];
  const PEER_FORM={'Latitude.sh':'베어메탈','TheAI':'베어메탈 (8장 단위 판매)','STN':'전용 프라이빗 클라우드','AWS':'p6-b300 인스턴스','UpCloud':'전용 클러스터'};
  const med=a=>{const v=a.map(x=>x[1]).sort((x,y)=>x-y),m=v.length>>1;return v.length%2?v[m]:(v[m-1]+v[m])/2;};
@@ -95,28 +95,28 @@
     <div class="mfs-prog" id="mfsProg"><div class="mfs-bar"><i id="mfsBar"></i></div><div class="mfs-prog-text"><b id="mfsProgN">0 / ${N.toLocaleString()}</b><span id="mfsProgMsg">아직 실행 전입니다</span></div></div>
    </section>
    <section class="mfs-detail">
-    <div class="mfs-tabs" role="tablist"><button type="button" role="tab" data-tab="cmp" aria-selected="true">조건별 비교 <small>3년 vs 5년 · 체급별</small></button><button type="button" role="tab" data-tab="risk" aria-selected="false">리스크 · 민감도 <small>연차별 · 분포 · 가정별</small></button></div>
-    <div class="mfs-panel" data-panel="cmp"><p class="mfs-empty" ${SIM?'hidden':''}>시뮬레이션을 실행하면 3년·5년과 체급별 결과가 채워집니다. 오른쪽 아래 <b>시뮬레이션 실행</b>을 누르세요.</p>
-     <div class="mfc-table-heading"><h3>계약 기간 비교 · 3년 vs 5년</h3><small>GPUaaS 사업자 기준 · 기간마다 따로 시뮬레이션</small></div>
+    <div class="mfs-tabs" role="tablist"><button type="button" role="tab" data-tab="cmp" aria-selected="true">조건별 비교 <small>3년 vs 5년 · 사업자 유형별</small></button><button type="button" role="tab" data-tab="risk" aria-selected="false">리스크 · 민감도 <small>연차별 · 분포 · 가정별</small></button></div>
+    <div class="mfs-panel" data-panel="cmp"><div class="mfs-empty" ${SIM?'hidden':''}><span>시뮬레이션 실행 후 기간별·사업자 유형별 비교 결과가 표시됩니다.</span><button type="button" data-run>시뮬레이션 실행</button></div>
+     <div class="mfc-table-heading"><h3>계약 기간 비교 · 3년 vs 5년</h3><small>GPUaaS 기준 · 계약 기간별 개별 산출</small></div>
      <div class="mf-table-wrap"><table><thead><tr><th>계약 기간</th><th>제안가 (GPUaaS 시세 중앙값)</th><th>시장 단가 대비 (비싼 순)</th><th>추가 매출 중앙값</th><th>연평균</th><th>하위 10%</th><th>매출 증가 경로</th></tr></thead><tbody id="mfsTermRows">
      ${[36,60].map(m=>{const r=TERMCMP[m];return `<tr data-term="${m}"${m===M?' class="is-selected"':''}><td><b>${m/12}년</b> <small>${m}개월 · ${ym(m)} 만료</small></td><td>${r?money(r.c):'—'}</td><td>${r?rank(r.pos):'—'}</td><td>${r?smil(r.g50):'—'}</td><td>${r?smil(r.g50/(m/12)):'—'}</td><td>${r?smil(r.g10):'—'}</td><td>${r?pct(r.win):'—'}</td></tr>`;}).join('')}
      </tbody></table></div>
-     <p class="mfc-table-foot">5년 제안가는 36개월 가격을 60개월 할인율(STN 공개 가격 비율, 약 13% 낮음)로 환산한 GPUaaS 시세 중앙값입니다. 5년 계약은 우리 AI 팩토리(2027년 가동 예정)에서 베라루빈을 제공할 수 있게 된 뒤에도 고객이 B300에 묶여 있는 기간이 깁니다.</p>
-     <div class="mfc-table-heading mfs-gap"><h3>체급별 비교</h3><small>같은 제안가 ${money(CONTRACT)} · 행을 누르면 판정과 그래프가 그 체급 기준으로 바뀝니다</small></div>
-     <div class="mf-table-wrap"><table><thead><tr><th>체급</th><th>사례</th><th>시세 중앙값</th><th>제안가 − 시세</th><th>시장 단가 대비 (비싼 순)</th><th>추가 매출 중앙값</th><th>매출 증가 경로</th></tr></thead><tbody id="mfsTierRows">
+     <p class="mfc-table-foot">5년 제안가는 36개월 GPUaaS 시세 중앙값에 60개월 할인율(STN 기준, −13%)을 반영한 환산값입니다. 2027년 AI 팩토리 가동 후 베라루빈 전환이 가능해진 뒤에도 B300 약정이 유지되는 기간을 함께 검토하세요.</p>
+     <div class="mfc-table-heading mfs-gap"><h3>사업자 유형별 비교</h3><small>제안가 ${money(CONTRACT)} 동일 적용 · 행 클릭 시 해당 유형 기준으로 전환</small></div>
+     <div class="mf-table-wrap"><table><thead><tr><th>사업자 유형</th><th>사례</th><th>시세 중앙값</th><th>제안가 − 시세</th><th>시장 단가 대비 (비싼 순)</th><th>추가 매출 중앙값</th><th>매출 증가 경로</th></tr></thead><tbody id="mfsTierRows">
      ${TIERS.map(t=>{const b=med(termPts(t.pts)),r=RES[t.id];return `<tr data-tier="${t.id}"${t.id===TIER?' class="is-selected"':''}><td><b>${t.name}</b> <small>${t.desc}</small></td><td>${t.pts.length}곳</td><td>${money(b)}</td><td>${CONTRACT-b>=0?'+':'−'}${money(Math.abs(CONTRACT-b))}</td><td>${r?rank(r.SIM.pos):'—'}</td><td>${r?smil(r.SIM.g50):'—'}</td><td>${r?pct(r.SIM.win):'—'}</td></tr>`;}).join('')}
      </tbody></table></div>
     </div>
-    <div class="mfs-panel" data-panel="risk" hidden><p class="mfs-empty" ${SIM?'hidden':''}>시뮬레이션을 실행하면 연차별 위치와 추가 매출 분포가 계산됩니다. 아래 가정별 민감도 표는 실행 없이 바로 계산되는 단순 계산표입니다.</p>
+    <div class="mfs-panel" data-panel="risk" hidden><div class="mfs-empty" ${SIM?'hidden':''}><span>시뮬레이션 실행 후 연차별 위치와 추가 매출 분포가 표시됩니다. 하단 민감도 표는 입력값에 따라 즉시 반영됩니다.</span><button type="button" data-run>시뮬레이션 실행</button></div>
      <div class="mfc-table-heading"><h3>연차별 위치</h3><small>각 연도 12개월 평균 시장 단가 대비 제안가</small></div>
      <div class="mfs-years" id="mfsYears">${[...Array(YR).keys()].map(y=>`<div><span>${y+1}년차 <small>${ym(y*12+1)}~${ym(y*12+12)}</small></span><strong>—</strong><em>—</em><small>시장 단가 하위 10%~상위 10% · 중앙값</small></div>`).join('')}</div>
-     <div class="mfc-table-heading mfs-gap"><h3>추가 매출 분포</h3><small>경로 ${N.toLocaleString()}개 · 0보다 크면 시장가 판매보다 매출 증가 <button type="button" id="mfsCsv" class="mfs-link">경로별 CSV ↓</button></small></div>
-     <div class="mf-canvas-wrap mfs-hist"><canvas id="mfsHist"></canvas><div class="mfs-hist-empty" ${SIM?'hidden':''}>실행 전 · 경로가 쌓이면 분포가 그려집니다</div></div>
-     <div class="mfc-table-heading mfs-gap"><h3>가정별 민감도</h3><small>인하 시점과 폭을 하나로 고정했을 때 ${M}개월 평균 시장 단가 대비 제안가 · 월별 등락 제외</small></div>
+     <div class="mfc-table-heading mfs-gap"><h3>추가 매출 분포</h3><small>경로 ${N.toLocaleString()}개 · 0 초과 시 시장가 대비 매출 증가 <button type="button" id="mfsCsv" class="mfs-link" ${SIM?'':'disabled'}>경로별 CSV ↓</button></small></div>
+     <div class="mf-canvas-wrap mfs-hist"><canvas id="mfsHist"></canvas><div class="mfs-hist-empty" ${SIM?'hidden':''}>시뮬레이션 실행 후 표시됩니다</div></div>
+     <div class="mfc-table-heading mfs-gap"><h3>가정별 민감도</h3><small>인하 시점·폭 조합별 ${M}개월 평균 단가 대비 제안가 (월별 변동 제외)</small></div>
      <div class="mf-table-wrap"><table><thead><tr><th>베라루빈 온디맨드 시점</th>${SIZES.map(s=>`<th>B300 ${pct(s)} 하락</th>`).join('')}</tr></thead><tbody>
      ${TIMES.map(t=>`<tr${t===T?' class="is-selected"':''}><td><b>${t}개월 뒤</b> <small>${ym(t)}</small></td>${SIZES.map(s=>{const av=(Math.min(t,M)*BASE+Math.max(0,M-t)*BASE*(1-s))/M,d=CONTRACT/av-1;return `<td class="${t===T&&s===S?'mfs-cell-pick':''}"><b>${d>=0?'+':'−'}${Math.abs(Math.round(d*100))}%</b> <small>시장 평균 ${money(av)} · ${smil(kept(t,s))}</small></td>`;}).join('')}</tr>`).join('')}
      </tbody></table></div>
-     <p class="mfc-table-foot">굵은 %는 제안가가 그 가정의 시장 평균 단가보다 얼마나 높은지, 옆 금액은 시장가 판매 대비 추가 매출입니다. 결론을 가장 크게 바꾸는 값은 '계약 기간 안에 안 내려갈 확률'입니다. 왼쪽에서 바꿔 다시 실행해 보세요.</p>
+     <p class="mfc-table-foot">굵은 %는 제안가가 그 가정의 시장 평균 단가보다 얼마나 높은지, 옆 금액은 시장가 판매 대비 추가 매출입니다. 결론을 가장 크게 바꾸는 값은 '계약 기간 안에 안 내려갈 확률'입니다.</p>
     </div>
    </section>
   </div>
@@ -227,7 +227,7 @@
      footer:it=>{const i=it[0].dataIndex;return HLO+HW*(i+1)<=0?'이 경로들은 시장가 판매보다 매출이 적습니다.':'이 경로들은 시장가 판매보다 매출이 많습니다.';}}}},scales:{x:{grid:{display:false},ticks:{color:'#7b8594',maxRotation:0,autoSkip:true,maxTicksLimit:8},title:{display:true,text:`시장가 판매 대비 추가 매출 (${M}개월 누적)`,color:'#7b8594',font:{size:11}}},y:{min:0,max:20,grid:{color:'#edf0f4'},border:{display:false},ticks:{color:'#7b8594',callback:v=>`${v}%`},title:{display:true,text:'경로 비율',color:'#7b8594',font:{size:11}}}}}}));
    }
  function update(){
-  SIM=stats();document.querySelectorAll('#v-forecast .mfs-empty,#v-forecast .mfs-hist-empty').forEach(e=>e.hidden=true);const [main,hist]=charts;const n=SIM.n;
+  SIM=stats();document.querySelectorAll('#v-forecast .mfs-empty,#v-forecast .mfs-hist-empty').forEach(e=>e.hidden=true);{const c=$('mfsCsv');if(c)c.disabled=false;}const [main,hist]=charts;const n=SIM.n;
   main.data.datasets[0].data=SIM.p10;main.data.datasets[1].data=SIM.p90;main.data.datasets[2].data=SIM.p50;main.update('none');
   const cnt=Array(HB).fill(0);ACC.gains.forEach(g=>cnt[Math.max(0,Math.min(HB-1,Math.floor((g-HLO)/HW)))]++);hist.data.datasets[0].data=cnt.map(c=>c/n*100);hist.options.scales.y.max=Math.max(10,Math.ceil(Math.max(...cnt)/n*100*1.25/5)*5);hist.update('none');
   $('mfsBar').style.width=`${n/N*100}%`;$('mfsProgN').textContent=`${n.toLocaleString()} / ${N.toLocaleString()}`;
@@ -248,7 +248,7 @@
   try{
    let seed=SEED;for(const k of chunkPlan(N)){const r=await fetchChunk(k,seed++);META=r.metadata;absorb(r.paths);update();}
    RES[TIER]={ACC:{paths:ACC.paths,gains:ACC.gains,times:ACC.times},SIM};
-   $('mfsProgMsg').textContent='체급별·기간별 비교표를 계산하고 있습니다…';
+   $('mfsProgMsg').textContent='기간별·사업자 유형별 비교표를 계산하고 있습니다…';
    await runOthers();await runTermCmp();
    $('mfsProgMsg').textContent=`완료 · 경로 ${SIM.n.toLocaleString()}개 · 시드 ${SEED} · Spring ${META?.algorithmVersion||''}`;
   }catch(error){$('mfsProgMsg').textContent=error.message;$('mfsProg').classList.add('is-error');}
@@ -288,7 +288,7 @@
  function mount(){const root=document.getElementById('v-forecast');root.innerHTML=`<div class="mf">${page()}</div>`;draw();$('mfsRun').onclick=run;
   root.querySelectorAll('[data-tier]').forEach(el=>el.onclick=()=>switchTier(el.dataset.tier));
   root.querySelectorAll('[data-term]').forEach(el=>el.onclick=()=>switchTerm(+el.dataset.term));
-  $('mfsCsv').onclick=exportCsv;$('mfsCopy').onclick=copySummary;$('mfsEvidence').onclick=()=>drawer(true);
+  $('mfsCsv').onclick=exportCsv;root.querySelectorAll('[data-run]').forEach(b=>b.onclick=run);$('mfsCopy').onclick=copySummary;$('mfsEvidence').onclick=()=>drawer(true);
   root.querySelectorAll('[data-close]').forEach(el=>el.onclick=()=>drawer(false));root.querySelectorAll('[data-tab]').forEach(el=>el.onclick=()=>tab(el.dataset.tab));
   $('mfsPrice').oninput=e=>{const v=Number(e.target.value);if(v>0)renderGuard(v);};renderGuard(CONTRACT);$('mfsCopy').disabled=!SIM;document.body.classList.remove('mfs-noscroll');
   if(SIM){$('mfsOverlay').hidden=true;update();$('mfsProgMsg').textContent=`완료 · 경로 ${SIM.n.toLocaleString()}개 · 시드 ${SEED}${RES[TIER]&&SIM.n<N?' · 비교용 경로':''}`;$('mfsRun').innerHTML='다시 실행 <span aria-hidden="true">↻</span>';}tierRows();termRows();}
