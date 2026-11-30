@@ -9,7 +9,7 @@ const script = fs.readFileSync(new URL('../docker_erd_20261117/app/web/static/re
 
 test('mounts outside content, coalesces lookup, preserves drafts, and keeps manual/reset conversion', async () => {
   let panel, doc, calls = 0; const pending = []; const updates = [];
-  const price = { dataset: { usd: '2' }, textContent: '' };
+  const price = { dataset: { usd: '2' }, textContent: '', hasAttribute(name) { return name === 'data-usd'; } };
   const control = (id, value = '') => ({ id, value, disabled: false, textContent: '', focus() { doc.activeElement = this; } });
   const host = { append(node) { panel = node; node.parentElement = host; node.isConnected = true; } };
   doc = { activeElement: null,
