@@ -122,7 +122,7 @@ const MISSING_ROWS = { OPERATIONS: ['ops'], NETWORK_STORAGE: ['network'], RACK_F
 const ROW_LABEL = { server: '서버·GPU 취득비', memory: '별도 메모리', network: '네트워크·스토리지', rack: '랙·전원·냉각 설비', rent: '임차료', ops: '운영·유지보수', electric: '전기료' };
 // 계산에 꼭 필요한 입력 (id, 이름)
 export const REQUIRED_FIELDS = [
-  ['v02CostModel', 'GPU 모델'], ['v02Gpu', 'GPU 수'], ['v02Util', '유료 가동률'], ['v02Rate', '연 자본비용률'], ['v02Margin', '목표 마진']
+  ['v02CostModel', 'GPU 모델'], ['v02Gpu', 'GPU 수'], ['v02Util', '유료 가동률'], ['v02Margin', '목표 마진']
 ];
 
 /**

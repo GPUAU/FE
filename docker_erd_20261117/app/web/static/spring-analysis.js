@@ -13,7 +13,6 @@
     'facility.capexUsd': '시설 취득비', 'facility.years': '시설 내용연수', 'facility.residualUsd': '시설 잔존가치',
     modelId: 'GPU 모델', 'assumptions.gpuCount': 'GPU 수',
     'assumptions.depreciationYears': '사용연수', 'assumptions.utilization': '유료 가동률',
-    'assumptions.annualInterestRate': '연 자본비용률',
     'assumptions.residualValueUsd': '말기 잔존가치', 'assumptions.calendarMonth': '적용 월',
     'pricing.targetRate': '목표 마진', inputFxKrwPerUsd: '비용 환산용 환율',
     electricity: '전기료', 'electricity.itPowerKw': '전체 IT 전력',
@@ -25,7 +24,7 @@
   const costLabels = {
     ACQUISITION: '서버·GPU', MEMORY: '별도 메모리', NETWORK_STORAGE: '네트워크·스토리지',
     RACK_FACILITY: '랙·전원·냉각 설비', RENT: '임차료', OPERATIONS: '운영·유지보수',
-    FINANCING: '연 자본비용률', ELECTRICITY: '전기료'
+    ELECTRICITY: '전기료'
   };
   const itemFields = {
     amount: '금액', currency: '통화', period: '기간', sourceUrl: '출처',
@@ -121,8 +120,7 @@
             currency: 'USD', period: 'YEAR' }
         ],
         assumptions: {
-          gpuCount: input.gpu, depreciationYears: input.years, utilization: decimal(input.util, 8),
-          interestRateType: 'NOT_APPLIED'
+          gpuCount: input.gpu, depreciationYears: input.years, utilization: decimal(input.util, 8)
         }
       },
       analysisYears: input.years,

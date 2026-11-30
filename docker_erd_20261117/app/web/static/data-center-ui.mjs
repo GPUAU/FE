@@ -1,6 +1,6 @@
 import {transitionForEdit,renderAssumptions,renderAssumptionOverview,renderReasoning} from './data-center-evidence.mjs?v=logic1124';
 import {reportDefaults,simulateDataCenter,utilizationScenarios,safeSource} from './data-center-model.mjs?v=logic1124';
-import {bindMarketScope} from './spring-cost.mjs?v=assets1124';
+import {bindMarketScope} from './spring-cost.mjs?v=noint1130';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=(v,d=2)=>Number(v).toLocaleString('ko-KR',{maximumFractionDigits:d});
 const money=v=>'$'+num(v);

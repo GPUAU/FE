@@ -156,11 +156,11 @@ test('grouped card: prefixed fields follow their own choice select', () => {
     { name: 'choice:네트워크', type: 'select', value: 'amount', options: [{ value: 'amount' }, { value: 'included' }] },
     { name: 'amount:네트워크', show_for: ['amount'] },
     { name: 'parent:네트워크', show_for: ['included'] },
-    { name: 'finding:NO_FINANCING', type: 'select', value: 'proceed', options: [{ value: 'fix' }, { value: 'proceed' }] },
-    { name: 'reason:NO_FINANCING', show_for: ['proceed'] },
+    { name: 'finding:ODD_MIX', type: 'select', value: 'proceed', options: [{ value: 'fix' }, { value: 'proceed' }] },
+    { name: 'reason:ODD_MIX', show_for: ['proceed'] },
   ];
-  assert.deepEqual(hiddenFields(fields, { 'choice:네트워크': 'included', 'finding:NO_FINANCING': 'fix' }),
-    ['amount:네트워크', 'reason:NO_FINANCING']);
+  assert.deepEqual(hiddenFields(fields, { 'choice:네트워크': 'included', 'finding:ODD_MIX': 'fix' }),
+    ['amount:네트워크', 'reason:ODD_MIX']);
   assert.deepEqual(hiddenFields(fields, {}), ['parent:네트워크']);
 });
 
@@ -181,9 +181,9 @@ test('option-button card keeps the old behaviour', () => {
 test('result shows the verdict and opens the one-page report in a new tab', () => {
   const done = { ...session, id: 's1', step: 'DONE', question: null, report_ready: true,
     simulation: { hourlyCost: '2.52', candidatePrice: '3.15' }, assumptions: { target_rate: 0.2 }, market: null, terms: [], summary: [],
-    approval: { verdict: '조건부', reasons: ['금융비용(이자)이 원가에 반영되지 않았어요'] } };
+    approval: { verdict: '조건부', reasons: ['원가 중 공간 비중 5%가 업계 기준 34%와 크게 달라요'] } };
   const html = renderResult(done);
-  assert.ok(html.includes('권고: 조건부') && html.includes('금융비용(이자)'));
+  assert.ok(html.includes('권고: 조건부') && html.includes('업계 기준 34%'));
   assert.ok(html.includes(`href="${reportPdfUrl('s1')}"`) && html.includes('target="_blank"') && html.includes('승인 보고서 PDF 저장'));
   assert.ok(reportHtmlUrl('s1').endsWith('/agent/sessions/s1/report.html'));
   assert.ok(reportPdfUrl('s1').endsWith('/agent/sessions/s1/report.html?print=1'));
@@ -192,9 +192,9 @@ test('result shows the verdict and opens the one-page report in a new tab', () =
 // ---------------------------------------------------------------- '!' 단계: 무게·사유·처리 방법
 const reviewed = (() => {
   const steps = ['ANALYZE', 'MISSING', 'ASSUMPTIONS', 'SIMULATE', 'MARKET', 'TERMS', 'REVIEW', 'REPORT'];
-  const st = { ASSUMPTIONS: 'WARNING', SIMULATE: 'WARNING', MARKET: 'WARNING', TERMS: 'WARNING', REVIEW: 'WARNING' };
+  const st = { ASSUMPTIONS: 'WARNING', MARKET: 'WARNING', TERMS: 'WARNING', REVIEW: 'WARNING' };
   const sum = { MARKET: '시장 최저가보다 낮음 · 유지', TERMS: '3년 $1.48 · 5년 $1.31', REVIEW: '판정: 재검토' };
-  const det = { ASSUMPTIONS: ['월 전력 사용량 ÷ GPU 수가 250kWh예요.'], SIMULATE: ['BE가 미반영으로 본 항목: 조달 금리'],
+  const det = { ASSUMPTIONS: ['월 전력 사용량 ÷ GPU 수가 250kWh예요.'],
     TERMS: ['5년 가격이 원가($1.40)보다 낮습니다'] };
   return {
     ...session, id: 's2', step: 'DONE', question: null, report_ready: true,
@@ -207,7 +207,7 @@ const reviewed = (() => {
     approval: { verdict: '재검토', reasons: [], findings: [
       { code: 'PRICE_BELOW_COST', level: '재검토', message: '5년가: 원가 $1.40보다 낮아 손실이에요', fix_step: 'TERMS', reason: '' },
       { code: 'MARKET_OUT_KEPT', level: '조건부', message: '제안가 $1.74가 시장 범위 밖이에요', fix_step: 'MARKET', reason: '전략 가격' },
-      { code: 'NO_FINANCING', level: '조건부', message: '금융비용(이자)이 원가에 반영되지 않았어요', fix_step: 'ASSUMPTIONS', reason: '' }] }
+      { code: 'ODD_MIX', level: '조건부', message: '원가 중 공간 비중 5%가 업계 기준 34%와 크게 달라요', fix_step: 'ASSUMPTIONS', reason: '' }] }
   };
 })();
 
@@ -215,8 +215,8 @@ test('warning steps get a level from approval findings: loss is red, kept choice
   const lv = k => stepLevel(reviewed.board.find(b => b.key === k), reviewed);
   assert.equal(lv('TERMS'), 'high');
   assert.equal(lv('MARKET'), 'mid');
-  assert.equal(lv('ASSUMPTIONS'), 'mid');      // NO_FINANCING(조건부)이 가정값 단계로 이어진다
-  assert.equal(lv('SIMULATE'), 'mid');         // 금리 미반영 경고는 NO_FINANCING과 같은 내용
+  assert.equal(lv('ASSUMPTIONS'), 'mid');      // ODD_MIX(조건부)이 가정값 단계로 이어진다
+  assert.equal(lv('SIMULATE'), null);          // 금리는 원가에 넣지 않으므로 원가 계산 단계 경고가 없다
   assert.equal(lv('REVIEW'), 'high');
   assert.equal(lv('ANALYZE'), null);
   const before = { ...reviewed, approval: null };
@@ -391,8 +391,8 @@ const reviewQ = {
         suggestion: { label: '5년 할인 25% → 19%', effect: '5년가 $1.41 ≥ 원가 $1.40', terms: { 5: 0.19 } }, fix_step: '기간별 가격' } },
     { name: 'reason:PRICE_BELOW_COST', label: '진행 사유', type: 'select', value: null, show_for: ['proceed'], options: chips },
     { name: 'reason_text:PRICE_BELOW_COST', label: '기타 사유', type: 'text', value: null, show_for: ['other'] },
-    { name: 'finding:NO_FINANCING', label: '금융비용(이자)이 원가에 반영되지 않았어요', type: 'select', value: 'ack',
-      options: [{ value: 'ack', label: '확인' }, { value: 'fix', label: '고치기' }], meta: { kind: 'note', level: '조건부', message: '금융비용(이자)이 원가에 반영되지 않았어요', fix_step: '가정값 확인' } },
+    { name: 'finding:ODD_MIX', label: '원가 중 공간 비중 5%가 업계 기준 34%와 크게 달라요', type: 'select', value: 'ack',
+      options: [{ value: 'ack', label: '확인' }, { value: 'fix', label: '고치기' }], meta: { kind: 'note', level: '조건부', message: '원가 중 공간 비중 5%가 업계 기준 34%와 크게 달라요', fix_step: '가정값 확인' } },
     { name: 'finding:THIN_MARKET', label: '시장 공개가격이 사업자 2곳뿐이에요', type: 'select', value: 'ack',
       options: [{ value: 'ack', label: '확인' }], meta: { kind: 'note', level: '조건부', message: '시장 공개가격이 사업자 2곳뿐이에요', fix_step: '' } }
   ]
@@ -401,7 +401,7 @@ const reviewQ = {
 test('review card: blocking items first with the suggestion and three actions, notes as a light list', () => {
   const html = renderReview(reviewQ, { approval: { verdict: '재검토' }, simulation: { hourlyCost: 1.4, candidatePrice: 1.74 } });
   assert.ok(html.includes('ca-review') && html.includes('막는 것') && html.includes('참고'));
-  assert.ok(html.indexOf('PRICE_BELOW_COST') < html.indexOf('NO_FINANCING'));
+  assert.ok(html.indexOf('PRICE_BELOW_COST') < html.indexOf('ODD_MIX'));
   assert.ok(html.includes('5년 할인 25% → 19%') && html.includes('5년가 $1.41 ≥ 원가 $1.40'));
   for (const v of ['apply', 'fix', 'proceed']) assert.ok(html.includes(`data-value="${v}"`));
   assert.ok(html.includes('전략 가격') && html.includes('시장 진입용') && html.includes('고객 협의 완료') && html.includes('기타'));

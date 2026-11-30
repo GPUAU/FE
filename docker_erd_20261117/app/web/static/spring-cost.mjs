@@ -5,7 +5,7 @@ const itemType = {
 const itemLabel = {
   ACQUISITION: '서버·GPU', MEMORY: '별도 메모리', NETWORK_STORAGE: '네트워크·스토리지',
   RACK_FACILITY: '랙·전원·냉각 설비', RENT: '임차료', OPERATIONS: '운영·유지보수',
-  FINANCING: '조달 금리', ELECTRICITY: '전기료'
+  ELECTRICITY: '전기료'
 };
 const itemStatus = {
   missing: 'NOT_INCLUDED', user: 'USER_INPUT',
@@ -51,8 +51,7 @@ export function costPayload(input) {
       includedInItemType: item.state === 'included' ? itemType[item.includedIn] : null
     };
   });
-  const loanRate = fraction(input.rate);
-  items.push({ itemType: 'FINANCING', status: loanRate == null ? 'NOT_INCLUDED' : 'USER_INPUT' });
+  // 금리(금융비용)는 원가에 넣지 않는다 (2026-11-30 결정)
   let electricity = null;
   if (input.electricity) {
     const { mode, kw, pue, tariff, includedIn, amount, currency } = input.electricity;
@@ -84,7 +83,6 @@ export function costPayload(input) {
     items,
     assumptions: {
       gpuCount: input.gpu, depreciationYears: input.capitalMode === 'asset' ? Number(acquisition.usefulLifeYears) : input.years, utilization: fraction(input.util),
-      annualInterestRate: loanRate, interestRateType: loanRate == null ? 'NOT_APPLIED' : 'ASSUMED',
       residualValueUsd: input.capitalMode === 'asset' ? null : decimal(input.salvage), calendarMonth: input.period === 'month' ? input.month : null,
       costProfile: 'SCREEN_SCENARIO'
     },
@@ -118,7 +116,7 @@ export async function calculateCost(request, input) {
       crf: Number(asset.capitalRecoveryFactor), capitalAnnual: Number(asset.annualCapitalRecoveryUsd),
       annualDepreciation: Number(asset.annualStraightLineDepreciationUsd)
     })),
-    salvage: Number(a.residualValueUsd), rate: Number(a.annualInterestRateUsed),
+    salvage: Number(a.residualValueUsd),
     gpu: a.gpuCount, years: a.depreciationYears, util: Number(a.utilization),
     period: a.calendarMonth ? 'month' : 'year', month: a.calendarMonth,
     periodCost: Number(r.periodCost), periodHours: r.periodHours, hours: Number(r.billableGpuHoursForPeriod),
