@@ -88,7 +88,7 @@
    </section>
    <section class="mf-chart-panel">
     <div class="mf-chart-heading"><div><span class="mf-eyebrow">B300 · ${GPUS}장 · 비교 기준 ${tn} ${NOW.length}곳 · 경로 ${N.toLocaleString()}개</span><h3>향후 ${M}개월 B300 시장 단가 범위와 제안가</h3></div><span class="mf-unit">USD / GPU·시간</span></div>
-    <div class="mfs-chips"><span>B300 3년 예약가 <b>$4.65~7.69</b></span><span>베라루빈 온디맨드 <b>0개</b> · 선주문·대기</span><span>B300 온디맨드 최근 90일 <b>+20%</b></span><small>GetDeploying · 2026-11-28</small></div>
+    <div class="mfs-chips"><span>B300 3년 예약가(직접 공개) <b>$4.65~7.69</b></span><span>베라루빈 온디맨드 <b>0개</b> · 선주문·대기</span><span>B300 온디맨드 최근 90일 <b>+20%</b></span><small>GetDeploying · 2026-11-28</small></div>
     <div class="mf-chart-tools"><div class="mf-legend"><span class="history">현재 ${tn} 견적 범위 (오늘)</span><span class="median">시장가 중앙값</span><span class="range">모의 경로 중앙 80% 범위</span><span class="contract">제안가</span></div></div>
     <div class="mf-canvas-wrap"><canvas id="mfsMain"></canvas><div class="mf-chart-overlay mfs-overlay" id="mfsOverlay"><strong>시뮬레이션을 실행해 보세요</strong><span>경로를 하나씩 만들면서 범위가 쌓이는 과정을 보여줍니다.</span></div></div>
     <div class="mfs-prog" id="mfsProg"><div class="mfs-bar"><i id="mfsBar"></i></div><div class="mfs-prog-text"><b id="mfsProgN">0 / ${N.toLocaleString()}</b><span id="mfsProgMsg">아직 실행 전입니다</span></div></div>
@@ -151,10 +151,10 @@
     <header><h3>산출 근거 · 출처</h3><button type="button" data-close>닫기 ✕</button></header>
     <section><h4>지금 시장 상황 <small>GetDeploying 집계 · 2026-11-28</small></h4>
      <div class="mfs-signal">
-      <div><span>B300 3년 예약가</span><strong>$4.65~7.69</strong><em>시간당 · Avian ~ AWS</em></div>
-      <div><span>베라루빈 3년 예약가</span><strong>$7.45~7.67</strong><em>STN · Runware (선주문)</em></div>
+      <div><span>B300 3년 예약가</span><strong>$4.65~7.69</strong><em>시간당 · 3년 직접 공개 (Avian ~ AWS)</em></div>
+      <div><span>베라루빈 3년 예약가</span><strong>$7.45~7.67</strong><em>STN · Runware 선주문 · 4·5년 약정을 3년으로 환산</em></div>
       <div><span>성능당 가격</span><strong>B300 1.5~2배</strong><em>베라루빈이 35~49% 저렴</em></div>
-      <div><span>베라루빈 온디맨드</span><strong>0<small>개</small></strong><em>15개 상품 중 선주문·대기 12개</em></div>
+      <div><span>베라루빈 온디맨드</span><strong>0<small>개</small></strong><em>15개 상품 중 선주문 10 · 대기·미표기 4 · 재고 1</em></div>
      </div>
      <p>시간당으로는 베라루빈이 비싸지만 같은 연산량 기준으로는 B300이 더 비쌉니다. 베라루빈은 아직 선주문·대기 상태라 수요가 B300에 몰리고 있습니다(B300 온디맨드 중앙값 최근 90일 +20%).</p></section>
     <section><h4>비교 사업자 견적 <small>B300 장기 예약가 · ${YR}년 환산</small></h4>
@@ -174,12 +174,12 @@
      <p>온디맨드 상품이 처음 잡히는 날이 가격 인하의 기준점(0개월)입니다.</p></section>
     <section><h4>계산 방법</h4>
      <ol class="mfs-steps">
-      <li><b>월별 등락</b> 과거 월별 변화율(평균 제거)을 무작위로 다시 뽑아 매달 흔들리게 합니다.</li>
+      <li><b>월별 등락</b> 과거 월별 변동 폭(추세 제외)을 무작위로 다시 뽑아 매달 가격이 흔들리게 합니다.</li>
       <li><b>오를지·내릴지</b> 경로마다 인하 전 상승 여부(${pct(P_UP)})와 계약 기간 내 인하 없음(${pct(P_NONE)})을 뽑고, 인하가 있으면 시점을 ${TIME_TRI[0]}~${TIME_TRI[2]}개월 사이에서 뽑습니다.</li>
       <li><b>하락 폭</b> 성능당 가격 차이(${pct(SIZE_TRI[0])}~${pct(SIZE_TRI[2])})에서 경로마다 뽑습니다.</li>
-      <li><b>판정</b> 경로마다 ${M}개월 평균 시장 단가를 구하고, 제안가보다 낮은 경로 비율로 위치(상위 %)를 정합니다. 중앙값 이상이면 고정가 유리, 상위 25% 이내면 매우 유리입니다.</li>
-      <li><b>추가 매출</b> (제안가 − 시장가) × 과금 시간 × ${GPUS}장을 ${M}개월 누적합니다(할인 전).</li>
-      <li><b>재현성</b> 난수 시드를 ${SEED}로 고정해, 같은 조건이면 누가 언제 돌려도 같은 결과가 나옵니다. 시드는 요약 복사 문단에도 자동으로 기록됩니다.</li>
+      <li><b>판정</b> 경로마다 ${M}개월 평균 시장 단가를 구하고, 제안가가 비싼 순으로 상위 몇 %인지(제안가보다 비싼 경로 비율) 정합니다. 중앙값 이상이면 고정가 유리, 상위 25% 이내면 매우 유리, 중앙값 미만이면 고정가 불리입니다.</li>
+      <li><b>추가 매출</b> (제안가 − 시장가) × 과금 시간(가동률 반영) × ${GPUS}장을 ${M}개월 누적합니다(현재가치 할인 미적용).</li>
+      <li><b>재현성</b> 난수 시드를 ${SEED}로 고정해, 같은 조건·같은 경로 수(지금 ${N.toLocaleString()}개)면 누가 언제 돌려도 같은 결과가 나옵니다. 경로 수와 시드는 요약 복사 문단에 자동으로 기록됩니다.</li>
      </ol></section>
    </aside></div>
   </div>`;
@@ -279,7 +279,7 @@
  function tierRows(){const tb=$('mfsTierRows');if(!tb)return;tb.querySelectorAll('tr').forEach(tr=>{const r=RES[tr.dataset.tier];if(r){tr.children[4].textContent=rank(r.SIM.pos);tr.children[5].textContent=smil(r.SIM.g50);tr.children[6].textContent=pct(r.SIM.win);}});}
  function switchTier(id){if(running||id===TIER)return;setTier(id);const r=RES[id];if(r){ACC.paths=r.ACC.paths;ACC.gains=r.ACC.gains;ACC.times=r.ACC.times;SIM=r.SIM;}else{ACC.paths=[];ACC.gains=[];ACC.times=[];SIM=null;}mount();}
  function renderGuard(price){const g=guard(price),c=$('mfsGuardCell');if(!c)return;c.dataset.k=g.k;$('mfsGuard').textContent=g.t;$('mfsGuardSub').innerHTML=g.s.split(' · ').map(x=>`<span>${esc2(x)}</span>`).join('');}
- function summary(){const v=verdictOf(SIM.pos),g=guard(CONTRACT),k=eok(SIM.g50);return [`[B300 ${YR}년 장기 고정가 검토] 제안가 ${money(CONTRACT)} / GPU·시간 · 판정: ${v.b}`,`- ${v.t}. ${nextStep(SIM.pos,CONTRACT)}`,`- 향후 ${M}개월 시장 단가 대비: ${rank(SIM.pos)} (비싼 순) · 시장 평균 단가 중앙값 ${money(SIM.avg50)} (하위 10% ${money(SIM.avg10)} ~ 상위 10% ${money(SIM.avg90)}) · ${tierOf(TIER).name} 기준`,`- 다른 GPUaaS 사업자 견적과 비교: ${g.t} (${g.s})`,`- 시나리오 ${SIM.n.toLocaleString()}개 중 ${pct(SIM.win)}에서 시장가 판매보다 유리`,`- 시장가 판매 대비 추가 매출 (${GPUS}장 · 가동률 ${Math.round(UTIL*100)}% · ${M}개월 누적): 중앙값 ${smil(SIM.g50)}${k?` (${k})`:''} · 하위 10% ${smil(SIM.g10)}`,`- 가정: 계약 기간 내 인하 없음 ${pct(P_NONE)} · 인하 시점 ${TIME_TRI[0]}~${TIME_TRI[2]}개월(유력 ${TIME_TRI[1]}) · 인하 폭 ${pct(SIZE_TRI[0])}~${pct(SIZE_TRI[2])} · 선상승 ${pct(P_UP)} · 경로 ${SIM.n.toLocaleString()}개 · 시드 ${SEED}`,`- 출처: GetDeploying 공개 가격 집계 (2026-11-28) · NVIDIA 공개 사양 · AWS 가격 인하 공지 (2025.06)${FX&&fxRate()!=null?` · ${fxNote()}`:''}`].join('\n');}
+ function summary(){const v=verdictOf(SIM.pos),g=guard(CONTRACT),k=eok(SIM.g50);return [`[B300 ${YR}년 장기 고정가 검토] 제안가 ${money(CONTRACT)} / GPU·시간 · 판정: ${v.b}`,`- ${v.t}. ${nextStep(SIM.pos,CONTRACT)}`,`- 향후 ${M}개월 시장 단가 대비: ${rank(SIM.pos)} (비싼 순) · 시장 평균 단가 중앙값 ${money(SIM.avg50)} (하위 10% ${money(SIM.avg10)} ~ 상위 10% ${money(SIM.avg90)}) · ${tierOf(TIER).name} 기준`,`- 다른 GPUaaS 사업자 견적과 비교: ${g.t} (${g.s})`,`- 시나리오 ${SIM.n.toLocaleString()}개 중 ${pct(SIM.win)}에서 시장가 판매보다 유리`,`- 시장가 판매 대비 추가 매출 (${GPUS}장 · 가동률 ${Math.round(UTIL*100)}% · ${M}개월 누적): 중앙값 ${smil(SIM.g50)}${k?` (${k})`:''} · 하위 10% ${smil(SIM.g10)}`,`- 가정: 계약 기간 내 인하 없음 ${pct(P_NONE)} · 인하 시점 ${TIME_TRI[0]}~${TIME_TRI[2]}개월(유력 ${TIME_TRI[1]}개월) · 인하 폭 ${pct(SIZE_TRI[0])}~${pct(SIZE_TRI[2])} · 선상승 확률 ${pct(P_UP)}(유력 폭 +${pct(UP_TRI[1])}, 최대 +${pct(UP_TRI[2])}) · 경로 ${SIM.n.toLocaleString()}개 · 시드 ${SEED}`,`- 출처: GetDeploying 공개 가격 집계 (2026-11-28) · NVIDIA 공개 사양 · AWS 가격 인하 공지 (2025.06)${FX&&fxRate()!=null?` · ${fxNote()}`:''}`].join('\n');}
  async function copySummary(){if(!SIM)return;const t=summary(),btn=$('mfsCopy');try{await navigator.clipboard.writeText(t);}catch{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();}btn.textContent='복사했습니다 ✓';setTimeout(()=>{if(btn.isConnected)btn.textContent='요약 복사';},1600);}
  function drawer(open){const d=$('mfsDrawer');d.hidden=!open;document.body.classList.toggle('mfs-noscroll',open);if(open)charts[2]?.resize();}
  function tab(id){document.querySelectorAll('#v-forecast [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===id));document.querySelectorAll('#v-forecast [data-panel]').forEach(p=>p.hidden=p.dataset.panel!==id);charts[1]?.resize();}
