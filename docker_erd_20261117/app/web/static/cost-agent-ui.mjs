@@ -3,7 +3,7 @@
  * 에이전트(cost-agent /agent/v1/agent/sessions)가 단계를 진행하고, 이 화면은 상태를 그리기만 한다. 숫자 계산은 서버가 한다.
  */
 import { createProgressPlayback } from './agent-progress-playback.mjs?v=hold5-1127';
-import { AGENT_BASE, toCostForm, applyToForm, markMissing, requestJson, UPLOAD_LIMITS } from './bill-import.mjs?v=err-1128';
+import { AGENT_BASE, toCostForm, applyToForm, markMissing, requestJson, UPLOAD_LIMITS } from './bill-import.mjs?v=noint1130';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const STEP_ORDER = ['ANALYZE', 'MISSING', 'ASSUMPTIONS', 'SIMULATE', 'MARKET', 'TERMS', 'REVIEW', 'REPORT'];

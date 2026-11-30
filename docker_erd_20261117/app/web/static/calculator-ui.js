@@ -29,8 +29,8 @@ function bindCostCalendarHints(form){
 }
 RENDER.cost=async()=>{
  calculatorFrame('원가와 후보가격','잔존가치·전기료·판매 가능 시간을 반영한 사용자 가정 계산');
- const { calculateCost, costModels, bindMarketScope, showCostMarket } = await import('/static/spring-cost.mjs?v=bill1124');
- const { renderCostEconomics, canTransferCost } = await import('/static/cost-economics.mjs?v=assets1124');
+ const { calculateCost, costModels, bindMarketScope, showCostMarket } = await import('/static/spring-cost.mjs?v=noint1130');
+ const { renderCostEconomics, canTransferCost } = await import('/static/cost-economics.mjs?v=noint1130');
  let models = [], modelFailure = '';
  try { models = await costModels(api); } catch (error) { modelFailure = error.message; }
  if (location.hash.split('/')[0] !== '#cost') return;
@@ -72,7 +72,7 @@ RENDER.cost=async()=>{
  });
  const toggleElectricity=()=>{const separate=$('#electricMode').value==='separate',amount=$('#electricMode').value==='amount';for(const id of ['electricKw','electricPue','electricTariff']){$('#'+id).disabled=!separate;if(!separate)$('#'+id).value='';}for(const id of ['electricAmount','electricCurrency']){$('#'+id).disabled=!amount;$('#'+id).closest('label').hidden=!amount;}if(!amount)$('#electricAmount').value='';$('#electricOwner').disabled=$('#electricMode').value!=='included';};
  toggleElectricity();$('#electricMode').addEventListener('change',toggleElectricity);
- import('/static/bill-import.mjs?v=err-1128').then(({mountBillImport})=>{if($('#billImport'))mountBillImport({host:$('#billImport'),form});}).catch(()=>{const h=$('#billImport');if(h)h.textContent='청구서 불러오기 기능을 불러오지 못했습니다.';});
+ import('/static/bill-import.mjs?v=noint1130').then(({mountBillImport})=>{if($('#billImport'))mountBillImport({host:$('#billImport'),form});}).catch(()=>{const h=$('#billImport');if(h)h.textContent='청구서 불러오기 기능을 불러오지 못했습니다.';});
  const toggleMonth=()=>$('#costMonth').disabled=$('#costPeriod').value!=='month';toggleMonth();$('#costPeriod').addEventListener('change',toggleMonth);
  bindCostCalendarHints(form);
  let revision = 0;
