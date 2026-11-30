@@ -11,9 +11,9 @@
  const month=value=>value.replace('-','.');
  const stages=['가격 이력 확인','월별 변화 분석','미래 경로 생성','가격 범위 정리'];
  VIEWS.push('forecast');GRP_KEY.forecast='gBiz';PAGES.forecast={grp:'forecast',tools:false};PAGE_KEY.forecast='pForecast';
- SH.ko.pForecast='몬테카를로 시뮬레이션';SH.ko.d_forecast='향후 12개월 GPU 시장가격의 범위를 살펴봅니다.';
- READABLE_PAGES.forecast=['미래가격 분석','몬테카를로 시뮬레이션','가격의 흐름을 살펴보고, 앞으로의 범위를 확인합니다.'];
- PORTAL_ROUTES.push(['forecast','몬테카를로 시뮬레이션','12개월 미래가격 범위 · 목데이터 시연','graph-up-arrow','미래가격 예측 몬테카를로 시뮬레이션']);
+ SH.ko.pForecast='몬테카를로 시뮬레이션';SH.ko.d_forecast='계약 기간 중 시장 단가 변동 범위에서 제안가가 어느 수준인지 확인합니다.';
+ READABLE_PAGES.forecast=['장기계약 가격 검토','장기계약 가격 변동 시뮬레이션','계약 기간 중 시장 단가 변동 범위에서 제안가가 어느 수준인지 확인합니다.'];
+ PORTAL_ROUTES.push(['forecast','몬테카를로 시뮬레이션','장기계약 제안가 vs 향후 시장 단가','graph-up-arrow','미래가격 예측 몬테카를로 시뮬레이션']);
  const root=document.createElement('section');root.id='v-forecast';root.className='view';root.hidden=true;$('content').append(root);
  function settings(){return S.core.validateSettings({nPaths:Number($('mfPaths').value),seed:$('mfSeed').value.trim()===''?NaN:Number($('mfSeed').value),blockLength:$('mfBlock').value.trim()===''?NaN:Number($('mfBlock').value),jumpProbability:$('mfJump').value.trim()===''?NaN:Number($('mfJump').value)/100});}
  function status(text,error=false){$('mfStatus').textContent=text;$('mfStatus').className='mf-status'+(error?' is-error':'');}
@@ -198,6 +198,8 @@
  // Legacy price-review links cannot silently feed cost inputs into a market forecast.
  window.GpuMonteCarlo={applyReview:async()=>{throw Error('몬테카를로는 12개월 시장가격 범위 시연으로 변경되었습니다. 시뮬레이션 화면에서 실행하세요.');}};
  RENDER.forecast=async()=>{
+  // 몬테카를로 화면 = 장기계약 제안가 vs 향후 시장 단가 (montecarlo-scenario.js). 아래 12개월 시연 화면은 모듈이 없을 때만 씁니다.
+  if(window.GpuContractScenario){window.GpuContractScenario.render();return;}
   calculatorFrame('몬테카를로 시뮬레이션','향후 12개월 GPU 시장가격 범위 · 발표용 목데이터 시연');
   if(S.data)return;
   if(!S.ready){root.innerHTML='<div class="mf mf-loading" role="status">시연용 가격 이력을 준비하고 있습니다…</div>';S.ready=Promise.all([import('/static/montecarlo-core.mjs?v=market1127'),fetch('/static/montecarlo-demo-catalog.json?v=market1127',{cache:'no-store'}).then(response=>{if(!response.ok)throw Error('목데이터를 불러오지 못했습니다.');return response.json();})]).then(([core,catalog])=>{S.core=core;S.catalog=core.validateDemoCatalog(catalog);S.data=S.catalog[0];build();}).catch(error=>{S.data=null;root.innerHTML=`<div class="mf mf-loading" role="alert">${esc(error.message)} 새로고침 후 다시 시도하세요.</div>`;S.ready=null;});}
