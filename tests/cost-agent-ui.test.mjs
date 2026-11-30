@@ -84,7 +84,7 @@ test('API calls go through the /agent proxy and surface errors', async () => {
   const ok = async (url, init) => { calls.push([url, init.method]); return { ok: true, status: 200, json: async () => ({ id: 's1' }) }; };
   await startSession(new File(['x'], 'c.xlsx'), { modelId: '29', gpuCount: 32 }, ok);
   await sendAnswer('s1', { question_id: 'q1' }, ok);
-  assert.deepEqual(calls, [['/agent/v1/agent/sessions', 'POST'], ['/agent/v1/agent/sessions/s1/answer', 'POST']]);
+  assert.deepEqual(calls, [['/agent/v1/agent/jobs', 'POST'], ['/agent/v1/agent/sessions/s1/answer', 'POST']]);  // 시작은 백그라운드 작업으로
   const down = async () => ({ ok: false, status: 502, json: async () => { throw new Error('x'); } });
   await assert.rejects(sendAnswer('s1', {}, down), /연결할 수 없어요/);
 });
@@ -454,4 +454,60 @@ test('review card asks report cover info with text and date inputs, even with no
   for (const [name] of reportFields.map(f => [f.name])) assert.ok(html.includes(`name="${name}"`), name);
   assert.equal((html.match(/type="date"/g) || []).length, 2);
   assert.ok(html.includes('value="사업기획팀"') && html.includes('모두 정했어요') && !html.includes('data-submit disabled'));
+});
+
+import { jobProgressText, JOB_POLL_MS } from '../docker_erd_20261117/app/web/static/cost-agent-ui.mjs';
+
+const jsonRes = (status, body) => ({ ok: status < 400, status, json: async () => body });
+
+test('start runs as a background job: polls progress until the session arrives', async () => {
+  const calls = [], progress = [], waits = [];
+  const steps = [
+    { jobId: 'j1', status: 'queued', total: 2, done: 0, ahead: 1 },
+    { jobId: 'j1', status: 'reading', total: 2, done: 0, current: '01.pdf', page: 2, pages: 3 },
+    { jobId: 'j1', status: 'analyzing', total: 2, done: 2 },
+    { jobId: 'j1', status: 'done', total: 2, done: 2, session: { id: 's9', step: 'ASSUMPTIONS' } }
+  ];
+  let i = 0;
+  const fake = async (url, init) => { calls.push([url, init?.method || 'GET']); return jsonRes(i === 0 ? 202 : 200, steps[i++]); };
+  const s = await startSession([new File(['a'], '01.pdf'), new File(['b'], '02.pdf')], {}, fake,
+    { onProgress: j => progress.push(jobProgressText(j)), wait: async ms => { waits.push(ms); } });
+  assert.equal(s.id, 's9');
+  assert.deepEqual(calls.map(c => c[0]), ['/agent/v1/agent/jobs', '/agent/v1/agent/jobs/j1', '/agent/v1/agent/jobs/j1', '/agent/v1/agent/jobs/j1']);
+  assert.ok(waits.every(ms => ms === JOB_POLL_MS));
+  assert.deepEqual(progress.slice(0, 3), ['앞선 문서 읽기 1건을 기다리는 중', '문서 읽는 중 1/2 · 01.pdf (2/3쪽)',
+    '문서를 다 읽었어요. 항목을 분류하고 원가를 대조하는 중']);
+});
+
+test('job errors surface the server message; a lost job stops polling', async () => {
+  const failed = async (url) => jsonRes(url.endsWith('/jobs') ? 202 : 200, url.endsWith('/jobs')
+    ? { jobId: 'j2', status: 'reading', total: 1, done: 0 }
+    : { jobId: 'j2', status: 'error', error: { code: 'FILE_UNREADABLE', message: "'a.pdf' 파일을 읽지 못했어요." } });
+  await assert.rejects(startSession(new File(['x'], 'a.pdf'), {}, failed, { wait: async () => {} }), /a\.pdf' 파일을 읽지 못했어요/);
+  const lost = async (url) => url.endsWith('/jobs') ? jsonRes(202, { jobId: 'j3', status: 'queued', total: 1 })
+    : jsonRes(404, { code: 'JOB_NOT_FOUND', message: '문서 읽기 작업을 찾을 수 없어요. 처음부터 다시 시작해 주세요.' });
+  await assert.rejects(startSession(new File(['x'], 'a.pdf'), {}, lost, { wait: async () => {} }), /찾을 수 없어요/);
+});
+
+test('polling survives brief network drops and stops when cancelled', async () => {
+  let n = 0;
+  const flaky = async (url) => {
+    if (url.endsWith('/jobs')) return jsonRes(202, { jobId: 'j4', status: 'reading', total: 1 });
+    n += 1;
+    if (n <= 2) throw new TypeError('Failed to fetch');
+    return jsonRes(200, { jobId: 'j4', status: 'done', session: { id: 's4' } });
+  };
+  assert.equal((await startSession(new File(['x'], 'a.pdf'), {}, flaky, { wait: async () => {} })).id, 's4');
+  let polled = 0;
+  const slow = async (url) => { if (!url.endsWith('/jobs')) polled += 1; return jsonRes(url.endsWith('/jobs') ? 202 : 200, { jobId: 'j5', status: 'reading', total: 1 }); };
+  await assert.rejects(startSession(new File(['x'], 'a.pdf'), {}, slow, { wait: async () => {}, cancelled: () => true }), e => e.name === 'AbortError');
+  assert.equal(polled, 0);
+});
+
+test('falls back to the waiting call when the agent has no job API yet', async () => {
+  const calls = [];
+  const old = async (url, init) => { calls.push(url); return url.endsWith('/jobs') ? jsonRes(404, { detail: 'Not Found' }) : jsonRes(200, { id: 's-old' }); };
+  const s = await startSession([new File(['a'], '01.pdf'), new File(['b'], '02.pdf')], { modelId: '29' }, old);
+  assert.equal(s.id, 's-old');
+  assert.deepEqual(calls, ['/agent/v1/agent/jobs', '/agent/v1/agent/sessions']);
 });
