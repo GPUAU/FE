@@ -20,6 +20,7 @@
   {id:'hyper',name:'하이퍼스케일러',desc:'종합 클라우드',pts:[P('AWS',7.69,36,'p6-b300')]},
   {id:'general',name:'범용 클라우드',desc:'일반 클라우드의 GPU 상품',pts:[P('Civo',5.49,36),P('UpCloud',5.83,36,'전용 클러스터')]},
   {id:'infer',name:'추론 API 업체',desc:'모델 API + GPU 임대',pts:[P('Runware',3.66,48),P('Avian',4.65,36)]}];
+ const PEER_FORM={'Latitude.sh':'베어메탈','TheAI':'베어메탈 (8장 단위 판매)','STN':'전용 프라이빗 클라우드','AWS':'p6-b300 인스턴스','UpCloud':'전용 클러스터'};
  const med=a=>{const v=a.map(x=>x[1]).sort((x,y)=>x-y),m=v.length>>1;return v.length%2?v[m]:(v[m-1]+v[m])/2;};
  let TIER='gpuaas',NOW=TIERS[0].pts;const RES={};
  const tierOf=id=>TIERS.find(t=>t.id===id);
@@ -157,9 +158,15 @@
       <div><span>베라루빈 온디맨드</span><strong>0<small>개</small></strong><em>15개 상품 중 선주문 10 · 대기·미표기 4 · 재고 1</em></div>
      </div>
      <p>시간당으로는 베라루빈이 비싸지만 같은 연산량 기준으로는 B300이 더 비쌉니다. 베라루빈은 아직 선주문·대기 상태라 수요가 B300에 몰리고 있습니다(B300 온디맨드 중앙값 최근 90일 +20%).</p></section>
-    <section><h4>비교 사업자 견적 <small>B300 장기 예약가 · ${YR}년 환산</small></h4>
-     ${TIERS.map(t=>`<div class="mfs-src-tier"><b>${t.name}</b> <small>${t.desc}</small><ul class="mfs-peers">${termPts(t.pts).map(([n,v,d])=>`<li><b>${n}</b> ${money(v)} <small>${d}</small></li>`).join('')}</ul></div>`).join('')}
-     <p>Deep Infra(3년 $2.99)는 고객이 GPU를 직접 소유하는 구조라 하드웨어 비용이 빠져 있어 GPUaaS 비교에서 제외했습니다. 약정 기간이 다른 견적은 같은 사업자가 기간별로 공개한 가격 비율로 환산했습니다(12·24개월은 Avian, 48·60개월은 STN).</p></section>
+    <section><h4>비교 사업자 견적 <small>B300 장기 예약가 · GPU 1장당 시간 요금 · ${YR}년 기준</small></h4>
+     <div class="mf-table-wrap mfs-src-table"><table><thead><tr><th class="c-txt">사업자 유형</th><th class="c-name">사업자</th><th class="c-num">${YR}년 기준가</th><th class="c-num">원 견적</th><th class="c-txt">상품 형태</th></tr></thead><tbody>
+     ${TIERS.map(t=>t.pts.map((q,i)=>{const [n,v36,,op,ot,note]=q,v=M===60?(ot===60?op:+(v36*F60).toFixed(2)):v36,conv=ot!==M;
+      return `<tr>${i?'':`<td class="c-txt" rowspan="${t.pts.length}"><b>${t.name}</b><small>${t.id==='gpuaas'?'우리와 같은 유형':t.desc}</small></td>`}<td class="c-name">${n}</td><td class="c-num"><b>${money(v)}</b>${conv?' <small class="mfs-conv">환산</small>':''}</td><td class="c-num">${ot===M?`${ot}개월 공개가`:`${ot}개월 $${op.toFixed(2)}`}</td><td class="c-txt">${PEER_FORM[n]||'—'}</td></tr>`;}).join('')).join('')}
+     </tbody></table></div>
+     <ul class="mfs-src-notes">
+      <li><b>환산 기준</b> ${M}개월 요금이 없는 견적은 기간별 요금을 모두 공개한 기준 사업자의 약정 할인율로 ${YR}년 기준으로 환산했습니다(12·24개월은 Avian 비율, 36·48·60개월 사이는 STN 비율).</li>
+      <li><b>제외 항목</b> 공개 시세 중 최저가인 Deep Infra(3년 $2.99)는 고객이 장비를 별도로 구매·소유하는 구조라 시간당 요금에 하드웨어 비용이 빠져 있어 비교에서 제외했습니다.</li>
+     </ul></section>
     <section><h4>하락 폭 근거 · 성능당 가격 <small>같은 사업자 · 같은 약정 · FP4 dense</small></h4>
      <div class="mf-table-wrap"><table><thead><tr><th>사업자 · 약정</th><th>B300 시간당</th><th>베라루빈 시간당</th><th>B300 성능당</th><th>베라루빈 성능당</th><th>성능당 차이</th></tr></thead><tbody>
       <tr><td><b>Runware</b> <small>48개월</small></td><td>$3.66</td><td>$6.15</td><td>$0.27</td><td>$0.18</td><td><b class="mfs-down">−35%</b></td></tr>
