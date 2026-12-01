@@ -5,7 +5,7 @@
  if(!('IntersectionObserver' in window)||!('MutationObserver' in window))return;
  const root=document.getElementById('content')||document.querySelector('main');
  if(!root)return;
- const selector='.cp-hero,.cp-overview,.cp-explorer,.rw-catalog-trend,.rw-chart-card,.rw-pair-card,.discount-comparison,.mc-panel';
+ const selector='.cp-hero:not(:is(#v-dashboard, #v-discounts, #v-trend, #v-data) .cp-hero),.cp-overview,.cp-explorer,.rw-catalog-trend,.rw-chart-card,.rw-pair-card,.discount-comparison,.mc-panel';
  const registered=new WeakSet();let frame=0;
  const observer=new IntersectionObserver(entries=>{
   let visible=0;
