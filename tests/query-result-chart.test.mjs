@@ -76,6 +76,18 @@ test('render builds the card block only when there is something to draw', () => 
   assert.ok(!/<script/i.test(C.render({ columns: ['provider_name', 'v'], rows: [['<script>x</script>', 1], ['b', 2]] })));
 });
 
+test('aggregate column names read as words, not raw SQL names', () => {
+  const { GpuResultChart: C } = load();
+  assert.equal(C.labelOf('min_usd_gpu_hour'), 'GPU·시간당 최저가(USD)');
+  assert.equal(C.labelOf('avg_effective_usd_gpu_hour'), 'GPU·시간당 평균가(USD)');
+  assert.equal(C.labelOf('max_krw_gpu_hour'), 'GPU·시간당 최고가(원)');
+  assert.equal(C.labelOf('min_usd'), '최저가(USD)');
+  assert.equal(C.labelOf('offers'), '상품 수');
+  assert.equal(C.labelOf('provider_count'), '사업자 수');
+  assert.equal(C.labelOf('effective_usd_gpu_hour'), 'GPU·시간당 가격(USD)');
+  assert.match(C.render({ columns: ['provider_name', 'min_usd_gpu_hour'], rows: [['AWS', 17.8], ['Verda', 13.05]] }), /사업자별 GPU·시간당 최저가\(USD\)/);
+});
+
 test('nice tick steps', () => {
   const { GpuResultChart: C } = load();
   assert.equal(C.niceStep(12.29, 3), 5);
