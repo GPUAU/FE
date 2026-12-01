@@ -270,3 +270,68 @@
  #v-forecast .mfs-panel table th,#v-forecast .mfs-panel table td{padding-left:10px;padding-right:10px}
  #v-forecast .mfs-panel td>small{display:block;margin-top:2px}
  #v-forecast .mfs-v-sub .mfs-fx{margin:0;font-size:10.5px;color:#a0a8b4;text-align:left}#v-forecast .mfs-v-sub .mfs-fx[hidden]{display:none}
+ #v-forecast .mf-legend .actual:before{background:#3d4fb5;height:3px}
+ #v-forecast .mf-legend [hidden]{display:none}
+ #v-forecast .mfs-hist-note{margin:6px 0 0;font-size:11.5px;color:#7b8594}
+ #v-forecast .mfs-hist-note:empty{display:none}
+ #v-forecast .mfs-hist-note b{color:#3d4fb5;font-weight:600}
+
+/* 수익성(IRR) */
+ #v-forecast .mfs-irr{border:1px solid var(--mf-line);background:#fff;padding:18px 28px}
+ #v-forecast .mfs-irr:empty{display:none}
+ #v-forecast .mfs-irr-off{display:flex;align-items:center;justify-content:space-between;gap:16px}
+ #v-forecast .mfs-irr-off div{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:#596577}
+ #v-forecast .mfs-irr-off b{font-size:14px;color:#262d38}
+ #v-forecast .mfs-irr-off button{flex:none;height:32px;padding:0 14px;border:1px solid #cfd6e0;background:#fff;font-size:12.5px;cursor:pointer}
+ #v-forecast .mfs-irr-off button:hover{border-color:#262d38}
+ #v-forecast .mfs-irr-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+ #v-forecast .mfs-irr-head b{font-size:15px;color:#262d38}
+ #v-forecast .mfs-irr-head span{font-size:12px;color:#7b8594}
+ #v-forecast .mfs-irr-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+ #v-forecast .mfs-irr-grid>div{display:flex;flex-direction:column;border:1px solid #e6e9ee;background:#f8f9fb;padding:14px 18px}
+ #v-forecast .mfs-irr-grid span{font-size:12.5px;color:#596577}
+ #v-forecast .mfs-irr-grid span small{margin-left:4px;font-size:10.5px;color:#919ba8}
+ #v-forecast .mfs-irr-grid strong{font-size:24px;font-weight:700;color:#262d38;margin:8px 0 6px;letter-spacing:-.4px}
+ #v-forecast .mfs-irr-grid em{font-style:normal;font-size:12px;line-height:1.55;color:#7b8594;word-break:keep-all}
+ #v-forecast .mfs-irr-grid .is-ok{background:#fff6f8;border-color:#f6d3db}
+ #v-forecast .mfs-irr-grid .is-ok strong{color:#df173d}
+ #v-forecast .mfs-irr-grid .is-warn strong{color:#9a5b10}
+ #v-forecast .mfs-irr-load{display:block;padding:0;margin:2px 0}
+ #v-forecast .mf-legend .rise:before{height:0;border-top:2px dotted #c77a12;background:none}
+ #v-forecast .mfs-stress-grid .is-rise strong{color:#9a5b10}
+ #v-forecast .mfs-stress-grid .is-warn strong{color:#9a5b10}
+ #v-forecast .mfs-rise-in{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:12px;color:#596577}
+ #v-forecast .mfs-rise-in input{width:46px;height:24px;padding:0 4px;border:1px solid #cfd6e0;font-size:12px;text-align:right}
+ #v-forecast .mfs-demo-tag{display:inline-block;margin-right:6px;padding:0 6px;border:1px solid #c9cff0;background:#f2f4ff;color:#3d4fb5;font-size:10.5px;font-weight:600;line-height:1.7}
+
+/* 시장 단가 차트 정리 */
+ #v-forecast .mfs-market{margin:10px 0 0;font-size:12.5px;color:#7b8594;line-height:1.6}
+ #v-forecast .mfs-market b{color:#3c4655;font-weight:600}
+ #v-forecast .mfs-market small{margin-left:6px;font-size:11px;color:#a0a8b4}
+ #v-forecast .mf-chart-panel .mf-chart-tools{margin-top:14px}
+ #v-forecast .mf-chart-panel .mf-legend{gap:6px 16px;font-size:12px;color:#596577}
+ #v-forecast .mf-legend .actual:before{background:#4f63c9;height:2px}
+ #v-forecast .mf-legend .median:before{background:#e0153a;height:2px}
+ #v-forecast .mf-legend .range:before{height:10px;background:rgba(224,21,58,.12)}
+ #v-forecast .mf-legend .rise:before{border-top:2px dotted #c98a2e}
+ #v-forecast .mfs-hist-note{margin:8px 0 0}
+ #v-forecast .mfs-bar{height:3px}#v-forecast .mfs-prog{margin-top:8px}
+
+/* 결과 확인 순서 가이드 */
+ #v-forecast .mfs-guide{background:#f4f5f7;border-top:2px solid var(--mf-red);padding:20px 22px 6px;margin-bottom:18px}
+ #v-forecast .mfs-guide h3{margin:0 0 8px;font-size:16px;font-weight:600;color:#262d38}
+ #v-forecast .mfs-guide ol{list-style:none;margin:0;padding:0}
+ #v-forecast .mfs-guide li{display:grid;grid-template-columns:28px 1fr;padding:12px 0;border-bottom:1px solid #e2e6ec;cursor:pointer}
+ #v-forecast .mfs-guide li:hover b{color:#be1035}
+ #v-forecast .mfs-guide li i{font-style:normal;font-size:12px;color:#be1035;padding-top:2px}
+ #v-forecast .mfs-guide li b{font-size:13.5px;font-weight:600;color:#262d38}
+ #v-forecast .mfs-guide li span{grid-column:2;margin-top:4px;font-size:12px;line-height:1.6;color:#6d7888}
+ #v-forecast .mfs-guide li em{grid-column:2;font-style:normal;font-size:11.5px;font-weight:600;color:#be1035}
+ #v-forecast .mfs-guide li em:not(:empty){margin-top:6px}
+ #v-forecast .mfs-guide li.on{background:#fff;margin:0 -10px;padding:12px 10px;border-left:2px solid var(--mf-red);border-bottom-color:transparent}
+ #v-forecast .mfs-guide li.done b{color:#7b8594}
+ #v-forecast .mfs-guide li.done i:after{content:'✓';margin-left:3px;color:#9aa3af}
+ #v-forecast .mfs-guide-foot{display:flex;justify-content:space-between;align-items:center;width:100%;padding:13px 0;border:0;background:none;font-size:12.5px;color:#596577;cursor:pointer}
+ #v-forecast .mfs-guide-foot:hover{color:#262d38}
+ /* 오른쪽 열을 화면에 고정해 '결과 확인 순서'가 스크롤해도 보이게 하고, 입력칸은 열 안에서 스크롤 */
+ @media(min-width:1101px){#v-forecast .mfs .mf-sidebar{position:sticky;top:84px;max-height:calc(100vh - 100px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}}
