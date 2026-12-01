@@ -6,8 +6,9 @@
  // ── 수집 시세 이력: 팀이 수집한 B300 약정가(/api/v1/market/price-histories)를 주 단위 중앙값으로 모아 차트 왼쪽에 그린다 ──
  // 약정 기간이 다른 상품은 비교표와 같은 비율로 계약 기간 기준가로 환산한다(온디맨드는 장기계약가와 섞지 않는다).
  const TO36={12:4.65/5.45,24:4.65/5.05,36:1,48:7.45/7.00,60:7.45/6.50};
- const HIST={pts:[],offers:0,providers:[],status:'idle',term:null,from:null,to:null};
- const HIST_DAYS=120,HIST_WEEKS=12;
+ const HIST={pts:[],offers:0,providers:[],status:'idle',term:null,from:null,to:null,teamProviders:[]};
+ // 수집 이력은 출발점(GPUaaS 여러 곳 중앙값)과 비교할 수 있도록 사업자가 이 수 이상일 때만 쓴다
+const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
  const weekStart=d=>{const x=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()));x.setUTCDate(x.getUTCDate()-((x.getUTCDay()+6)%7));return x;};
  async function getJson(url){const r=await fetch(url);if(!r.ok)throw Error(String(r.status));const j=await r.json();if(j&&j.isSuccess===false)throw Error(j.message||'fail');return j.result??j;}
  async function loadHistory(){const term=M;if(HIST.status==='loading'||(HIST.status!=='idle'&&HIST.term===term))return;HIST.status='loading';HIST.term=term;
@@ -19,9 +20,9 @@
     for(const pt of sr.points||[]){const v=Number(pt.effectiveUsdGpuHour);if(pt.status!=='OK'||!(v>0))continue;const w=weekStart(new Date(pt.collectedAt)).getTime();(byWeek.get(w)||byWeek.set(w,[]).get(w)).push(v*f);}
     for(const [w,vs] of byWeek){(weeks.get(w)||weeks.set(w,[]).get(w)).push(vs.reduce((a,b)=>a+b,0)/vs.length);used.add(sr.offerId);provs.add(sr.providerName);}}
    const pts=[...weeks.entries()].sort((a,b)=>a[0]-b[0]).slice(-HIST_WEEKS).map(([w,vs])=>{const d=new Date(w);return {label:`${d.getUTCFullYear()}.${pad(d.getUTCMonth()+1)}.${pad(d.getUTCDate())}`,v:+q(vs,.5).toFixed(4),n:vs.length};});
-   Object.assign(HIST,{pts,offers:used.size,providers:[...provs],status:pts.length?'ok':'empty',from:iso(from).slice(0,10),to:iso(to).slice(0,10)});
-  }catch{Object.assign(HIST,{pts:[],offers:0,providers:[],status:'error'});}
-  if(HIST.status!=='ok')usePublicHistory();
+   Object.assign(HIST,{pts,offers:used.size,providers:[...provs],teamProviders:[...provs],status:!pts.length?'empty':provs.size<HIST_MIN_PROVIDERS?'thin':'ok',from:iso(from).slice(0,10),to:iso(to).slice(0,10)});
+  }catch{Object.assign(HIST,{pts:[],offers:0,providers:[],teamProviders:[],status:'error'});}
+  if(HIST.status!=='ok'){HIST.reason=HIST.status;usePublicHistory();}
   if(HIST.term===M&&document.getElementById('mfsMain')){draw();if(SIM)update();histNote();}}
  // ── 수익성(IRR): 원가·IRR 화면과 같은 연 단위 현금흐름(0년차 −투자금, 매년 매출−운영비, 마지막 해 +잔존가치) ──
  const IRR_IN={inv:null,opex:null,salv:0,tgt:null};
@@ -94,7 +95,7 @@
   const seen=new Map();guideObs=new IntersectionObserver(es=>{if(!SIM)return;es.forEach(e=>seen.set(e.target,e.isIntersecting));const k=GUIDE.findIndex(g=>{const t=root.querySelector(g[2]);return t&&seen.get(t);});if(k>=0&&k!==GUIDE_ON)guideSet(k);},{rootMargin:'-35% 0px -55% 0px'});
   GUIDE.forEach(g=>{const t=root.querySelector(g[2]);if(t)guideObs.observe(t);});guideSet(SIM?GUIDE_ON:0);}
  function histNote(){const el=$('mfsHistNote'),lg=$('mfsHistLegend');if(lg){lg.hidden=!HIST.pts.length;lg.textContent=HIST.status==='public'?`공개 시세 이력 (GetDeploying · 3년 약정${M===60?' → 5년 환산':''})`:`수집 시세 중앙값 (약정가 · ${YR}년 환산)`;}if(!el)return;
-  el.innerHTML=HIST.status==='ok'?`수집 이력 <b>${HIST.pts.length}주</b> · 약정 상품 ${HIST.offers}개 (${HIST.providers.map(esc2).join(', ')})`:HIST.status==='public'?`<span class="mfs-demo-tag">공개 이력</span> GetDeploying B300 3년 약정 주간 중앙값${M===60?' (5년 환산)':''} · CC BY 4.0 · 팀 수집 이력이 쌓이면 수집 시세로 자동 전환`:'';}
+  el.innerHTML=HIST.status==='ok'?`수집 이력 <b>${HIST.pts.length}주</b> · 약정 상품 ${HIST.offers}개 (${HIST.providers.map(esc2).join(', ')})`:HIST.status==='public'?`<span class="mfs-demo-tag">공개 이력</span> GetDeploying B300 3년 약정 주간 중앙값${M===60?' (5년 환산)':''} · CC BY 4.0 · ${HIST.reason==='thin'?`팀 수집 이력은 ${HIST.teamProviders.map(esc2).join(', ')} ${HIST.teamProviders.length}곳뿐이라 GPUaaS ${TIERS[0].pts.length}곳 기준 출발점과 비교할 수 없어 공개 이력으로 표시 · 수집 사업자가 ${HIST_MIN_PROVIDERS}곳 이상이 되면 수집 시세로 자동 전환`:'팀 수집 이력이 쌓이면 수집 시세로 자동 전환'}`:'';}
  let T=6,S=0.42;
   const esc2=v=>String(v).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
  const pad=n=>String(n).padStart(2,'0');
@@ -369,8 +370,8 @@
   finally{running=false;btn.disabled=false;$('mfsCopy').disabled=!SIM;guideSet(0);if(SIM)document.querySelector('#v-forecast .mf-sidebar')?.scrollTo({top:0,behavior:'smooth'});renderIrr();renderStress();btn.innerHTML='다시 실행 <span aria-hidden="true">↻</span>';$('mfsProg').classList.remove('is-on');charts[0]?.update('none');}
  }
  let META=null;
- function exportCsv(){if(!SIM)return;const rows=ACC.paths.map((p,i)=>{let a=0;for(let m=1;m<=M;m++)a+=p[m];return [i+1,ACC.times[i]>=99?'':ACC.times[i],(a/M).toFixed(4),ACC.gains[i].toFixed(0)].join(',');});
-  const blob=new Blob(['\uFEFFpath,drop_month,avg_market_price_usd_per_gpu_hour,fixed_price_effect_usd\n'+rows.join('\n')],{type:'text/csv;charset=utf-8'});
+ function exportCsv(){if(!SIM)return;const rows=ACC.paths.map((p,i)=>{let a=0;for(let m=1;m<=M;m++)a+=p[m];const nd=ACC.times[i]>M;return [i+1,nd?'계약 내 인하 없음':'인하',nd?'':ACC.times[i],(a/M).toFixed(4),ACC.gains[i].toFixed(0)].join(',');});
+  const blob=new Blob(['\uFEFFpath,scenario,drop_month,avg_market_price_usd_per_gpu_hour,fixed_price_effect_usd\n'+rows.join('\n')],{type:'text/csv;charset=utf-8'});
   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`B300_${TIER}_${M}m_proposal_${CONTRACT.toFixed(2)}_paths.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
  function readInputs(){const v=id=>Number($(id).value),fail=m=>{const el=$('mfsProgMsg');el.textContent=m;$('mfsProg').classList.add('is-error');return false;};$('mfsProg').classList.remove('is-error');
   const price=v('mfsPrice'),g=v('mfsGpus'),u=v('mfsUtil'),t=[v('mfsT0'),v('mfsT1'),v('mfsT2')],z=[v('mfsS0'),v('mfsS1'),v('mfsS2')].map(x=>x/100),up=v('mfsUpP')/100,um=v('mfsUpM')/100,ux=v('mfsUpX')/100,nd=v('mfsNone')/100;
