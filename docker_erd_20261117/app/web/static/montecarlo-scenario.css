@@ -303,3 +303,16 @@
  #v-forecast .mfs-rise-in{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:12px;color:#596577}
  #v-forecast .mfs-rise-in input{width:46px;height:24px;padding:0 4px;border:1px solid #cfd6e0;font-size:12px;text-align:right}
  #v-forecast .mfs-demo-tag{display:inline-block;margin-right:6px;padding:0 6px;border:1px solid #c9cff0;background:#f2f4ff;color:#3d4fb5;font-size:10.5px;font-weight:600;line-height:1.7}
+
+/* 시장 단가 차트 정리 */
+ #v-forecast .mfs-market{margin:10px 0 0;font-size:12.5px;color:#7b8594;line-height:1.6}
+ #v-forecast .mfs-market b{color:#3c4655;font-weight:600}
+ #v-forecast .mfs-market small{margin-left:6px;font-size:11px;color:#a0a8b4}
+ #v-forecast .mf-chart-panel .mf-chart-tools{margin-top:14px}
+ #v-forecast .mf-chart-panel .mf-legend{gap:6px 16px;font-size:12px;color:#596577}
+ #v-forecast .mf-legend .actual:before{background:#4f63c9;height:2px}
+ #v-forecast .mf-legend .median:before{background:#e0153a;height:2px}
+ #v-forecast .mf-legend .range:before{height:10px;background:rgba(224,21,58,.12)}
+ #v-forecast .mf-legend .rise:before{border-top:2px dotted #c98a2e}
+ #v-forecast .mfs-hist-note{margin:8px 0 0}
+ #v-forecast .mfs-bar{height:3px}#v-forecast .mfs-prog{margin-top:8px}
