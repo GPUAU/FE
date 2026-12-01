@@ -64,9 +64,18 @@
     <div class="is-rise"><span>최악의 경우 · 안 떨어지고 오른 채 유지 <label class="mfs-rise-in">+<input id="mfsRise" type="number" step="1" min="0" max="100" value="${Math.round(riseG()*100)}">%</label></span><strong>${smil(rs.gain)}</strong><em>베라루빈이 나와도 B300이 지금보다 ${pp(riseG())} 오른 ${money(rs.end)}에서 계약 끝까지 유지되는 경우 · 시장가로 팔았을 때보다 ${rs.gain<0?'덜 버는 기회손실':'더 받는 매출'}입니다${RISE_G==null?` (기본값은 시뮬레이션의 최대 상승 폭)`:''}</em></div>
     <div><span>그때의 수익성</span>${rs.irrFixed==null?'<strong>—</strong><em>수익성(IRR) 가정을 넣으면 고정가 IRR이 목표를 지키는지 보여줍니다</em>':`<strong>${pctIrr(rs.irrFixed)}</strong><em>고정가 IRR은 시세와 무관하게 유지 (목표 ${pctIrr(IRR_IN.tgt)} ${rs.irrFixed>=IRR_IN.tgt?'달성':'미달'}) · 시장가로 팔았다면 ${pctIrr(rs.irrMarket)}</em>`}</div>
    </div>`;
-  const inp=$('mfsRise');if(inp)inp.onchange=()=>{const v=Number(inp.value);if(v>=0&&v<=100){RISE_G=v/100;renderStress();const ch=charts[0];if(ch){const H0=HIST.pts.length;ch.data.datasets[4].data=[...Array(H0).fill(null),...risePath()];ch.data.datasets[4].label=`상승 후 유지 (+${Math.round(riseG()*100)}%)`;ch.update('none');}}};}
+  const inp=$('mfsRise');if(inp)inp.onchange=()=>{const v=Number(inp.value);if(v>=0&&v<=100){RISE_G=v/100;renderStress();const ch=charts[0];if(ch){const H0=HIST.pts.length;ch.data.datasets[4].data=[...Array(H0).fill(null),...risePath()];ch.data.datasets[4].label=`상승 후 유지 (+${Math.round(riseG()*100)}%)`;Object.assign(ch.options.scales.y,yRange());ch.update('none');}}};}
+ // 세로축: 그려지는 값에 맞춰 위아래 여유만 두고 좁힌다
+ function yRange(){const vs=[CONTRACT,...risePath(),...HIST.pts.map(p=>p.v)];if(SIM){vs.push(...SIM.p10.slice(1),...SIM.p90.slice(1));}else vs.push(BASE*(1-SIZE_TRI[2]));
+  return {min:Math.max(0,Math.floor((Math.min(...vs)-0.3)*2)/2),max:Math.ceil((Math.max(...vs)+0.3)*2)/2};}
+ // 오른쪽 끝에 선 이름과 마지막 값을 바로 붙여 범례를 오가지 않게 한다
+ const endLabels={id:'endLabels',afterDatasetsDraw(ch){const {ctx,chartArea:a,scales}=ch,ds=ch.data.datasets,L=[];
+  const add=(i,t,c)=>{const d=ds[i]?.data;if(!d)return;const v=d[d.length-1];if(v==null)return;L.push({y:scales.y.getPixelForValue(v),t:`${t} ${money(v)}`,c});};
+  add(2,'시장가 중앙값','#ea002c');add(3,'제안가','#262d38');add(4,'최악의 경우','#b5781f');
+  L.sort((p,q)=>p.y-q.y);for(let k=1;k<L.length;k++)if(L[k].y-L[k-1].y<15)L[k].y=L[k-1].y+15;
+  ctx.save();ctx.font='600 11px sans-serif';ctx.textBaseline='middle';L.forEach(l=>{ctx.fillStyle=l.c;ctx.fillText(l.t,a.right+8,l.y);});ctx.restore();}};
  function histNote(){const el=$('mfsHistNote'),lg=$('mfsHistLegend');if(lg)lg.hidden=!HIST.pts.length;if(!el)return;
-  el.innerHTML=HIST.status==='ok'?`수집 이력 <b>${HIST.pts.length}주</b> · 약정 상품 ${HIST.offers}개 (${HIST.providers.map(esc2).join(', ')})`:HIST.status==='loading'?'수집 이력 불러오는 중':HIST.status==='empty'?'수집 이력: 해당 기간 약정 상품 관측 없음':HIST.status==='error'?'수집 이력을 불러오지 못했습니다':'';}
+  el.innerHTML=HIST.status==='ok'?`수집 이력 <b>${HIST.pts.length}주</b> · 약정 상품 ${HIST.offers}개 (${HIST.providers.map(esc2).join(', ')})`:'';}
  let T=6,S=0.42;
   const esc2=v=>String(v).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
  const pad=n=>String(n).padStart(2,'0');
@@ -280,19 +289,21 @@
   const ticks=new Map([[0,'오늘'],[12,'1년 뒤'],[24,'2년 뒤'],[36,'3년 뒤'],[48,'4년 뒤'],[60,'5년 뒤']]);
   const E=offs.map(()=>null),PADH=Array(HO).fill(null);
   charts.push(new Chart($('mfsMain'),{type:'line',data:{labels,datasets:[
-   {label:'하위 10%',data:E.slice(),borderWidth:0,pointRadius:0,fill:false},
-   {label:'상위 10%',data:E.slice(),borderWidth:0,pointRadius:0,backgroundColor:'rgba(234,0,44,.10)',fill:'-1'},
+   {label:'하위 10%',data:E.slice(),borderWidth:0,pointRadius:0,pointHoverRadius:0,fill:false},
+   {label:'상위 10%',data:E.slice(),borderWidth:0,pointRadius:0,pointHoverRadius:0,backgroundColor:'rgba(234,0,44,.10)',fill:'-1'},
    {label:'중앙값',data:E.slice(),borderColor:'#ea002c',borderWidth:2.6,pointRadius:0,pointHoverRadius:5},
-   {label:'제안가',data:offs.map(o=>o>=0?CONTRACT:null),borderColor:'#262d38',borderWidth:1.6,borderDash:[6,4],pointRadius:0},
-   {label:`상승 후 유지 (+${Math.round(riseG()*100)}%)`,data:[...PADH,...risePath()],borderColor:'#c77a12',borderWidth:1.6,borderDash:[2,3],pointRadius:0},
-   {label:'수집 시세 중앙값',data:[...H.map(p=>p.v),...Array(M+1).fill(null)],borderColor:'#3d4fb5',backgroundColor:'rgba(61,79,181,.10)',fill:'origin',borderWidth:2.4,pointRadius:HO>6?0:3,pointHoverRadius:5}]},plugins:[divider],
-   options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},elements:{line:{tension:0}},plugins:{legend:{display:false},tooltip:{
-     filter:it=>it.raw!=null&&!(it.dataIndex===HO&&it.datasetIndex<3),
-     itemSort:(a,b)=>{const o=i=>i===1?0:i===2?1:i===0?2:9;return o(a.datasetIndex)-o(b.datasetIndex);},
-     callbacks:{title:it=>{if(!it.length)return '';const i=it[0].dataIndex,o=i-HO;return o<0?`${labels[i]} 주 · 수집 시세`:`${labels[i]} · ${o===0?'계약 시점 (오늘)':`${o}개월 뒤`}`;},
-      label:c=>`${c.dataset.label}: ${money(c.raw)}`,
-      footer:it=>{const ii=it[0]?.dataIndex;if(ii==null)return '';const i=ii-HO;if(i<0)return [`약정 상품 ${H[ii].n}개 중앙값 · ${YR}년 약정가로 환산`];if(i===0)return [`현재 ${tierOf(TIER).name} ${YR}년 예약가 (${NOW.length}곳)`,...[...NOW].sort((a,b)=>b[1]-a[1]).map(([n,v])=>`· ${n} ${money(v)}`)];if(!SIM)return '';const d=CONTRACT-SIM.p50[i];return [`제안가와 차이 (중앙값 기준): ${d>=0?'제안가가 ':'시장가가 '}${money(Math.abs(d))} 높음`, d>=0?'이 달은 제안가가 시장가보다 높아 매출이 증가합니다.':'이 달은 제안가가 시장가보다 낮아 매출이 감소합니다.'];}}}},
-    scales:{x:{grid:{display:false},ticks:{autoSkip:false,maxRotation:0,color:'#7b8594',callback:v=>v===0&&HO?['수집 이력',labels[0]]:ticks.has(offs[v])?[ticks.get(offs[v]),labels[v]]:''}},y:{min:2,max:9.5,grid:{color:'#edf0f4'},border:{display:false},ticks:{color:'#7b8594',callback:v=>money(v)}}}}}));
+   {label:'제안가',data:offs.map(o=>o>=0?CONTRACT:null),borderColor:'#262d38',borderWidth:1.6,borderDash:[6,4],pointRadius:0,pointHoverRadius:0},
+   {label:`상승 후 유지 (+${Math.round(riseG()*100)}%)`,data:[...PADH,...risePath()],borderColor:'#d39a4a',borderWidth:1.4,borderDash:[2,3],pointRadius:0,pointHoverRadius:0},
+   {label:'수집 시세 중앙값',data:[...H.map(p=>p.v),...Array(M+1).fill(null)],borderColor:'#3d4fb5',backgroundColor:'rgba(61,79,181,.10)',fill:'origin',borderWidth:2.4,pointRadius:HO>6?0:3,pointHoverRadius:5}]},plugins:[divider,endLabels],
+   options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:{right:118}},interaction:{mode:'index',intersect:false},elements:{line:{tension:0}},plugins:{legend:{display:false},tooltip:{
+     displayColors:false,padding:10,bodySpacing:4,titleMarginBottom:6,backgroundColor:'rgba(38,45,56,.92)',titleFont:{size:12,weight:'600'},bodyFont:{size:12},
+     // 한 줄씩 정리해서 보여준다: 시장가(범위) · 제안가 차이 · 최악의 경우
+     filter:it=>it.datasetIndex===(it.dataIndex<HO?5:SIM?2:3)&&it.raw!=null,
+     callbacks:{title:it=>{if(!it.length)return '';const i=it[0].dataIndex,o=i-HO;return o<0?`${labels[i]} 주 · 수집 시세`:`${labels[i]} · ${o===0?'오늘':`${o}개월 뒤`}`;},
+      label:c=>{const i=c.dataIndex,o=i-HO;if(o<0)return [`수집 시세 중앙값 ${money(c.raw)}`,`약정 상품 ${H[i].n}개 · ${YR}년 약정가로 환산`];
+       const rows=[];if(SIM){const m=SIM.p50[o],d=CONTRACT-m;rows.push(`시장가 중앙값 ${money(m)}  (범위 ${money(SIM.p10[o])}~${money(SIM.p90[o])})`);if(o>0)rows.push(`제안가 ${money(CONTRACT)} · 시장가보다 ${money(Math.abs(d))} ${d>=0?'높음 → 추가 매출':'낮음 → 덜 버는 달'}`);else rows.push(`제안가 ${money(CONTRACT)}`);}
+       else rows.push(`제안가 ${money(CONTRACT)}`);if(o>0)rows.push(`최악의 경우 ${money(risePath()[o])}`);return rows;}}}},
+    scales:{x:{grid:{display:false},ticks:{autoSkip:false,maxRotation:0,color:'#7b8594',callback:v=>v===0&&HO?['수집 이력',labels[0]]:ticks.has(offs[v])?[ticks.get(offs[v]),labels[v]]:''}},y:{...yRange(),grid:{color:'#edf0f4'},border:{display:false},ticks:{color:'#7b8594',stepSize:0.5,callback:v=>money(v)}}}}}));
   const cnt=Array(HB).fill(0);
   const mids=cnt.map((_,i)=>HLO+HW*(i+.5));
   charts.push(new Chart($('mfsHist'),{type:'bar',data:{labels:mids.map(v=>smil(v)),datasets:[{data:cnt.slice(),backgroundColor:mids.map(v=>v>0?'rgba(234,0,44,.55)':'rgba(102,120,141,.45)'),borderWidth:0,barPercentage:1,categoryPercentage:.96}]},
@@ -304,7 +315,7 @@
    }
  function update(){
   SIM=stats();document.querySelectorAll('#v-forecast .mfs-empty,#v-forecast .mfs-hist-empty').forEach(e=>e.hidden=true);{const c=$('mfsCsv');if(c)c.disabled=false;const e=$('mfsEngine');if(e&&META?.algorithmVersion)e.textContent=META.algorithmVersion;}const [main,hist]=charts;const n=SIM.n;
-  const PH=Array(HIST.pts.length).fill(null);main.data.datasets[0].data=[...PH,...SIM.p10];main.data.datasets[1].data=[...PH,...SIM.p90];main.data.datasets[2].data=[...PH,...SIM.p50];main.update('none');
+  const PH=Array(HIST.pts.length).fill(null);main.data.datasets[0].data=[...PH,...SIM.p10];main.data.datasets[1].data=[...PH,...SIM.p90];main.data.datasets[2].data=[...PH,...SIM.p50];Object.assign(main.options.scales.y,yRange());main.update('none');
   const cnt=Array(HB).fill(0);ACC.gains.forEach(g=>cnt[Math.max(0,Math.min(HB-1,Math.floor((g-HLO)/HW)))]++);hist.data.datasets[0].data=cnt.map(c=>c/n*100);hist.options.scales.y.max=Math.max(10,Math.ceil(Math.max(...cnt)/n*100*1.25/5)*5);hist.update('none');
   $('mfsBar').style.width=`${n/N*100}%`;$('mfsProgN').textContent=`${n.toLocaleString()} / ${N.toLocaleString()}`;
   $('mfsProgMsg').textContent=n<N?`시나리오 계산 중 · 제안가 수준 ${rank(SIM.pos)} · 시장 평균 중앙값 ${money(SIM.avg50)}`:`완료 · 시나리오 ${N.toLocaleString()}개 · 시드 ${SEED}`;
