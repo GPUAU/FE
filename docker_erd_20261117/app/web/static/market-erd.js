@@ -75,7 +75,7 @@ function marketSummaryContent(summary, chosen) {
 }
 
 function springMarketFooter() {
-  return '<footer class="mv-sourcebar"><b>공개 GPU 가격</b><span>AWS 가격 카탈로그·스팟 API 기록 · Azure Retail Prices API</span><small>기존 수집 파일과 과거 이력은 별도 보관 서버에서 제공합니다.</small><a href="/public-data">수집 아카이브 열기 (선택) ↗</a></footer>';
+  return '<footer class="mv-sourcebar"><b>공개 GPU 가격</b><small>기존 수집 파일과 과거 이력은 별도 보관 서버에서 제공합니다.</small><a href="/public-data">수집 아카이브 열기 (선택) ↗</a></footer>';
 }
 
 function exportMarketOffers(filename, rows) {

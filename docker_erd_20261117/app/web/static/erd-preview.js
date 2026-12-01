@@ -83,7 +83,7 @@ async function showSpringObservation(id) {
 }
 /* ERD adapter: retain the existing SK shell, market cards and evidence dialog. */
 
-mfooter = () => `<footer class="mv-sourcebar"><b>ERD 수집 데이터 · 2026-11-17</b><span>AWS 가격 카탈로그·스팟 API 기록 · Azure Retail Prices API</span><small>대시보드·카탈로그·추이는 동일한 PostgreSQL 수집 데이터 기준. 온디맨드 ${MV.data?.summary?.current_offers??"—"}개 / 스팟·약정 ${MV.data?.summary?.contract_offers??"—"}개 / 전체 가격 관측 ${MV.data?.summary?.observations??"—"}건. 이 첨부 데이터의 사업자는 AWS·Azure입니다. 자동 갱신 없음.</small><a href="#trend">과거 가격 이력 ↗</a></footer>`;
+mfooter = () => `<footer class="mv-sourcebar"><b>ERD 수집 데이터 · 2026-11-17</b><small>대시보드·카탈로그·추이는 동일한 PostgreSQL 수집 데이터 기준. 온디맨드 ${MV.data?.summary?.current_offers??"—"}개 / 스팟·약정 ${MV.data?.summary?.contract_offers??"—"}개 / 전체 가격 관측 ${MV.data?.summary?.observations??"—"}건. 이 첨부 데이터의 사업자는 AWS·Azure입니다. 자동 갱신 없음.</small><a href="#trend">과거 가격 이력 ↗</a></footer>`;
 const originalMarketHome = marketHome;
 marketHome = async () => {
   await originalMarketHome();
