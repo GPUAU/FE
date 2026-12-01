@@ -506,6 +506,7 @@ body.is-home .home-support-links > a:hover { background: #fff; border-color: #c7
 .copilot-guide li::before { color: #9a6b59; }
 .copilot-guide a { color: #b72844; }
 .chat-extras { border-color: var(--line); }
+.copilot-layout .feed > :is(.msg-u, .msg-a) { flex: 0 0 auto; min-width: 0; overflow-wrap: anywhere; }
 .copilot-layout .msg-u { background: #edf0f3; color: #414a55; border-radius: 6px 6px 2px 6px; }
 .copilot-layout .msg-a { background: #fafafa; border-radius: 6px; overflow-x: auto; }
 .readable-answer { border-color: var(--line) !important; }
