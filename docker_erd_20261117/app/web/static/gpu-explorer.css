@@ -3,6 +3,9 @@
 html body.gpu-explorer #gpuExplorer{order:-1;min-width:0;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif}
 .gx-hero{position:relative;isolation:isolate;box-sizing:border-box;margin:0 calc(-1 * var(--cw-gutter,40px)) 32px;padding:36px var(--cw-gutter,40px) 38px;background:#171d23;color:#fff;overflow:hidden}
 .gx-hero:before{content:'';position:absolute;inset:0;z-index:-2;background:url('/static/img/gpu-datacenter-hero.jpg') 76% 48%/cover no-repeat;opacity:.65}
+@media screen and (prefers-reduced-motion:no-preference){
+  #gpuExplorer:not([hidden]) .gx-hero::before{animation:hc-intro 4s ease-out both}
+}
 .gx-hero:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#11171ef2 15%,#11171eb3 58%,#11171e25)}
 .gx-hero .gx-eyebrow{display:flex;align-items:center;gap:12px;font-size:14px;margin:0 0 14px;color:#e9ebed;letter-spacing:.045em}
 .gx-eyebrow:before{content:'';width:25px;height:2px;background:#f52c48}
