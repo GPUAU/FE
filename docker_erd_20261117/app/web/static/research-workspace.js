@@ -1,7 +1,7 @@
 /* Shared research UI. Uses stored prices and existing evidence endpoints only. */
 (() => {
  'use strict';
- const RW={promise:null,data:null,seq:0,charts:new Map(),catalog:{tab:'models',q:'',status:'all',term:'on_demand',provider:'ALL',sort:'name',page:0},pair:{model:'B300',term:'on_demand',group:'general',providers:['AWS','Azure'],regions:['ALL','ALL'],picks:['','']},history:{model:'B300',term:'ON_DEMAND',provider:'ALL',region:'ALL',offer:'ALL',period:'ALL',q:'',page:0}};
+ const RW={promise:null,data:null,seq:0,charts:new Map(),catalog:{tab:'models',q:'',status:'all',term:'on_demand',provider:'ALL',sort:'name',page:0},pair:{model:'B300',term:'on_demand',group:'general',providers:['AWS','Oracle'],regions:['ALL','ALL'],picks:['','']},history:{model:'B300',term:'ON_DEMAND',provider:'ALL',region:'ALL',offer:'ALL',period:'ALL',q:'',page:0}};
  const route=()=>location.hash.slice(1).split('/')[0];
  const valid=x=>x!=null&&String(x).trim()!==''&&Number.isFinite(Number(x));
  const count=(rows,key)=>new Set(rows.map(r=>r[key]).filter(x=>x!=null)).size;
