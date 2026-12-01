@@ -14,7 +14,10 @@ async function loadSpringHistory(name, from, to) {
   const capabilities=await api('/static/backend-capabilities.json');
   return mapSeries(await fetchHistory(api,selected.id,start.toISOString(),end.toISOString(),capabilities.historyPagination===true));
 }
-async function showSpringObservation(id) {
+function historyPricingAnchor(url) {
+  return url ? mlink(url, '사업자 공식 가격표') : '공식 가격표 미확인';
+}
+async function showSpringObservation(id, historyPricingUrl) {
   const ticket = ++marketDetailTicket;
   const dialog = $('#evidenceDialog'), body = $('#evidenceBody');
   const [,observationId,normalizationId]=id.split('-');
@@ -37,7 +40,7 @@ async function showSpringObservation(id) {
     const section = (title, fields) => `<section class="mv-detail-section"><h3>${title}</h3><dl>${fields.map(([label, value])=>`<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl></section>`;
     const sourceNames = {aws_ec2_pricing_api:'AWS EC2 공식 요금 API',aws_ec2_spot_api:'AWS EC2 스팟 요금 API',azure_retail_prices_api:'Azure 공식 소매 요금 API'};
     const roles = {PRIMARY:'사업자 원문',SPEC:'상품 사양',AGGREGATOR:'가격 집계 자료',ARCHIVE:'과거 저장 자료'};
-    const evidence=(d.evidence || []).map(e=>`<div class="mv-evidence-match"><b>${mh(sourceNames[e.sourceName] || e.sourceName)}</b><p>${mlink(e.sourceUrl,'출처 원문 보기')}${roles[e.role]?' · '+roles[e.role]:''}</p><small>자료 확보 ${mtime(e.capturedAt)}${e.primaryVerified===true?' · 공식 출처 확인됨':e.primaryVerified===false?' · 공식 출처 확인 필요':''}</small></div>`).join('');
+    const evidence=(d.evidence || []).map(e=>`<div class="mv-evidence-match"><b>${mh(sourceNames[e.sourceName] || e.sourceName)}</b><p>${historyPricingUrl == null ? mlink(e.sourceUrl,'출처 원문 보기') : historyPricingAnchor(historyPricingUrl)}${roles[e.role]?' · '+roles[e.role]:''}</p><small>자료 확보 ${mtime(e.capturedAt)}${e.primaryVerified===true?' · 공식 출처 확인됨':e.primaryVerified===false?' · 공식 출처 확인 필요':''}</small></div>`).join('');
     const componentNames = {HOURLY_RATE:'시간당 이용 요금',UPFRONT_FEE:'선납금',COMMITMENT_TOTAL:'약정 총액',LIST_PRICE:'표시 가격',DISCOUNT_RATE:'할인율',RANGE_MIN:'가격 범위 최솟값',RANGE_MAX:'가격 범위 최댓값'};
     const timeUnits = {HOUR:'시간',HRS:'시간',MONTH:'월',YEAR:'년',TERM:'약정기간'};
     const priceScopes = {GPU:'GPU 1개',PER_GPU:'GPU 1개',INSTANCE:'인스턴스 1대',PER_INSTANCE:'인스턴스 1대',NODE:'노드 1대',PER_NODE:'노드 1대'};
@@ -65,8 +68,9 @@ async function showSpringObservation(id) {
         ['금액 저장·표시 기준',mv(d.normalizationExplanation?.precisionPolicy || detail?.normalizationExplanation?.precisionPolicy)]
       ])}
       <details class="mv-note"><summary>사업자 요금 원문 보기</summary><p>${mh(d.rawPriceText || '원문 미확보')}</p></details>
-      <section class="mv-detail-section"><h3>가격 출처</h3>${evidence||'<p>출처 미확보</p>'}</section>
-      <section class="mv-detail-section"><h3>원화 요금 계산</h3><p>원/달러 환율을 입력하면 GPU 1개·1시간 요금을 원화로 계산합니다.</p><form id="springFxForm"><label>1달러당 원화 금액<input id="springFxInput" type="number" min="0.000001" step="0.000001" required></label><button class="mv-btn" type="submit" ${normalizationId==='none'?'disabled':''}>원화로 계산</button></form><p id="springFxResult" role="status">${normalizationId==='none'?'환산 기준이 확보되지 않아 계산할 수 없습니다.':'적용할 환율을 입력해 주세요.'}</p></section></div>`;
+      <section class="mv-detail-section"><h3>가격 출처</h3>${evidence || (historyPricingUrl ? historyPricingAnchor(historyPricingUrl) : '<p>출처 미확보</p>')}</section>
+      ${historyPricingUrl == null ? `<section class="mv-detail-section"><h3>원화 요금 계산</h3><p>원/달러 환율을 입력하면 GPU 1개·1시간 요금을 원화로 계산합니다.</p><form id="springFxForm"><label>1달러당 원화 금액<input id="springFxInput" type="number" min="0.000001" step="0.000001" required></label><button class="mv-btn" type="submit" ${normalizationId==='none'?'disabled':''}>원화로 계산</button></form><p id="springFxResult" role="status">${normalizationId==='none'?'환산 기준이 확보되지 않아 계산할 수 없습니다.':'적용할 환율을 입력해 주세요.'}</p></section>` : ''}</div>`;
+    if (historyPricingUrl != null) return;
     $('#springFxForm').onsubmit=async event=>{
       event.preventDefault(); const out=$('#springFxResult'); const button=event.currentTarget.querySelector('button');
       if (button.disabled) return;
@@ -432,12 +436,12 @@ const erdPayment={all_upfront:'전액 선납',partial_upfront:'일부 선납',no
 const erdMethod={api:'API',file:'공식 가격 파일',page:'페이지',manual:'수동 확인'};
 const erdComponent={hourly_rate:'반복 시간요금',upfront_fee:'선납금',commitment_total:'약정 총액',list_price:'표시가',discount_rate:'할인율',range_min:'범위 하한',range_max:'범위 상한'};
 marketEvidence=async id=>{const offer=await api('/api/market/offer/'+encodeURIComponent(id));if(offer?.observation_id)await showErdObservation(offer.observation_id);};
-async function showErdObservation(id){
-  if(String(id).startsWith('spring-')) return showSpringObservation(id);
+async function showErdObservation(id, historyPricingUrl = null){
+  if(String(id).startsWith('spring-')) return showSpringObservation(id, historyPricingUrl);
   const ticket = ++marketDetailTicket;
   const trigger = document.activeElement;
   const d=await api('/api/erd/observation/'+encodeURIComponent(id));
-  const fxInfo=await fxData();
+  const fxInfo=historyPricingUrl == null ? await fxData() : null;
   if (ticket !== marketDetailTicket) return;
   const o=d.observation,p=d.product,f=d.offer,c=d.check,n=d.normalizations[0];
   evidenceTrigger=trigger;
@@ -453,11 +457,12 @@ async function showErdObservation(id){
     <section class="mv-detail-section"><h3>가격 구성요소</h3><div class="mv-tablebox" tabindex="0" role="region" aria-label="표: 가로로 스크롤하여 전체 열 확인"><table class="mv-table"><thead><tr><th>종류</th><th>원본 금액</th><th>통화 / 단위</th></tr></thead><tbody>${d.components.map(x=>`<tr><td>${erdComponent[x.component_type]||mh(x.component_type)}</td><td>${val(x.amount)}</td><td>${val(x.currency)} / ${val(x.time_unit)}</td></tr>`).join('')}</tbody></table></div>${hasUpfront?'<p>반복 시간요금이 0이어도 무료가 아닙니다. 선납금을 포함한 환산 단가를 함께 확인하세요.</p>':''}</section>
     ${section('정규화 결과와 계산 기준',[['명목 USD / GPU·시간',money(n?.nominal_usd_gpu_hour)],['실효 USD / GPU·시간',money(n?.effective_usd_gpu_hour)],['계산 상태',n?.result_status==='assumption'?'가정 적용 · 실제 청구액 아님':n?.result_status==='success'?'계산 성공':'계산 불가'],['계산 설명',val(n?.reason)],['규칙 버전',val(n?.rule_version)],['규칙 산식',val(n?.formula_description)],['월 환산 기준',val(n?.monthly_hours)+'시간 · '+(monthlyUsed?'이 계산에 사용':'이 계산에는 월 환산 미사용')],['약정 시간 가정',input.contract_hours?val(input.contract_hours)+'시간':'미사용'],['계산 시각 (UTC)',val(n?.calculated_at)]])}
     ${section('수집 상태와 시각',[['가격 공개 상태',erdDisclosure[c.disclosure_status]||val(c.disclosure_status)],['처리 결과',erdStatusText[c.processing_status]||val(c.processing_status)],['실제 가격 수집 시각 (UTC)',val(o.collected_at)],['이 관측의 점검 시각 (UTC)',val(c.checked_at)],['전체 대상 범위 완료',c.scope_completed?'완료':'이 점검은 전체 범위 완료를 뜻하지 않음'],['가용 재고','미확인 · 공개 가격이 구매 가능 물량을 보장하지 않음']])}
-    <section class="mv-detail-section"><h3>출처와 검증 근거</h3>${d.evidence.map(e=>`<div class="mv-evidence-match"><b>${mh(e.source_name)} · ${erdMethod[e.collection_method]||mh(e.collection_method)}</b><p>${mlink(e.source_url,'원본 URL')} · ${mh(e.evidence_role)}</p><p>근거 확보 ${mutc(e.captured_at)} · 공식 확인 ${e.primary_verified?'확인됨':'미확인'}</p><small>출처 이용조건 기록: ${e.terms_status==='allowed'?'해당 이용 범위에서 허용':e.terms_status==='not_allowed'?'허용되지 않음':'미확인'} · ${e.terms_url?mlink(e.terms_url,'이용조건 근거'):''}</small></div>`).join('')}</section>
-    <section class="mv-detail-section"><h3>원화 환산</h3>${d.krw_conversions.length?d.krw_conversions.map(x=>`<p>자동 환율 ${mh(x.rate)} KRW/USD · 기준일 ${mh(x.reference_date)} · ${mlink(x.source_url,'환율 출처')}</p>`).join(''):'<p>이 관측에 연결된 당시 환율·원화 환산 이력은 없습니다.</p>'}${fxInfo.rate?`<p><b>현재 기준 환산</b> · 1 USD = ${Number(fxInfo.rate.rate).toLocaleString('ko-KR')}원 · 기준일 ${mh(fxInfo.rate.reference_date)} · ${mlink(fxInfo.rate.source_url,'한국수출입은행')}</p><p>명목 ${n?.nominal_usd_gpu_hour==null?'계산 불가':Math.round(Number(n.nominal_usd_gpu_hour)*Number(fxInfo.rate.rate)).toLocaleString('ko-KR')+'원'} · 실효 ${n?.effective_usd_gpu_hour==null?'계산 불가':Math.round(Number(n.effective_usd_gpu_hour)*Number(fxInfo.rate.rate)).toLocaleString('ko-KR')+'원'} / GPU·시간. 과거 당시 환율을 적용한 가격이 아닙니다.${fxInfo.stale?' 환율 기준일 4일 초과.':''}</p>`:'<p>현재 기준 환율도 미확보입니다.</p>'}<label>사용자 환율 (KRW / USD)<input id="erdUserFx" type="number" min="0.01" step="0.01" placeholder="직접 입력"></label><p id="erdFxPreview">직접 입력한 환율은 이번 화면에서만 계산하며 DB에 저장하지 않습니다.</p></section>
+    <section class="mv-detail-section"><h3>출처와 검증 근거</h3>${(!d.evidence.length && historyPricingUrl) ? historyPricingAnchor(historyPricingUrl) : d.evidence.map(e=>`<div class="mv-evidence-match"><b>${mh(e.source_name)} · ${erdMethod[e.collection_method]||mh(e.collection_method)}</b><p>${historyPricingUrl == null ? mlink(e.source_url,'원본 URL') : historyPricingAnchor(historyPricingUrl)} · ${mh(e.evidence_role)}</p><p>근거 확보 ${mutc(e.captured_at)} · 공식 확인 ${e.primary_verified?'확인됨':'미확인'}</p><small>출처 이용조건 기록: ${e.terms_status==='allowed'?'해당 이용 범위에서 허용':e.terms_status==='not_allowed'?'허용되지 않음':'미확인'} · ${e.terms_url?mlink(e.terms_url,'이용조건 근거'):''}</small></div>`).join('')}</section>
+    ${historyPricingUrl == null ? `<section class="mv-detail-section"><h3>원화 환산</h3>${d.krw_conversions.length?d.krw_conversions.map(x=>`<p>자동 환율 ${mh(x.rate)} KRW/USD · 기준일 ${mh(x.reference_date)} · ${mlink(x.source_url,'환율 출처')}</p>`).join(''):'<p>이 관측에 연결된 당시 환율·원화 환산 이력은 없습니다.</p>'}${fxInfo.rate?`<p><b>현재 기준 환산</b> · 1 USD = ${Number(fxInfo.rate.rate).toLocaleString('ko-KR')}원 · 기준일 ${mh(fxInfo.rate.reference_date)} · ${mlink(fxInfo.rate.source_url,'한국수출입은행')}</p><p>명목 ${n?.nominal_usd_gpu_hour==null?'계산 불가':Math.round(Number(n.nominal_usd_gpu_hour)*Number(fxInfo.rate.rate)).toLocaleString('ko-KR')+'원'} · 실효 ${n?.effective_usd_gpu_hour==null?'계산 불가':Math.round(Number(n.effective_usd_gpu_hour)*Number(fxInfo.rate.rate)).toLocaleString('ko-KR')+'원'} / GPU·시간. 과거 당시 환율을 적용한 가격이 아닙니다.${fxInfo.stale?' 환율 기준일 4일 초과.':''}</p>`:'<p>현재 기준 환율도 미확보입니다.</p>'}<label>사용자 환율 (KRW / USD)<input id="erdUserFx" type="number" min="0.01" step="0.01" placeholder="직접 입력"></label><p id="erdFxPreview">직접 입력한 환율은 이번 화면에서만 계산하며 DB에 저장하지 않습니다.</p></section>` : ''}
     <details class="mv-raw"><summary>계산 입력·원본 레코드 확인</summary><pre>${mh(JSON.stringify(d,null,2))}</pre></details></div>`;
   $('#evidenceDialog').classList.add('mv-dialog');if(!$('#evidenceDialog').open)$('#evidenceDialog').showModal();$('#evidenceDialog').scrollTop=0;
+  if (historyPricingUrl != null) return;
   $('#erdUserFx').oninput=e=>{const fx=Number(e.target.value);$('#erdFxPreview').textContent=Number.isFinite(fx)&&fx>0?`사용자 가정 환율 ${fx.toLocaleString('ko-KR')} KRW/USD · 명목 ${n?.nominal_usd_gpu_hour==null?'계산 불가':(Number(n.nominal_usd_gpu_hour)*fx).toLocaleString('ko-KR',{maximumFractionDigits:0})+'원'} · 실효 ${n?.effective_usd_gpu_hour==null?'계산 불가':(Number(n.effective_usd_gpu_hour)*fx).toLocaleString('ko-KR',{maximumFractionDigits:0})+'원'} / GPU·시간. 저장하지 않음.`:'양수 환율을 입력하세요. 자동 환율과 별개이며 저장하지 않습니다.';};
 }
-document.addEventListener('click',e=>{const b=e.target.closest('[data-observation]');if(b)showErdObservation(b.dataset.observation);});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-observation]');if(b)showErdObservation(b.dataset.observation, b.getAttribute('data-history-pricing-url'));});
 
