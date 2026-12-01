@@ -80,6 +80,18 @@
  function useDemoHistory(){let seed=20261201;const rnd=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;const f=M===60?F60:1,n=HIST_WEEKS,pts=[];
   for(let k=0;k<n;k++){const w=new Date(weekStart(new Date()).getTime()-(n-k)*7*864e5),trend=1.07-0.07*k/(n-1),v=5.51*trend*(1+(rnd()-0.5)*0.024)*f;pts.push({label:`${w.getUTCFullYear()}.${pad(w.getUTCMonth()+1)}.${pad(w.getUTCDate())}`,v:+v.toFixed(4),n:3});}
   Object.assign(HIST,{pts,offers:3,providers:[],status:'demo'});}
+ // ── 결과 확인 순서 가이드: 항목을 누르면 해당 영역으로 이동, 스크롤 위치에 따라 '지금 볼 곳'을 표시 ──
+ const GUIDE=[['제안가의 시장 위치','시나리오 5,000개의 향후 시장 단가 중 제안가가 상위 몇 %인지와 고정가 유불리 판정','.mfs-verdict','맨 위 판정 카드'],
+  ['반대 상황 점검','가격이 안 떨어지거나 오르면 생기는 기회손실과 판정이 뒤집히는 기준','#mfsStress','판정 카드 아래 "반대 상황 점검"'],
+  ['수익성(IRR)','원가를 넣으면 고정가 IRR과 목표 IRR을 맞추는 최저 제안가','#mfsIrr','"수익성(IRR)" 상자'],
+  ['계약 기간·사업자 유형 비교','3년·5년, 사업자 유형별로 같은 기준 비교','.mfs-detail','아래 "조건별 비교" 탭']];
+ let GUIDE_ON=0,guideObs=null;
+ function guideSet(k){GUIDE_ON=k;document.querySelectorAll('#mfsGuide li').forEach((li,i)=>{li.classList.toggle('on',i===k);li.classList.toggle('done',!!SIM&&i<k);li.querySelector('em').textContent=i!==k?'':SIM?`지금 볼 곳 · ${GUIDE[i][3]}`:'시뮬레이션을 실행하면 여기부터 확인하세요';});}
+ function guideInit(){const root=document.getElementById('v-forecast');if(!root)return;guideObs?.disconnect();
+  root.querySelectorAll('#mfsGuide li').forEach(li=>li.onclick=()=>{const k=+li.dataset.gd,t=root.querySelector(GUIDE[k][2]);if(k===3)tab('cmp');t?.scrollIntoView({behavior:'smooth',block:'start'});guideSet(k);});
+  const foot=$('mfsGuideFoot');if(foot)foot.onclick=()=>drawer(true);
+  const seen=new Map();guideObs=new IntersectionObserver(es=>{if(!SIM)return;es.forEach(e=>seen.set(e.target,e.isIntersecting));const k=GUIDE.findIndex(g=>{const t=root.querySelector(g[2]);return t&&seen.get(t);});if(k>=0&&k!==GUIDE_ON)guideSet(k);},{rootMargin:'-35% 0px -55% 0px'});
+  GUIDE.forEach(g=>{const t=root.querySelector(g[2]);if(t)guideObs.observe(t);});guideSet(SIM?GUIDE_ON:0);}
  function histNote(){const el=$('mfsHistNote'),lg=$('mfsHistLegend');if(lg){lg.hidden=!HIST.pts.length;lg.textContent=HIST.status==='demo'?'수집 시세 자리 (예시 데이터)':`수집 시세 중앙값 (약정가 · ${YR}년 환산)`;}if(!el)return;
   el.innerHTML=HIST.status==='ok'?`수집 이력 <b>${HIST.pts.length}주</b> · 약정 상품 ${HIST.offers}개 (${HIST.providers.map(esc2).join(', ')})`:HIST.status==='demo'?`<span class="mfs-demo-tag">예시 데이터</span> 팀 수집 API와 연동됨 · B300 약정가 이력이 쌓이면 실제 수집 시세로 자동 전환`:'';}
  let T=6,S=0.42;
@@ -168,8 +180,8 @@
     <div class="mfs-posbar" id="mfsPosBar" hidden><div class="mfs-posbar-track"><span class="mfs-pb-band"></span><span class="mfs-pb-mid"></span><span class="mfs-pb-me"></span></div><div class="mfs-posbar-scale"><span id="mfsPosLo">하위 10% —</span><span id="mfsPosMid">중앙값 —</span><span id="mfsPosHi">상위 10% —</span></div></div>
     
    </section>
-   <section class="mfs-irr" id="mfsIrr"></section>
    <section class="mfs-irr mfs-stress" id="mfsStress"></section>
+   <section class="mfs-irr" id="mfsIrr"></section>
    <section class="mf-chart-panel">
     <div class="mf-chart-heading"><div><span class="mf-eyebrow">B300 · ${GPUS}장 · 비교 기준 ${tn} ${NOW.length}곳 · 시나리오 ${N.toLocaleString()}개</span><h3>향후 ${M}개월 B300 시장 단가 범위와 제안가</h3></div><span class="mf-unit">USD / GPU·시간</span></div>
     <p class="mfs-market">지금 시장 · B300 3년 예약가 <b>$4.65~7.69</b> · 베라루빈 바로 대여 <b>0개</b>(선주문·대기) · B300 온디맨드 90일 <b>+20%</b> <small>GetDeploying 2026-11-28</small></p><p class="mfs-hist-note" id="mfsHistNote"></p>
@@ -204,6 +216,8 @@
    </section>
   </div>
   <aside class="mf-sidebar">
+   <section class="mfs-guide" id="mfsGuide"><h3>결과 확인 순서</h3><ol>${GUIDE.map((g,k)=>`<li data-gd="${k}"><i>${pad(k+1)}</i><b>${g[0]}</b><span>${g[1]}</span><em></em></li>`).join('')}</ol>
+    <button type="button" class="mfs-guide-foot" id="mfsGuideFoot"><span>요약 복사 · 산출 근거 보기</span><span aria-hidden="true">↗</span></button></section>
    <div class="mf-side-title"><span class="mf-eyebrow">CONTRACT REVIEW</span><h3>계약 조건</h3></div>
    <div class="mfc-controls">
     <fieldset class="mfc-group"><legend>계약 기간</legend><div class="mfc-seg">${[36,60].map(m=>`<button type="button" data-term="${m}" aria-pressed="${m===M}">${m/12}년</button>`).join('')}</div></fieldset>
@@ -350,7 +364,7 @@
    await runOthers();await runTermCmp();
    $('mfsProgMsg').textContent=`완료 · 시나리오 ${SIM.n.toLocaleString()}개 · 시드 ${SEED}`;
   }catch(error){$('mfsProgMsg').textContent=error.message;$('mfsProg').classList.add('is-error');}
-  finally{running=false;btn.disabled=false;$('mfsCopy').disabled=!SIM;renderIrr();renderStress();btn.innerHTML='다시 실행 <span aria-hidden="true">↻</span>';$('mfsProg').classList.remove('is-on');charts[0]?.update('none');}
+  finally{running=false;btn.disabled=false;$('mfsCopy').disabled=!SIM;guideSet(0);if(SIM)document.querySelector('#v-forecast .mf-sidebar')?.scrollTo({top:0,behavior:'smooth'});renderIrr();renderStress();btn.innerHTML='다시 실행 <span aria-hidden="true">↻</span>';$('mfsProg').classList.remove('is-on');charts[0]?.update('none');}
  }
  let META=null;
  function exportCsv(){if(!SIM)return;const rows=ACC.paths.map((p,i)=>{let a=0;for(let m=1;m<=M;m++)a+=p[m];return [i+1,ACC.times[i]>=99?'':ACC.times[i],(a/M).toFixed(4),ACC.gains[i].toFixed(0)].join(',');});
@@ -385,7 +399,7 @@
  async function copySummary(){if(!SIM)return;const t=summary(),btn=$('mfsCopy');try{await navigator.clipboard.writeText(t);}catch{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();}btn.textContent='복사했습니다 ✓';setTimeout(()=>{if(btn.isConnected)btn.textContent='요약 복사';},1600);}
  function drawer(open){const d=$('mfsDrawer');d.hidden=!open;document.body.classList.toggle('mfs-noscroll',open);}
  function tab(id){document.querySelectorAll('#v-forecast [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===id));document.querySelectorAll('#v-forecast [data-panel]').forEach(p=>p.hidden=p.dataset.panel!==id);charts[1]?.resize();}
- function mount(){const root=document.getElementById('v-forecast');root.innerHTML=`<div class="mf">${page()}</div>`;draw();histNote();$('mfsRun').onclick=run;
+ function mount(){const root=document.getElementById('v-forecast');root.innerHTML=`<div class="mf">${page()}</div>`;draw();histNote();guideInit();$('mfsRun').onclick=run;
   root.querySelectorAll('[data-tier]').forEach(el=>el.onclick=()=>switchTier(el.dataset.tier));
   root.querySelectorAll('[data-term]').forEach(el=>el.onclick=()=>switchTerm(+el.dataset.term));
   $('mfsCsv').onclick=exportCsv;root.querySelectorAll('[data-run]').forEach(b=>b.onclick=run);$('mfsCopy').onclick=copySummary;$('mfsEvidence').onclick=()=>drawer(true);
