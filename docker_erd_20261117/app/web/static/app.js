@@ -594,7 +594,7 @@ function applyShellLang() {
 }
 
 /* 팝오버 */
-const POPS = [['#btnNoti', '#popNoti', openNoti]];
+const POPS = [['#btnNoti', '#popNoti', openNoti]].filter(([button, panel]) => $(button) && $(panel));
 function closePops() { POPS.forEach(([b, p]) => { $(p).hidden = true; $(b).setAttribute('aria-expanded', 'false'); }); }
 function togglePop(b, p, onOpen) {
   const open = $(p).hidden; closePops();
@@ -606,6 +606,7 @@ const LV = { FAIL: ['p-bad', '수집 실패'], ANOMALY: ['p-warn', '가격 급�
 const emptyNotiHTML = () => `<li style="display:block;border:0"><div class="empty"><div class="e-ic"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></div><b>${tr('emptyNoti')}</b><span>${tr('emptyNotiSub')}</span></div></li>`;
 const notiItems = ev => ev.map(l => `<li><span class="pill ${(LV[l.level] || ['p-info'])[0]}">${(LV[l.level] || [, esc(l.level)])[1]}</span><span>${esc(l.msg)}</span><time>${shortAt(l.at)}</time></li>`).join('');
 async function loadNoti() {
+  if (!$('#notiBadge')) return [];
   const ev = (await api('/api/events?limit=30')).filter(e => e.level !== 'INFO');
   state.noti = ev;
   const seen = ls.get(SEEN_KEY), unread = ev.filter(e => !seen || e.at > seen).length;
