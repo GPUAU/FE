@@ -305,7 +305,7 @@
    {label:'중앙값',data:E.slice(),borderColor:'#e0153a',borderWidth:2,pointRadius:0,pointHoverRadius:4,pointHoverBorderWidth:2,pointHoverBackgroundColor:'#fff'},
    {label:'제안가',data:offs.map(o=>o>=0?CONTRACT:null),borderColor:'#262d38',borderWidth:1.5,borderDash:[6,4],pointRadius:0,pointHoverRadius:0},
    {label:`상승 후 유지 (+${Math.round(riseG()*100)}%)`,data:[...PADH,...risePath()],borderColor:'#c98a2e',borderWidth:1.5,borderDash:[1,4],borderCapStyle:'round',pointRadius:0,pointHoverRadius:0},
-   {label:'수집 시세 중앙값',data:[...H.map(p=>p.v),...Array(M+1).fill(null)],borderDash:HIST.status==='demo'?[4,3]:[],borderColor:'#4f63c9',fill:false,borderWidth:2,pointRadius:0,pointHoverRadius:4,pointHoverBorderWidth:2,pointHoverBackgroundColor:'#fff'}]},plugins:[divider,endLabels],
+   {label:'수집 시세 중앙값',data:[...H.map(p=>p.v),...(HO?[BASE]:[]),...Array(HO?M:M+1).fill(null)],borderDash:HIST.status==='demo'?[4,3]:[],borderColor:'#4f63c9',fill:false,borderWidth:2,pointRadius:0,pointHoverRadius:4,pointHoverBorderWidth:2,pointHoverBackgroundColor:'#fff'}]},plugins:[divider,endLabels],
    options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:{right:128,top:6}},interaction:{mode:'index',intersect:false},elements:{line:{tension:0,cubicInterpolationMode:'monotone'}},plugins:{legend:{display:false},tooltip:{
      displayColors:false,padding:10,bodySpacing:4,titleMarginBottom:6,backgroundColor:'rgba(38,45,56,.94)',cornerRadius:4,caretSize:5,titleFont:{size:12,weight:'600',family:FONT},bodyFont:{size:12,family:FONT},
      // 한 줄씩 정리해서 보여준다: 시장가(범위) · 제안가 차이 · 최악의 경우
