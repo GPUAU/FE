@@ -3,6 +3,51 @@
  const $=id=>document.getElementById(id);
  let BASE=5.51,CONTRACT=5.51,M=36,YR=3,GPUS=64,UTIL=0.75,HOURS=730*UTIL*GPUS,USER_PRICE=null; const F60=6.50/7.45;
  const SIZES=[0.35,0.42,0.49],TIMES=[3,6,12];
+ // ── 수집 시세 이력: 팀이 수집한 B300 약정가(/api/v1/market/price-histories)를 주 단위 중앙값으로 모아 차트 왼쪽에 그린다 ──
+ // 약정 기간이 다른 상품은 비교표와 같은 비율로 계약 기간 기준가로 환산한다(온디맨드는 장기계약가와 섞지 않는다).
+ const TO36={12:4.65/5.45,24:4.65/5.05,36:1,48:7.45/7.00,60:7.45/6.50};
+ const HIST={pts:[],offers:0,providers:[],status:'idle',term:null,from:null,to:null};
+ const HIST_DAYS=120,HIST_WEEKS=12;
+ const weekStart=d=>{const x=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()));x.setUTCDate(x.getUTCDate()-((x.getUTCDay()+6)%7));return x;};
+ async function getJson(url){const r=await fetch(url);if(!r.ok)throw Error(String(r.status));const j=await r.json();if(j&&j.isSuccess===false)throw Error(j.message||'fail');return j.result??j;}
+ async function loadHistory(){const term=M;if(HIST.status==='loading'||(HIST.status!=='idle'&&HIST.term===term))return;HIST.status='loading';HIST.term=term;
+  try{const cat=await getJson('/api/v1/catalog');const model=(cat.models||[]).find(m=>String(m.name).toUpperCase()==='B300');if(!model)throw Error('no-model');
+   const to=new Date(Date.now()+864e5),from=new Date(to-HIST_DAYS*864e5),iso=d=>d.toISOString().slice(0,10)+'T00:00:00Z';
+   const series=[];let cursor=null;for(let page=0;page<10;page++){const qs=new URLSearchParams({modelId:model.id,from:iso(from),to:iso(to),limit:'100'});if(cursor)qs.set('cursor',cursor);const res=await getJson('/api/v1/market/price-histories?'+qs);series.push(...(res.series||[]));cursor=res.nextCursor;if(!cursor)break;}
+   const weeks=new Map(),used=new Set(),provs=new Set();
+   for(const sr of series){const c=Number(sr.commitmentMonths);if(!(c>0)||!(c in TO36))continue;const f=TO36[c]*(term===60?F60:1);const byWeek=new Map();
+    for(const pt of sr.points||[]){const v=Number(pt.effectiveUsdGpuHour);if(pt.status!=='OK'||!(v>0))continue;const w=weekStart(new Date(pt.collectedAt)).getTime();(byWeek.get(w)||byWeek.set(w,[]).get(w)).push(v*f);}
+    for(const [w,vs] of byWeek){(weeks.get(w)||weeks.set(w,[]).get(w)).push(vs.reduce((a,b)=>a+b,0)/vs.length);used.add(sr.offerId);provs.add(sr.providerName);}}
+   const pts=[...weeks.entries()].sort((a,b)=>a[0]-b[0]).slice(-HIST_WEEKS).map(([w,vs])=>{const d=new Date(w);return {label:`${d.getUTCFullYear()}.${pad(d.getUTCMonth()+1)}.${pad(d.getUTCDate())}`,v:+q(vs,.5).toFixed(4),n:vs.length};});
+   Object.assign(HIST,{pts,offers:used.size,providers:[...provs],status:pts.length?'ok':'empty',from:iso(from).slice(0,10),to:iso(to).slice(0,10)});
+  }catch{Object.assign(HIST,{pts:[],offers:0,providers:[],status:'error'});}
+  if(HIST.term===M&&document.getElementById('mfsMain')){draw();if(SIM)update();histNote();}}
+ // ── 수익성(IRR): 원가·IRR 화면과 같은 연 단위 현금흐름(0년차 −투자금, 매년 매출−운영비, 마지막 해 +잔존가치) ──
+ const IRR_IN={inv:null,opex:null,salv:0,tgt:null};
+ const irrOn=()=>IRR_IN.inv!=null&&IRR_IN.opex!=null&&IRR_IN.tgt!=null;
+ function irrOf(flows){if(window.GpuV02?.irr){const r=GpuV02.irr(flows);return r&&Number.isFinite(r.value)?r.value:null;}
+  const f=x=>flows.reduce((a,cf,i)=>a+cf/Math.pow(1+x,i),0);let lo=-0.999,hi=1;for(let i=0;i<60&&f(lo)*f(hi)>0;i++)hi=hi*2+1;if(!(f(lo)*f(hi)<=0))return null;for(let i=0;i<200;i++){const m=(lo+hi)/2;if(f(lo)*f(m)>0)lo=m;else hi=m;}return (lo+hi)/2;}
+ function irrFixed(){const hY=8760*UTIL*GPUS,flows=[-IRR_IN.inv];for(let y=1;y<=YR;y++)flows.push(CONTRACT*hY-IRR_IN.opex+(y===YR?IRR_IN.salv:0));return irrOf(flows);}
+ // 목표 IRR을 맞추는 최저 판매가: 백엔드 IrrCashFlow.minimumPrice와 같은 식
+ function irrMinPrice(){const r=IRR_IN.tgt,n=YR,hY=8760*UTIL*GPUS;let g=1,w=1;for(let y=1;y<n;y++){g*=1+r;w+=g;}g*=1+r;return Math.max(0,IRR_IN.inv*g+IRR_IN.opex*w-IRR_IN.salv)/(hY*w);}
+ function irrMarket(){if(!irrOn()||!ACC.paths.length)return null;const k=730*UTIL*GPUS,vals=ACC.paths.map(p=>{const flows=[-IRR_IN.inv];for(let y=1;y<=YR;y++){let rev=0;for(let m=12*(y-1)+1;m<=12*y;m++)rev+=p[m]*k;flows.push(rev-IRR_IN.opex+(y===YR?IRR_IN.salv:0));}const v=irrOf(flows);return v==null?-1:v;});
+  return {p10:q(vals,.1),p50:q(vals,.5),p90:q(vals,.9),hit:vals.filter(v=>v>=IRR_IN.tgt).length/vals.length};}
+ const pctIrr=v=>v==null?'산출 불가':v<=-0.999?'−100% 이하':`${v<0?'−':''}${Math.abs(v*100).toFixed(1)}%`;
+ function renderIrr(){const box=$('mfsIrr');if(!box)return;if(!irrOn()){box.dataset.k='off';box.innerHTML=`<div class="mfs-irr-off"><div><b>수익성(IRR) 검토</b><span>원가를 입력하면 이 제안가로 묶었을 때와 시장가로 팔았을 때의 IRR을 비교합니다.</span></div><button type="button" id="mfsIrrOpen">원가 입력</button></div>`;$('mfsIrrOpen').onclick=()=>{const d=$('mfsIrrBox');d.open=true;d.scrollIntoView({behavior:'smooth',block:'center'});$('mfsInv').focus();};return;}
+  const fx=irrFixed(),mp=irrMinPrice(),mk=SIM&&SIM.n>=N||SIM&&!running?irrMarket():null,ok=fx!=null&&fx>=IRR_IN.tgt;box.dataset.k=ok?'ok':'warn';
+  box.innerHTML=`<div class="mfs-irr-head"><b>수익성(IRR) · ${YR}년</b><span>목표 IRR ${pctIrr(IRR_IN.tgt)} · 투자금 ${mil(IRR_IN.inv)} · 연 운영비 ${mil(IRR_IN.opex)}${IRR_IN.salv?` · 잔존가치 ${mil(IRR_IN.salv)}`:''}</span></div>
+   <div class="mfs-irr-grid">
+    <div class="${ok?'is-ok':'is-warn'}"><span>제안가로 고정 계약 시 IRR</span><strong>${pctIrr(fx)}</strong><em>${fx==null?'현금흐름으로 IRR을 정할 수 없습니다':ok?'목표 IRR 달성 · 시세가 바뀌어도 고정':'목표 IRR 미달'}</em></div>
+    <div><span>시장가로 판매 시 IRR <small>시나리오 중앙값</small></span><strong>${mk?pctIrr(mk.p50):'—'}</strong><em>${mk?`하위 10% ${pctIrr(mk.p10)} ~ 상위 10% ${pctIrr(mk.p90)} · 목표 달성 시나리오 ${pct(mk.hit)}`:'시뮬레이션 실행 후 표시됩니다'}</em></div>
+    <div><span>목표 IRR을 맞추는 최저 제안가</span><strong>${money(mp)}</strong><em>${CONTRACT>=mp?`현재 제안가보다 ${money(CONTRACT-mp)} 낮아 가격 여유가 있습니다`:`현재 제안가보다 ${money(mp-CONTRACT)} 높아 제안가 상향이 필요합니다`}</em></div>
+   </div>`;}
+ function readIrr(){const raw=id=>($(id)?.value||'').trim(),num=id=>raw(id)===''?null:Number(raw(id));const inv=num('mfsInv'),opex=num('mfsOpex'),salv=num('mfsSalv'),tgt=num('mfsTgt');
+  if(inv==null&&opex==null&&tgt==null){IRR_IN.inv=IRR_IN.opex=IRR_IN.tgt=null;IRR_IN.salv=salv>0?salv:0;return null;}
+  if(inv==null||opex==null||tgt==null){IRR_IN.inv=IRR_IN.opex=IRR_IN.tgt=null;return 'IRR을 계산하려면 초기 투자금·연간 운영비·목표 IRR을 모두 입력하세요.';}
+  if(!(inv>0)||!(opex>=0)||!(salv==null||salv>=0)||!(tgt>-100&&tgt<1000)){IRR_IN.inv=IRR_IN.opex=IRR_IN.tgt=null;return 'IRR 입력값 범위를 확인하세요 (투자금 > 0, 운영비·잔존가치 ≥ 0, 목표 IRR > −100%).';}
+  Object.assign(IRR_IN,{inv,opex,salv:salv||0,tgt:tgt/100});return null;}
+ function histNote(){const el=$('mfsHistNote'),lg=$('mfsHistLegend');if(lg)lg.hidden=!HIST.pts.length;if(!el)return;
+  el.innerHTML=HIST.status==='ok'?`수집 이력 <b>${HIST.pts.length}주</b> · 약정 상품 ${HIST.offers}개 (${HIST.providers.map(esc2).join(', ')})`:HIST.status==='loading'?'수집 이력 불러오는 중':HIST.status==='empty'?'수집 이력: 해당 기간 약정 상품 관측 없음':HIST.status==='error'?'수집 이력을 불러오지 못했습니다':'';}
  let T=6,S=0.42;
   const esc2=v=>String(v).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
  const pad=n=>String(n).padStart(2,'0');
@@ -88,10 +133,11 @@
     <div class="mfs-posbar" id="mfsPosBar" hidden><div class="mfs-posbar-track"><span class="mfs-pb-band"></span><span class="mfs-pb-mid"></span><span class="mfs-pb-me"></span></div><div class="mfs-posbar-scale"><span id="mfsPosLo">하위 10% —</span><span id="mfsPosMid">중앙값 —</span><span id="mfsPosHi">상위 10% —</span></div></div>
     
    </section>
+   <section class="mfs-irr" id="mfsIrr"></section>
    <section class="mf-chart-panel">
     <div class="mf-chart-heading"><div><span class="mf-eyebrow">B300 · ${GPUS}장 · 비교 기준 ${tn} ${NOW.length}곳 · 시나리오 ${N.toLocaleString()}개</span><h3>향후 ${M}개월 B300 시장 단가 범위와 제안가</h3></div><span class="mf-unit">USD / GPU·시간</span></div>
-    <div class="mfs-chips"><span>B300 3년 예약가(직접 공개) <b>$4.65~7.69</b></span><span>베라루빈 온디맨드 <b>0개</b> · 선주문·대기</span><span>B300 온디맨드 최근 90일 <b>+20%</b></span><small>GetDeploying · 2026-11-28</small></div>
-    <div class="mf-chart-tools"><div class="mf-legend"><span class="history">현재 ${tn} 견적 범위 (오늘)</span><span class="median">시장가 중앙값</span><span class="range">시나리오 중앙 80% 범위</span><span class="contract">제안가</span></div></div>
+    <div class="mfs-chips"><span>B300 3년 예약가(직접 공개) <b>$4.65~7.69</b></span><span>베라루빈 온디맨드 <b>0개</b> · 선주문·대기</span><span>B300 온디맨드 최근 90일 <b>+20%</b></span><small>GetDeploying · 2026-11-28</small></div><p class="mfs-hist-note" id="mfsHistNote"></p>
+    <div class="mf-chart-tools"><div class="mf-legend"><span class="actual" id="mfsHistLegend" ${HIST.pts.length?'':'hidden'}>수집 시세 중앙값 (약정가 · ${YR}년 환산)</span><span class="history">현재 ${tn} 견적 범위 (오늘)</span><span class="median">시장가 중앙값</span><span class="range">시나리오 중앙 80% 범위</span><span class="contract">제안가</span></div></div>
     <div class="mf-canvas-wrap"><canvas id="mfsMain"></canvas><div class="mf-chart-overlay mfs-overlay" id="mfsOverlay"><strong>시뮬레이션을 실행해 보세요</strong><span>시나리오가 쌓이면서 시장 단가 범위가 그려집니다.</span></div></div>
     <div class="mfs-prog" id="mfsProg"><div class="mfs-bar"><i id="mfsBar"></i></div><div class="mfs-prog-text"><b id="mfsProgN">0 / ${N.toLocaleString()}</b><span id="mfsProgMsg">아직 실행 전입니다</span></div></div>
    </section>
@@ -143,6 +189,13 @@
      <div class="mfs-tri3"><label>오를 확률 %<input id="mfsUpP" type="number" value="${Math.round(P_UP*100)}"></label><label>상승 폭 %<input id="mfsUpM" type="number" value="${Math.round(UP_TRI[1]*100)}"></label><label>최대 상승 %<input id="mfsUpX" type="number" value="${Math.round(UP_TRI[2]*100)}"></label></div>
      <div class="mf-setting-fields"><label>계산할 시나리오 수<select id="mfsPaths">${[1000,2000,5000].map(n=>`<option value="${n}"${n===N?' selected':''}>${n.toLocaleString()}개</option>`).join('')}</select><small>시나리오가 적으면 빨리 끝나지만 결과가 조금씩 흔들립니다. 보고용 수치는 5,000개 기준으로 쓰세요.</small></label></div>
      <small class="mfs-help mfs-help-box">선상승·인하 없음 확률의 기본값은 근거가 있는 값이 아니라 시작값입니다. 팀 판단에 맞게 바꿔서 돌려 보세요.</small>
+    </div></details>
+    <details class="mf-settings" id="mfsIrrBox" ${irrOn()?'open':''}><summary>수익성(IRR) 가정 <span>선택 · 원가를 넣으면 IRR 비교</span></summary><div class="mfc-fields">
+     <label>초기 투자금 (USD · ${GPUS}장 전체)<input id="mfsInv" type="number" min="0" step="any" value="${IRR_IN.inv??''}"></label>
+     <label>연간 현금 운영비 (USD)<input id="mfsOpex" type="number" min="0" step="any" value="${IRR_IN.opex??''}"><small>전력·상면·인건비 등 매년 나가는 현금 비용입니다.</small></label>
+     <div class="mfc-pair"><label>말기 잔존가치 (USD)<input id="mfsSalv" type="number" min="0" step="any" value="${IRR_IN.salv||0}"></label><label>목표 IRR (%)<input id="mfsTgt" type="number" step="any" value="${IRR_IN.tgt==null?'':+(IRR_IN.tgt*100).toFixed(4)}"></label></div>
+     ${typeof V02!=='undefined'&&V02.irrInput?.initial?'<button type="button" class="mfs-link mfs-irr-load" id="mfsIrrLoad">원가·IRR 화면에서 입력한 값 불러오기</button>':''}
+     <small class="mfs-help mfs-help-box">분석 기간은 계약 기간(${YR}년)과 같고, 원가·IRR 화면과 같은 연 단위 현금흐름으로 계산합니다. 비워 두면 IRR은 계산하지 않습니다.</small>
     </div></details>
     <button type="button" class="mfc-run" id="mfsRun">시뮬레이션 실행 <span aria-hidden="true">→</span></button>
     <p class="mf-run-help">시나리오 ${N.toLocaleString()}개를 만들어 제안가와 비교합니다.</p>
@@ -200,24 +253,25 @@
  }
  function draw(){
   charts.forEach(c=>c.destroy());charts=[];
-  const offs=[...Array(M+1).keys()],split=0;
-  const labels=offs.map(o=>o===0?today:ym(o));
+  const H=HIST.pts,HO=H.length,offs=[...H.map((_,i)=>i-HO),...Array(M+1).keys()],split=0;
+  const labels=[...H.map(p=>p.label),...[...Array(M+1).keys()].map(o=>o===0?today:ym(o))];
   const step=s=>offs.map(o=>o<=T?BASE:BASE*(1-s));
-  const divider={id:'d',beforeDatasetsDraw(ch){const {ctx,chartArea:a,scales}=ch;const xs=SIM?scales.x.getPixelForValue(Math.round(SIM.t50)):null;ctx.save();ctx.fillStyle='rgba(245,247,250,.6)';ctx.fillRect(a.left,a.top,a.right-a.left,a.bottom-a.top);if(SIM&&SIM.n===N){ctx.setLineDash([4,4]);ctx.strokeStyle='#adb5c0';ctx.beginPath();ctx.moveTo(xs,a.top);ctx.lineTo(xs,a.bottom);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#be1035';ctx.font='11px sans-serif';ctx.fillText(`베라루빈 온디맨드 시점 중앙값 ${ym(Math.round(SIM.t50))}`,xs+8,a.top+16);}const x0=scales.x.getPixelForValue(0),vs=NOW.map(p=>p[1]),yh=scales.y.getPixelForValue(Math.max(...vs)),yl=scales.y.getPixelForValue(Math.min(...vs));ctx.fillStyle='rgba(102,120,141,.28)';ctx.fillRect(x0-3,yh,6,yl-yh);ctx.restore();}};
+  const divider={id:'d',afterDraw(ch){const o=$('mfsOverlay');if(o)o.style.left=(HO?ch.scales.x.getPixelForValue(HO):0)+'px';},beforeDatasetsDraw(ch){const {ctx,chartArea:a,scales}=ch;const xs=SIM?scales.x.getPixelForValue(Math.round(SIM.t50)+HO):null,xt=scales.x.getPixelForValue(HO);ctx.save();ctx.fillStyle='rgba(245,247,250,.6)';ctx.fillRect(xt,a.top,a.right-xt,a.bottom-a.top);if(HO){ctx.fillStyle='rgba(61,79,181,.05)';ctx.fillRect(a.left,a.top,xt-a.left,a.bottom-a.top);ctx.fillStyle='#3d4fb5';ctx.font='11px sans-serif';ctx.fillText('수집 이력',a.left+8,a.top+16);ctx.fillStyle='#7b8594';ctx.textAlign='right';ctx.fillText('예측 구간 →',a.right-8,a.top+16);ctx.textAlign='left';ctx.strokeStyle='#262d38';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(xt,a.top);ctx.lineTo(xt,a.bottom);ctx.stroke();}if(SIM&&SIM.n===N){ctx.setLineDash([4,4]);ctx.strokeStyle='#adb5c0';ctx.beginPath();ctx.moveTo(xs,a.top);ctx.lineTo(xs,a.bottom);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#be1035';ctx.font='11px sans-serif';ctx.fillText(`베라루빈 온디맨드 시점 중앙값 ${ym(Math.round(SIM.t50))}`,xs+8,a.top+16);}const x0=xt,vs=NOW.map(p=>p[1]),yh=scales.y.getPixelForValue(Math.max(...vs)),yl=scales.y.getPixelForValue(Math.min(...vs));ctx.fillStyle='rgba(102,120,141,.28)';ctx.fillRect(x0-3,yh,6,yl-yh);ctx.restore();}};
   const ticks=new Map([[0,'오늘'],[12,'1년 뒤'],[24,'2년 뒤'],[36,'3년 뒤'],[48,'4년 뒤'],[60,'5년 뒤']]);
-  const E=offs.map(()=>null);
+  const E=offs.map(()=>null),PADH=Array(HO).fill(null);
   charts.push(new Chart($('mfsMain'),{type:'line',data:{labels,datasets:[
    {label:'하위 10%',data:E.slice(),borderWidth:0,pointRadius:0,fill:false},
    {label:'상위 10%',data:E.slice(),borderWidth:0,pointRadius:0,backgroundColor:'rgba(234,0,44,.10)',fill:'-1'},
    {label:'중앙값',data:E.slice(),borderColor:'#ea002c',borderWidth:2.6,pointRadius:0,pointHoverRadius:5},
-   {label:'제안가',data:offs.map(()=>CONTRACT),borderColor:'#262d38',borderWidth:1.6,borderDash:[6,4],pointRadius:0}]},plugins:[divider],
+   {label:'제안가',data:offs.map(o=>o>=0?CONTRACT:null),borderColor:'#262d38',borderWidth:1.6,borderDash:[6,4],pointRadius:0},
+   {label:'수집 시세 중앙값',data:[...H.map(p=>p.v),...Array(M+1).fill(null)],borderColor:'#3d4fb5',backgroundColor:'rgba(61,79,181,.10)',fill:'origin',borderWidth:2.4,pointRadius:HO>6?0:3,pointHoverRadius:5}]},plugins:[divider],
    options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},elements:{line:{tension:0}},plugins:{legend:{display:false},tooltip:{
-     filter:it=>it.raw!=null&&!(it.dataIndex===0&&it.datasetIndex<3),
+     filter:it=>it.raw!=null&&!(it.dataIndex===HO&&it.datasetIndex<3),
      itemSort:(a,b)=>{const o=i=>i===1?0:i===2?1:i===0?2:9;return o(a.datasetIndex)-o(b.datasetIndex);},
-     callbacks:{title:it=>it.length?`${labels[it[0].dataIndex]} · ${it[0].dataIndex===0?'계약 시점 (오늘)':`${it[0].dataIndex}개월 뒤`}`:'',
+     callbacks:{title:it=>{if(!it.length)return '';const i=it[0].dataIndex,o=i-HO;return o<0?`${labels[i]} 주 · 수집 시세`:`${labels[i]} · ${o===0?'계약 시점 (오늘)':`${o}개월 뒤`}`;},
       label:c=>`${c.dataset.label}: ${money(c.raw)}`,
-      footer:it=>{const i=it[0]?.dataIndex;if(i===0)return [`현재 ${tierOf(TIER).name} ${YR}년 예약가 (${NOW.length}곳)`,...[...NOW].sort((a,b)=>b[1]-a[1]).map(([n,v])=>`· ${n} ${money(v)}`)];if(!SIM)return '';const d=CONTRACT-SIM.p50[i];return [`제안가와 차이 (중앙값 기준): ${d>=0?'제안가가 ':'시장가가 '}${money(Math.abs(d))} 높음`, d>=0?'이 달은 제안가가 시장가보다 높아 매출이 증가합니다.':'이 달은 제안가가 시장가보다 낮아 매출이 감소합니다.'];}}}},
-    scales:{x:{grid:{display:false},ticks:{autoSkip:false,maxRotation:0,color:'#7b8594',callback:v=>ticks.has(offs[v])?[ticks.get(offs[v]),labels[v]]:''}},y:{min:2,max:9.5,grid:{color:'#edf0f4'},border:{display:false},ticks:{color:'#7b8594',callback:v=>money(v)}}}}}));
+      footer:it=>{const ii=it[0]?.dataIndex;if(ii==null)return '';const i=ii-HO;if(i<0)return [`약정 상품 ${H[ii].n}개 중앙값 · ${YR}년 약정가로 환산`];if(i===0)return [`현재 ${tierOf(TIER).name} ${YR}년 예약가 (${NOW.length}곳)`,...[...NOW].sort((a,b)=>b[1]-a[1]).map(([n,v])=>`· ${n} ${money(v)}`)];if(!SIM)return '';const d=CONTRACT-SIM.p50[i];return [`제안가와 차이 (중앙값 기준): ${d>=0?'제안가가 ':'시장가가 '}${money(Math.abs(d))} 높음`, d>=0?'이 달은 제안가가 시장가보다 높아 매출이 증가합니다.':'이 달은 제안가가 시장가보다 낮아 매출이 감소합니다.'];}}}},
+    scales:{x:{grid:{display:false},ticks:{autoSkip:false,maxRotation:0,color:'#7b8594',callback:v=>v===0&&HO?['수집 이력',labels[0]]:ticks.has(offs[v])?[ticks.get(offs[v]),labels[v]]:''}},y:{min:2,max:9.5,grid:{color:'#edf0f4'},border:{display:false},ticks:{color:'#7b8594',callback:v=>money(v)}}}}}));
   const cnt=Array(HB).fill(0);
   const mids=cnt.map((_,i)=>HLO+HW*(i+.5));
   charts.push(new Chart($('mfsHist'),{type:'bar',data:{labels:mids.map(v=>smil(v)),datasets:[{data:cnt.slice(),backgroundColor:mids.map(v=>v>0?'rgba(234,0,44,.55)':'rgba(102,120,141,.45)'),borderWidth:0,barPercentage:1,categoryPercentage:.96}]},
@@ -229,7 +283,7 @@
    }
  function update(){
   SIM=stats();document.querySelectorAll('#v-forecast .mfs-empty,#v-forecast .mfs-hist-empty').forEach(e=>e.hidden=true);{const c=$('mfsCsv');if(c)c.disabled=false;const e=$('mfsEngine');if(e&&META?.algorithmVersion)e.textContent=META.algorithmVersion;}const [main,hist]=charts;const n=SIM.n;
-  main.data.datasets[0].data=SIM.p10;main.data.datasets[1].data=SIM.p90;main.data.datasets[2].data=SIM.p50;main.update('none');
+  const PH=Array(HIST.pts.length).fill(null);main.data.datasets[0].data=[...PH,...SIM.p10];main.data.datasets[1].data=[...PH,...SIM.p90];main.data.datasets[2].data=[...PH,...SIM.p50];main.update('none');
   const cnt=Array(HB).fill(0);ACC.gains.forEach(g=>cnt[Math.max(0,Math.min(HB-1,Math.floor((g-HLO)/HW)))]++);hist.data.datasets[0].data=cnt.map(c=>c/n*100);hist.options.scales.y.max=Math.max(10,Math.ceil(Math.max(...cnt)/n*100*1.25/5)*5);hist.update('none');
   $('mfsBar').style.width=`${n/N*100}%`;$('mfsProgN').textContent=`${n.toLocaleString()} / ${N.toLocaleString()}`;
   $('mfsProgMsg').textContent=n<N?`시나리오 계산 중 · 제안가 수준 ${rank(SIM.pos)} · 시장 평균 중앙값 ${money(SIM.avg50)}`:`완료 · 시나리오 ${N.toLocaleString()}개 · 시드 ${SEED}`;
@@ -253,7 +307,7 @@
    await runOthers();await runTermCmp();
    $('mfsProgMsg').textContent=`완료 · 시나리오 ${SIM.n.toLocaleString()}개 · 시드 ${SEED}`;
   }catch(error){$('mfsProgMsg').textContent=error.message;$('mfsProg').classList.add('is-error');}
-  finally{running=false;btn.disabled=false;$('mfsCopy').disabled=!SIM;btn.innerHTML='다시 실행 <span aria-hidden="true">↻</span>';$('mfsProg').classList.remove('is-on');charts[0]?.update('none');}
+  finally{running=false;btn.disabled=false;$('mfsCopy').disabled=!SIM;renderIrr();btn.innerHTML='다시 실행 <span aria-hidden="true">↻</span>';$('mfsProg').classList.remove('is-on');charts[0]?.update('none');}
  }
  let META=null;
  function exportCsv(){if(!SIM)return;const rows=ACC.paths.map((p,i)=>{let a=0;for(let m=1;m<=M;m++)a+=p[m];return [i+1,ACC.times[i]>=99?'':ACC.times[i],(a/M).toFixed(4),ACC.gains[i].toFixed(0)].join(',');});
@@ -268,34 +322,36 @@
   if(!(z[0]>=0&&z[0]<=z[1]&&z[1]<=z[2]&&z[2]<=0.95))return fail('인하 폭은 작으면 ≤ 가장 유력 ≤ 크면 순서로, 0~95% 사이로 입력하세요.');
   if(!(up>=0&&up<=1&&um>=0&&um<=ux&&ux<=2))return fail('선상승은 확률 0~100%, 상승 폭 ≤ 최대 상승(200% 이하)으로 입력하세요.');
   if(!(nd>=0&&nd<=1))return fail('인하 없음 확률은 0~100% 사이로 입력하세요.');
-  USER_PRICE=price;CONTRACT=price;GPUS=g;UTIL=u/100;HOURS=730*UTIL*GPUS;TIME_TRI=t;SIZE_TRI=z;P_UP=up;UP_TRI=[Math.min(0.05,um),um,ux];P_NONE=nd;N=v('mfsPaths');return true;}
+  USER_PRICE=price;CONTRACT=price;GPUS=g;UTIL=u/100;HOURS=730*UTIL*GPUS;TIME_TRI=t;SIZE_TRI=z;P_UP=up;UP_TRI=[Math.min(0.05,um),um,ux];P_NONE=nd;N=v('mfsPaths');
+  {const e=readIrr();if(e)return fail(e);}
+  return true;}
  const TERMCMP={};
  async function sideRun(){resetAcc();let seed=SEED;for(const k of chunkPlan(N)){const r=await fetchChunk(k,seed++);absorb(r.paths);}return stats();}
  async function runTermCmp(){const keep={m:M,t:TIER,u:USER_PRICE,a:{paths:ACC.paths,gains:ACC.gains,times:ACC.times},sim:SIM};
   try{for(const m of [36,60]){USER_PRICE=null;setTerm(m);setTier('gpuaas');const st=(m===keep.m&&keep.t==='gpuaas'&&keep.u==null)?keep.sim:await sideRun();TERMCMP[m]={c:CONTRACT,pos:st.pos,g50:st.g50,g10:st.g10,win:st.win,n:st.n};}}
   finally{USER_PRICE=keep.u;setTerm(keep.m);setTier(keep.t);ACC.paths=keep.a.paths;ACC.gains=keep.a.gains;ACC.times=keep.a.times;SIM=keep.sim;termRows();}}
  function termRows(){const tb=$('mfsTermRows');if(!tb)return;tb.querySelectorAll('tr').forEach(tr=>{const r=TERMCMP[tr.dataset.term];if(r){const m=+tr.dataset.term;tr.children[1].textContent=money(r.c);tr.children[2].textContent=rank(r.pos);tr.children[3].textContent=smil(r.g50);tr.children[4].textContent=smil(r.g50/(m/12));tr.children[5].textContent=smil(r.g10);tr.children[6].textContent=pct(r.win);}});}
- function switchTerm(m){if(running||m===M)return;for(const k in RES)delete RES[k];resetAcc();SIM=null;USER_PRICE=null;setTerm(m);mount();}
+ function switchTerm(m){if(running||m===M)return;for(const k in RES)delete RES[k];resetAcc();SIM=null;USER_PRICE=null;setTerm(m);HIST.status='idle';HIST.pts=[];mount();histNote();loadHistory();}
  async function runOthers(){const keep={t:TIER,a:{paths:ACC.paths,gains:ACC.gains,times:ACC.times},sim:SIM};
   try{for(const t of TIERS.filter(t=>t.id!==keep.t)){setTier(t.id);const st=await sideRun();RES[t.id]={ACC:{paths:ACC.paths,gains:ACC.gains,times:ACC.times},SIM:st};tierRows();}}
   finally{setTier(keep.t);ACC.paths=keep.a.paths;ACC.gains=keep.a.gains;ACC.times=keep.a.times;SIM=keep.sim;tierRows();}}
  function tierRows(){const tb=$('mfsTierRows');if(!tb)return;tb.querySelectorAll('tr').forEach(tr=>{const r=RES[tr.dataset.tier];if(r){tr.children[4].textContent=rank(r.SIM.pos);tr.children[5].textContent=smil(r.SIM.g50);tr.children[6].textContent=pct(r.SIM.win);}});}
  function switchTier(id){if(running||id===TIER)return;setTier(id);const r=RES[id];if(r){ACC.paths=r.ACC.paths;ACC.gains=r.ACC.gains;ACC.times=r.ACC.times;SIM=r.SIM;}else{ACC.paths=[];ACC.gains=[];ACC.times=[];SIM=null;}mount();}
  function renderGuard(price){const g=guard(price),c=$('mfsGuardCell');if(!c)return;c.dataset.k=g.k;$('mfsGuard').textContent=g.t;$('mfsGuardSub').innerHTML=g.s.split(' · ').map(x=>`<span>${esc2(x)}</span>`).join('');}
- function summary(){const v=verdictOf(SIM.pos),g=guard(CONTRACT),k=eok(SIM.g50);return [`[B300 ${YR}년 장기 고정가 검토] 제안가 ${money(CONTRACT)} / GPU·시간 · 판정: ${v.b}`,`- ${v.t}. ${nextStep(SIM.pos,CONTRACT)}`,`- 향후 ${M}개월 시장 단가 대비: ${rank(SIM.pos)} (비싼 순) · 시장 평균 단가 중앙값 ${money(SIM.avg50)} (하위 10% ${money(SIM.avg10)} ~ 상위 10% ${money(SIM.avg90)}) · ${tierOf(TIER).name} 기준`,`- 다른 GPUaaS 사업자 견적과 비교: ${g.t} (${g.s})`,`- 시나리오 ${SIM.n.toLocaleString()}개 중 ${pct(SIM.win)}에서 시장가 판매보다 유리`,`- 시장가 판매 대비 추가 매출 (${GPUS}장 · 가동률 ${Math.round(UTIL*100)}% · ${M}개월 누적): 중앙값 ${smil(SIM.g50)}${k?` (${k})`:''} · 하위 10% ${smil(SIM.g10)}`,`- 가정: 계약 기간 내 인하 없음 ${pct(P_NONE)} · 인하 시점 ${TIME_TRI[0]}~${TIME_TRI[2]}개월(유력 ${TIME_TRI[1]}개월) · 인하 폭 ${pct(SIZE_TRI[0])}~${pct(SIZE_TRI[2])} · 선상승 확률 ${pct(P_UP)}(유력 폭 +${pct(UP_TRI[1])}, 최대 +${pct(UP_TRI[2])}) · 시나리오 ${SIM.n.toLocaleString()}개 · 시드 ${SEED}`,`- 출처: GetDeploying 공개 가격 집계 (2026-11-28) · NVIDIA 공개 사양 · AWS 가격 인하 공지 (2025.06)${FX&&fxRate()!=null?` · ${fxNote()}`:''}`].join('\n');}
+ function summary(){const v=verdictOf(SIM.pos),g=guard(CONTRACT),k=eok(SIM.g50);return [`[B300 ${YR}년 장기 고정가 검토] 제안가 ${money(CONTRACT)} / GPU·시간 · 판정: ${v.b}`,`- ${v.t}. ${nextStep(SIM.pos,CONTRACT)}`,`- 향후 ${M}개월 시장 단가 대비: ${rank(SIM.pos)} (비싼 순) · 시장 평균 단가 중앙값 ${money(SIM.avg50)} (하위 10% ${money(SIM.avg10)} ~ 상위 10% ${money(SIM.avg90)}) · ${tierOf(TIER).name} 기준`,`- 다른 GPUaaS 사업자 견적과 비교: ${g.t} (${g.s})`,`- 시나리오 ${SIM.n.toLocaleString()}개 중 ${pct(SIM.win)}에서 시장가 판매보다 유리`,`- 시장가 판매 대비 추가 매출 (${GPUS}장 · 가동률 ${Math.round(UTIL*100)}% · ${M}개월 누적): 중앙값 ${smil(SIM.g50)}${k?` (${k})`:''} · 하위 10% ${smil(SIM.g10)}`,`- 가정: 계약 기간 내 인하 없음 ${pct(P_NONE)} · 인하 시점 ${TIME_TRI[0]}~${TIME_TRI[2]}개월(유력 ${TIME_TRI[1]}개월) · 인하 폭 ${pct(SIZE_TRI[0])}~${pct(SIZE_TRI[2])} · 선상승 확률 ${pct(P_UP)}(유력 폭 +${pct(UP_TRI[1])}, 최대 +${pct(UP_TRI[2])}) · 시나리오 ${SIM.n.toLocaleString()}개 · 시드 ${SEED}`,...(irrOn()?(()=>{const fx=irrFixed(),mk=irrMarket(),mp=irrMinPrice();return [`- 수익성(IRR, ${YR}년, 목표 ${pctIrr(IRR_IN.tgt)}): 제안가 고정 시 ${pctIrr(fx)} · 시장가 판매 시 중앙값 ${mk?pctIrr(mk.p50):'—'}(목표 달성 시나리오 ${mk?pct(mk.hit):'—'}) · 목표 IRR 최저 제안가 ${money(mp)} (투자금 ${mil(IRR_IN.inv)}, 연 운영비 ${mil(IRR_IN.opex)}, 잔존가치 ${mil(IRR_IN.salv)})`];})():[]),`- 출처: GetDeploying 공개 가격 집계 (2026-11-28) · NVIDIA 공개 사양 · AWS 가격 인하 공지 (2025.06)${FX&&fxRate()!=null?` · ${fxNote()}`:''}`].join('\n');}
  async function copySummary(){if(!SIM)return;const t=summary(),btn=$('mfsCopy');try{await navigator.clipboard.writeText(t);}catch{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();}btn.textContent='복사했습니다 ✓';setTimeout(()=>{if(btn.isConnected)btn.textContent='요약 복사';},1600);}
  function drawer(open){const d=$('mfsDrawer');d.hidden=!open;document.body.classList.toggle('mfs-noscroll',open);}
  function tab(id){document.querySelectorAll('#v-forecast [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===id));document.querySelectorAll('#v-forecast [data-panel]').forEach(p=>p.hidden=p.dataset.panel!==id);charts[1]?.resize();}
- function mount(){const root=document.getElementById('v-forecast');root.innerHTML=`<div class="mf">${page()}</div>`;draw();$('mfsRun').onclick=run;
+ function mount(){const root=document.getElementById('v-forecast');root.innerHTML=`<div class="mf">${page()}</div>`;draw();histNote();$('mfsRun').onclick=run;
   root.querySelectorAll('[data-tier]').forEach(el=>el.onclick=()=>switchTier(el.dataset.tier));
   root.querySelectorAll('[data-term]').forEach(el=>el.onclick=()=>switchTerm(+el.dataset.term));
   $('mfsCsv').onclick=exportCsv;root.querySelectorAll('[data-run]').forEach(b=>b.onclick=run);$('mfsCopy').onclick=copySummary;$('mfsEvidence').onclick=()=>drawer(true);
   root.querySelectorAll('[data-close]').forEach(el=>el.onclick=()=>drawer(false));root.querySelectorAll('[data-tab]').forEach(el=>el.onclick=()=>tab(el.dataset.tab));
-  $('mfsPrice').oninput=e=>{const v=Number(e.target.value);if(v>0)renderGuard(v);};renderGuard(CONTRACT);$('mfsCopy').disabled=!SIM;document.body.classList.remove('mfs-noscroll');
-  if(SIM){$('mfsOverlay').hidden=true;update();$('mfsProgMsg').textContent=`완료 · 시나리오 ${SIM.n.toLocaleString()}개 · 시드 ${SEED}`;$('mfsRun').innerHTML='다시 실행 <span aria-hidden="true">↻</span>';}tierRows();termRows();}
+  $('mfsPrice').oninput=e=>{const v=Number(e.target.value);if(v>0)renderGuard(v);};renderGuard(CONTRACT);$('mfsCopy').disabled=!SIM;['mfsInv','mfsOpex','mfsSalv','mfsTgt','mfsPrice','mfsGpus','mfsUtil'].forEach(id=>{const el=$(id);if(el)el.addEventListener('input',()=>{if(running)return;readIrr();if(SIM)return renderIrr();const v=id=>Number($(id).value);const p=v('mfsPrice'),g=v('mfsGpus'),u=v('mfsUtil');if(p>0)CONTRACT=p;if(Number.isInteger(g)&&g>0)GPUS=g;if(u>0&&u<=100)UTIL=u/100;renderIrr();});});{const b=$('mfsIrrLoad');if(b)b.onclick=()=>{const s=V02.irrInput;$('mfsInv').value=s.initial??'';$('mfsOpex').value=s.opex??'';$('mfsSalv').value=s.salvage??0;if(s.target!=null)$('mfsTgt').value=+(s.target*100).toFixed(4);readIrr();renderIrr();};}renderIrr();document.body.classList.remove('mfs-noscroll');
+  if(SIM){$('mfsOverlay').hidden=true;update();renderIrr();$('mfsProgMsg').textContent=`완료 · 시나리오 ${SIM.n.toLocaleString()}개 · 시드 ${SEED}`;$('mfsRun').innerHTML='다시 실행 <span aria-hidden="true">↻</span>';}tierRows();termRows();}
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('mfsDrawer')&&!$('mfsDrawer').hidden)drawer(false);});
  window.GpuContractScenario={render(){
   calculatorFrame('장기계약 가격 변동 시뮬레이션','계약 기간 중 시장 단가 변동 범위에서 제안가가 어느 수준인지 확인합니다.');
-  setTerm(M);mount();if(window.GpuFx&&!FX)GpuFx.fetchLatestFx().then(d=>{FX=d;krwRefresh();if(SIM)update();});
+  setTerm(M);mount();histNote();loadHistory();if(window.GpuFx&&!FX)GpuFx.fetchLatestFx().then(d=>{FX=d;krwRefresh();if(SIM)update();});
  }};
 })();

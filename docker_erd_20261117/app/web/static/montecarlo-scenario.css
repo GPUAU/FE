@@ -270,3 +270,30 @@
  #v-forecast .mfs-panel table th,#v-forecast .mfs-panel table td{padding-left:10px;padding-right:10px}
  #v-forecast .mfs-panel td>small{display:block;margin-top:2px}
  #v-forecast .mfs-v-sub .mfs-fx{margin:0;font-size:10.5px;color:#a0a8b4;text-align:left}#v-forecast .mfs-v-sub .mfs-fx[hidden]{display:none}
+ #v-forecast .mf-legend .actual:before{background:#3d4fb5;height:3px}
+ #v-forecast .mf-legend [hidden]{display:none}
+ #v-forecast .mfs-hist-note{margin:6px 0 0;font-size:11.5px;color:#7b8594}
+ #v-forecast .mfs-hist-note:empty{display:none}
+ #v-forecast .mfs-hist-note b{color:#3d4fb5;font-weight:600}
+
+/* 수익성(IRR) */
+ #v-forecast .mfs-irr{border:1px solid var(--mf-line);background:#fff;padding:18px 28px}
+ #v-forecast .mfs-irr:empty{display:none}
+ #v-forecast .mfs-irr-off{display:flex;align-items:center;justify-content:space-between;gap:16px}
+ #v-forecast .mfs-irr-off div{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:#596577}
+ #v-forecast .mfs-irr-off b{font-size:14px;color:#262d38}
+ #v-forecast .mfs-irr-off button{flex:none;height:32px;padding:0 14px;border:1px solid #cfd6e0;background:#fff;font-size:12.5px;cursor:pointer}
+ #v-forecast .mfs-irr-off button:hover{border-color:#262d38}
+ #v-forecast .mfs-irr-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+ #v-forecast .mfs-irr-head b{font-size:15px;color:#262d38}
+ #v-forecast .mfs-irr-head span{font-size:12px;color:#7b8594}
+ #v-forecast .mfs-irr-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+ #v-forecast .mfs-irr-grid>div{display:flex;flex-direction:column;border:1px solid #e6e9ee;background:#f8f9fb;padding:14px 18px}
+ #v-forecast .mfs-irr-grid span{font-size:12.5px;color:#596577}
+ #v-forecast .mfs-irr-grid span small{margin-left:4px;font-size:10.5px;color:#919ba8}
+ #v-forecast .mfs-irr-grid strong{font-size:24px;font-weight:700;color:#262d38;margin:8px 0 6px;letter-spacing:-.4px}
+ #v-forecast .mfs-irr-grid em{font-style:normal;font-size:12px;line-height:1.55;color:#7b8594;word-break:keep-all}
+ #v-forecast .mfs-irr-grid .is-ok{background:#fff6f8;border-color:#f6d3db}
+ #v-forecast .mfs-irr-grid .is-ok strong{color:#df173d}
+ #v-forecast .mfs-irr-grid .is-warn strong{color:#9a5b10}
+ #v-forecast .mfs-irr-load{display:block;padding:0;margin:2px 0}
