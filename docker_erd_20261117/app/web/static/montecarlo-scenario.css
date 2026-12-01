@@ -302,3 +302,4 @@
  #v-forecast .mfs-stress-grid .is-warn strong{color:#9a5b10}
  #v-forecast .mfs-rise-in{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:12px;color:#596577}
  #v-forecast .mfs-rise-in input{width:46px;height:24px;padding:0 4px;border:1px solid #cfd6e0;font-size:12px;text-align:right}
+ #v-forecast .mfs-demo-tag{display:inline-block;margin-right:6px;padding:0 6px;border:1px solid #c9cff0;background:#f2f4ff;color:#3d4fb5;font-size:10.5px;font-weight:600;line-height:1.7}
