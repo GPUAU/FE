@@ -14,8 +14,40 @@
     effective_krw_gpu_hour: 'GPU·시간당 가격(원)', last_effective_usd_gpu_hour: '마지막 가격(USD)', discount_rate: '할인율'
   };
 
+  // 집계 SQL이 붙이는 열 이름(min_usd_gpu_hour, avg_effective_usd, offers …)도 사람 말로
+  const AGG = { min: '최저', max: '최고', avg: '평균', mean: '평균', median: '중앙', last: '마지막', latest: '최근', first: '처음', sum: '합계', total: '합계' };
+  const COUNT = { offers: '상품 수', offer_count: '상품 수', count: '건수', cnt: '건수', n: '건수', changes: '변동 건수', providers: '사업자 수', models: '모델 수', regions: '리전 수' };
+
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const labelOf = c => LABEL[c] || String(c).replace(/_/g, ' ');
+  function labelOf(col) {
+    const c = String(col).toLowerCase();
+    if (LABEL[c]) return LABEL[c];
+    if (COUNT[c]) return COUNT[c];
+    const m = c.match(/^(min|max|avg|mean|median|last|latest|first|sum|total)_(.+)$/);
+    const agg = m ? AGG[m[1]] : '', base = m ? m[2] : c;
+    const cur = /usd/.test(base) ? 'USD' : /krw/.test(base) ? '원' : '';
+    if (cur && /(price|usd|krw)/.test(base)) {  // 가격 열: 'GPU·시간당 최저가(USD)'
+      const what = agg ? (agg === '마지막' || agg === '최근' || agg === '처음' ? `${agg} 가격` : agg === '합계' ? '합계' : `${agg}가`) : '가격';
+      return `${/gpu_hour|gpu_hr|per_hour|hourly/.test(base) ? 'GPU·시간당 ' : ''}${what}(${cur})`;
+    }
+    if (agg && (LABEL[base] || COUNT[base])) return `${agg} ${LABEL[base] || COUNT[base]}`;
+    if (/_(count|cnt)$/.test(c)) {
+      const k = c.replace(/_(count|cnt)$/, '');
+      return COUNT[k + 's'] || `${LABEL[k] || LABEL[k + '_name'] || LABEL[k + '_code'] || k.replace(/_/g, ' ')} 수`;
+    }
+    return (agg ? agg + ' ' : '') + base.replace(/_/g, ' ');
+  }
+
+  // 글자 폭 어림 (SVG 라벨 칸 폭을 정하려고). 브라우저면 실제 글꼴로 잰다.
+  let ctx2d = null;
+  function textW(s, px, weight = 400) {
+    s = String(s ?? '');
+    try {
+      ctx2d ||= typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null;
+      if (ctx2d) { ctx2d.font = `${weight} ${px}px "Pretendard Variable", Pretendard, system-ui, sans-serif`; return ctx2d.measureText(s).width; }
+    } catch (_) { /* 어림으로 */ }
+    return [...s].reduce((w, ch) => w + (/[가-힣]/.test(ch) ? 0.95 : /[A-Z0-9$]/.test(ch) ? 0.64 : 0.54) * px, 0);
+  }
   const isDate = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}(T|$)/.test(v);
   const isNum = v => typeof v === 'number' && Number.isFinite(v);
   const dayOf = v => v.slice(0, 10);
@@ -92,8 +124,8 @@
   const tickText = (v, step, c) => /usd/i.test(c) ? '$' + v.toFixed(Number.isInteger(step) ? 0 : step < 1 ? 2 : 1) : fmt(v, c);
 
   // ------------------------------------------------------------------ 그리기 (SVG 문자열)
-  function lineSvg(p, rows, compact) {
-    const W = compact ? 360 : 820, H = compact ? 170 : 300, m = compact ? { l: 40, r: 8, t: 8, b: 22 } : { l: 52, r: 110, t: 10, b: 28 };
+  function lineSvg(p, rows, compact, width) {
+    const W = Math.max(260, Math.round(width || (compact ? 360 : 820))), H = compact ? 170 : 300, m = compact ? { l: 40, r: 8, t: 8, b: 22 } : { l: 52, r: 110, t: 10, b: 28 };
     const pts = rows.filter(r => isDate(r[p.x]) && isNum(r[p.y]));
     const days = [...new Set(pts.map(r => dayOf(r[p.x])))].sort(), last = days[days.length - 1];
     const t = d => Date.parse(d + 'T00:00:00Z'), x0 = t(days[0]), x1 = t(last) === x0 ? x0 + 864e5 : t(last);
@@ -134,28 +166,42 @@
     const lastOf = i => bySeries[i].length ? bySeries[i][bySeries[i].length - 1][p.y] : null;
     const legend = p.series.length > 1 || compact
       ? `<div class="qrc-legend">${p.series.map((s, i) => `<span><i style="background:${COLORS[i]}"></i>${esc(s)}${compact && lastOf(i) != null ? `<b>${esc(money(lastOf(i), p.y))}</b>` : ''}</span>`).join('')}</div>` : '';
-    return { html: `${legend}<div class="qrc-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(labelOf(p.y))} 추이">${g}${lines}${labels}` +
+    return { html: `${legend}<div class="qrc-chart"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(labelOf(p.y))} 추이">${g}${lines}${labels}` +
       `<line class="qrc-xh" y1="${m.t}" y2="${H - m.b}" style="display:none"/><rect class="qrc-hit" x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent"/></svg></div>`,
       hover: { kind: 'line', W, m, days, t, x0, x1, X, bySeries, p } };
   }
 
-  function barSvg(p, rows, compact) {
+  function barSvg(p, rows, compact, width) {
+    // 실제 픽셀 폭으로 그린다 (viewBox를 늘리면 글자·막대가 함께 커져 뭉툭해진다)
     const data = rows.filter(r => isNum(r[p.y])).sort((a, b) => a[p.y] - b[p.y]);
-    const W = compact ? 360 : 820, row = compact ? 24 : 30, m = compact ? { l: 78, r: 50, t: 2 } : { l: 110, r: 80, t: 4 }, H = m.t + data.length * row + 20;
-    const max = Math.max(...data.map(r => r[p.y]), 0), step = niceStep(max, compact ? 3 : 4), hi = Math.ceil(max * 1.04 / step) * step || step;
-    const X = v => m.l + Math.max(0, v) / hi * (W - m.l - m.r), bh = compact ? 16 : 20;
-    let g = '<g class="qrc-grid">';
-    for (let v = 0; v <= hi + 1e-9; v += step) g += `<line x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H - 20}"/><text class="qrc-tick" x="${X(v)}" y="${H - 5}" text-anchor="middle">${esc(tickText(v, step, p.y))}</text>`;
-    g += '</g>';
+    const W = Math.max(260, Math.round(width || (compact ? 360 : 820))), fs = compact ? 12 : 13;
+    const row = compact ? 26 : 32, bh = compact ? 12 : 16, t = 4;
+    const names = data.map(r => String(r[p.x] ?? ''));
+    const maxLabel = Math.ceil(W * (compact ? 0.36 : 0.3));
+    const fit = name => {  // 라벨 칸에 들어가게: 넘치면 끝을 줄이고, 전체 이름은 툴팁·표에
+      if (textW(name, fs) <= maxLabel) return name;
+      let s = name;
+      while (s.length > 1 && textW(s + '…', fs) > maxLabel) s = s.slice(0, -1);
+      return s + '…';
+    };
+    const shown = names.map(fit);
+    const l = Math.min(maxLabel, Math.ceil(Math.max(...shown.map(s => textW(s, fs)), 24))) + 12;
+    const vals = data.map(r => money(r[p.y], p.y));
+    const r_ = Math.ceil(Math.max(...vals.map(v => textW(v, fs, 600)), 30)) + 10;
+    const H = t + data.length * row + 6;
+    const max = Math.max(...data.map(r => r[p.y]), 0) || 1;
+    const X = v => l + Math.max(0, v) / max * (W - l - r_);
+    const minV = data.length ? data[0][p.y] : null;
     const bars = data.map((r, i) => {
-      const y = m.t + i * row + (row - bh) / 2, w = Math.max(X(r[p.y]) - m.l, 4), name = String(r[p.x] ?? '');
-      const short = name.length > (compact ? 9 : 14) ? name.slice(0, compact ? 8 : 13) + '…' : name;
-      return `<g class="qrc-bar" data-i="${i}"><text class="qrc-dlabel" x="${m.l - 8}" y="${y + bh / 2 + 4}" text-anchor="end">${esc(short)}</text>` +
-        `<path d="M${m.l},${y}h${w - 4}a4,4 0 0 1 4,4v${bh - 8}a4,4 0 0 1 -4,4h${-(w - 4)}z" fill="${COLORS[0]}"/>` +
-        `<text class="qrc-vlabel" x="${m.l + w + 6}" y="${y + bh / 2 + 4}">${esc(money(r[p.y], p.y))}</text>` +
-        `<rect x="0" y="${m.t + i * row}" width="${W}" height="${row}" fill="transparent"/></g>`;
+      const y = t + i * row + (row - bh) / 2, w = Math.max(X(r[p.y]) - l, 3), rr = Math.min(4, w / 2, bh / 2);
+      const cls = r[p.y] === minV ? 'qrc-bar is-min' : 'qrc-bar';
+      return `<g class="${cls}" data-i="${i}"><text class="qrc-dlabel" x="${l - 10}" y="${y + bh / 2}" dominant-baseline="central" text-anchor="end">${esc(shown[i])}</text>` +
+        `<path d="M${l},${y}h${w - rr}a${rr},${rr} 0 0 1 ${rr},${rr}v${bh - 2 * rr}a${rr},${rr} 0 0 1 ${-rr},${rr}h${-(w - rr)}z" fill="${COLORS[0]}"/>` +
+        `<text class="qrc-vlabel" x="${l + w + 8}" y="${y + bh / 2}" dominant-baseline="central">${esc(vals[i])}</text>` +
+        `<rect x="0" y="${t + i * row}" width="${W}" height="${row}" fill="transparent"/></g>`;
     }).join('');
-    return { html: `<div class="qrc-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(labelOf(p.x))}별 ${esc(labelOf(p.y))}">${g}${bars}</svg></div>`,
+    return { html: `<div class="qrc-chart"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(labelOf(p.x))}별 ${esc(labelOf(p.y))}">${bars}` +
+      `<line class="qrc-base" x1="${l}" x2="${l}" y1="${t}" y2="${H - 6}"/></svg></div>`,
       hover: { kind: 'bar', data, p } };
   }
 
@@ -169,7 +215,7 @@
     if (p.type === 'none') return '';
     const id = 'qrc' + Math.random().toString(36).slice(2, 9);
     store.set(id, { rec, p });
-    const sub = `${rec.rows.length}행${rec.truncated ? ' (앞 100행까지)' : ''}`;
+    const sub = (p.type === 'bar' ? `${rec.rows.length}개 · 낮은 순` : `${rec.rows.length}행`) + (rec.truncated ? ' (앞 100행까지)' : '');
     const body = p.type === 'table' ? tableHtml(rec.columns, rec.rows) : p.type === 'summary' ? summaryHtml(p, rec.rows) : '';
     const canToggle = p.type === 'line' || p.type === 'bar';
     return `<div class="qrc" data-qrc="${id}"><div class="qrc-top"><div><div class="qrc-title">${esc(titleOf(p))}</div><div class="qrc-sub">${esc(sub)}</div></div>` +
@@ -199,7 +245,8 @@
 
   function draw(host, p, rows, compact) {
     if (p.type !== 'line' && p.type !== 'bar') { host.innerHTML = ''; return; }
-    const out = p.type === 'line' ? lineSvg(p, rows, compact) : barSvg(p, rows, compact);
+    const width = host.clientWidth || host.parentElement?.clientWidth || 0;
+    const out = p.type === 'line' ? lineSvg(p, rows, compact, width) : barSvg(p, rows, compact, width);
     host.innerHTML = out.html;
     bindHover(host, out.hover);
   }
@@ -265,8 +312,8 @@
     const body = dialog.querySelector('.qrc-modal-body');
     body.innerHTML = '<div class="qrc-viz"></div>' +
       `<details${wide.type === 'table' ? ' open' : ''}><summary>표로 보기 · ${rec.rows.length}행</summary>${tableHtml(rec.columns, rec.rows)}</details>`;
+    dialog.classList.add('on');  // 창이 보인 뒤에 그려야 실제 폭을 잴 수 있다
     draw(body.querySelector('.qrc-viz'), wide, rec.rows, false);
-    dialog.classList.add('on');
     dialog.querySelector('[data-qrc-close]').focus();
   }
 
