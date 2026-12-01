@@ -2,7 +2,7 @@
 :root { --agent-panel-width: 380px; --agent-panel-top: 68px; }
 #agentLauncher {
   display:inline-flex; align-items:center; justify-content:center; gap:8px;
-  flex:0 0 auto; height:38px; padding:0 13px; margin-left:8px;
+  flex:0 0 auto; height:38px; padding:0 13px;
   border:1px solid #f3c4cd; border-radius:6px; background:#fff;
   color:#cf1234; font-family:inherit; font-size:14px; font-weight:500; line-height:1.2; cursor:pointer; white-space:nowrap;
 }
@@ -202,7 +202,7 @@ body.agent-widget-embedded > :not(#agentEmbeddedPanel) { display: none !importan
   html body.agent-mini-open .app-footer, html body.agent-mini-open #hello,
   html body.agent-mini-open.workspace-data > main { margin-right:0!important; }
   #agentMiniWindow { z-index:90; }
-  #agentLauncher { margin-left:0; padding:0 10px; font-size:13px; }
+  #agentLauncher { padding:0 10px; font-size:13px; }
   #agentMiniWindow #askIn { font-size:16px; }
 }
 @media print { #agentLauncher, #agentMiniWindow { display:none!important; } html body.agent-mini-open #layout { margin-right:0!important; } }
