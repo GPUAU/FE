@@ -47,7 +47,7 @@
   if(inv==null||opex==null||tgt==null){IRR_IN.inv=IRR_IN.opex=IRR_IN.tgt=null;return 'IRR을 계산하려면 초기 투자금·연간 운영비·목표 IRR을 모두 입력하세요.';}
   if(!(inv>0)||!(opex>=0)||!(salv==null||salv>=0)||!(tgt>-100&&tgt<1000)){IRR_IN.inv=IRR_IN.opex=IRR_IN.tgt=null;return 'IRR 입력값 범위를 확인하세요 (투자금 > 0, 운영비·잔존가치 ≥ 0, 목표 IRR > −100%).';}
   Object.assign(IRR_IN,{inv,opex,salv:salv||0,tgt:tgt/100});return null;}
- // ── 반대 상황 점검: (1) 판정이 뒤집히는 '안 내려갈 확률', (2) 안 떨어지고 계속 오르는 경우의 기회손실 ──
+ // ── 반대 상황 점검: (1) 판정이 뒤집히는 인하 없음 비중, (2) 안 떨어지고 오른 채 유지되는 경우의 기회손실 ──
  let RISE_G=null;const riseG=()=>RISE_G??UP_TRI[2];  // 기본값 = 시뮬레이션의 최대 선상승 폭
  function flipPoint(){if(!SIM||!ACC.paths.length)return null;const C=CONTRACT;let nd=0,ndLow=0,d=0,dLow=0;ACC.paths.forEach((pr,i)=>{let a=0;for(let m=1;m<=M;m++)a+=pr[m];a/=M;const low=a<C;if(ACC.times[i]>M){nd++;if(low)ndLow++;}else{d++;if(low)dLow++;}});
   if(!nd||!d)return null;const a=dLow/d,b=ndLow/nd,at=x=>x<=b?null:(a-x)/(a-b);  // pos(p)=(1−p)·a+p·b
@@ -58,7 +58,7 @@
   const cross=pth.findIndex((v,m)=>m>0&&v>CONTRACT);return {end:pth[M],gain:g,cross:cross>0?cross:null,irrMarket:mk,irrFixed:irrOn()?irrFixed():null};}
  const pp=v=>`${Math.round(v*100)}%`;
  function renderStress(){const box=$('mfsStress');if(!box)return;const f=flipPoint(),rs=riseStats();
-  const flipTxt=!SIM?'<strong>—</strong><em>시뮬레이션 실행 후 표시됩니다</em>':f==null?'<strong>—</strong><em>이 조건에서는 계산할 수 없습니다</em>':f.flip===0?`<strong>이미 불리</strong><em>가격이 내려가는 시나리오에서도 제안가가 시장 중앙값보다 낮습니다</em>`:f.flip==null?`<strong>100%여도 유리</strong><em>가격이 계약 내내 안 내려가도 제안가가 시장 중앙값 이상입니다</em>`:`<strong>${pp(f.flip)} 초과 시 불리</strong><em>지금 가정 ${pp(P_NONE)} · 안 내려갈 확률이 ${pp(f.flip)}를 넘으면 고정가 불리로 바뀝니다${f.strong!=null&&f.strong>0?` (${pp(f.strong)}까지는 매우 유리)`:''}</em>`;
+  const flipTxt=!SIM?'<strong>—</strong><em>시뮬레이션 실행 후 표시됩니다</em>':f==null?'<strong>—</strong><em>이 조건에서는 계산할 수 없습니다</em>':f.flip===0?`<strong>이미 불리</strong><em>가격이 내려가는 시나리오에서도 제안가가 시장 중앙값보다 낮습니다</em>`:f.flip==null?`<strong>뒤집히지 않음</strong><em>가격이 계약 내내 안 내려가도 제안가가 시장 중앙값 이상입니다</em>`:`<strong>${pp(f.flip)} 초과 시 불리</strong><em>계약 끝까지 인하가 없는 경우가 ${pp(f.flip)}보다 많다고 보면 고정가 불리로 바뀝니다 · 지금 모델은 ${pp(P_NONE)}로 섞었습니다${f.strong!=null&&f.strong>0?` (${pp(f.strong)}까지는 매우 유리)`:''}</em>`;
   box.innerHTML=`<div class="mfs-irr-head"><b>반대 상황 점검</b><span>가격이 안 떨어지거나 오히려 오르면 어떻게 되는지</span></div>
    <div class="mfs-irr-grid mfs-stress-grid">
     <div class="${f&&f.flip!=null&&f.flip<=P_NONE?'is-warn':''}"><span>판정이 뒤집히는 기준</span>${flipTxt}</div>
@@ -171,7 +171,7 @@
   <div class="mf-heading mfc-heading"><div><h2>B300 장기 고정가 검토 (3년 · 5년)</h2><p>베라루빈을 바로 살 수 있게 되면 B300 가격이 내려갑니다. 지금 제안가로 묶으면 향후 시장 단가 대비 어느 수준인지 판정합니다</p></div></div>
   <div class="mf-layout"><div class="mf-main mfc-main">
    <section class="mfs-verdict">
-    <div class="mfs-v-head"><span class="mfs-v-badge" id="mfsBadge" data-k="idle">실행 전</span><div class="mfs-v-titles"><h3 id="mfsPosTitle">실행하면 ${YR}년 제안가 ${money(CONTRACT)}을 판정합니다</h3><p id="mfsNext" hidden></p><p id="mfsWin">시점·하락 폭·선상승·안 내려갈 확률을 함께 뽑은 시나리오 ${N.toLocaleString()}개로 판정합니다</p></div>
+    <div class="mfs-v-head"><span class="mfs-v-badge" id="mfsBadge" data-k="idle">실행 전</span><div class="mfs-v-titles"><h3 id="mfsPosTitle">실행하면 ${YR}년 제안가 ${money(CONTRACT)}을 판정합니다</h3><p id="mfsNext" hidden></p><p id="mfsWin">인하 시점·폭·인하 없음·선상승을 함께 뽑은 시나리오 ${N.toLocaleString()}개로 판정합니다</p></div>
      <div class="mfs-v-actions"><button type="button" id="mfsCopy" disabled>요약 복사</button><button type="button" id="mfsEvidence">산출 근거 · 출처</button></div></div>
     <div class="mfs-v-grid">
      <div class="mfs-v-cell is-main"><div class="mfs-v-label">향후 ${M}개월 시장 단가 대비<i>판정 기준</i></div><strong id="mfsRank">—</strong><div class="mfs-v-sub" id="mfsRankSub"><span>상위 50% 이내면 고정가 유리</span><span>상위 25% 이내면 매우 유리</span></div></div>
@@ -212,7 +212,7 @@
      <div class="mf-table-wrap"><table><thead><tr><th>베라루빈 온디맨드 시점</th>${SIZES.map(s=>`<th>B300 ${pct(s)} 하락</th>`).join('')}</tr></thead><tbody>
      ${TIMES.map(t=>`<tr${t===T?' class="is-selected"':''}><td><b>${t}개월 뒤</b> <small>${ym(t)}</small></td>${SIZES.map(s=>{const av=(Math.min(t,M)*BASE+Math.max(0,M-t)*BASE*(1-s))/M,d=CONTRACT/av-1;return `<td class="${t===T&&s===S?'mfs-cell-pick':''}"><b>${d>=0?'+':'−'}${Math.abs(Math.round(d*100))}%</b> <small>시장 평균 ${money(av)} · ${smil(kept(t,s))}</small></td>`;}).join('')}</tr>`).join('')}
      </tbody></table></div>
-     <p class="mfc-table-foot">굵은 %는 제안가가 그 가정의 시장 평균 단가보다 얼마나 높은지, 옆 금액은 시장가 판매 대비 추가 매출입니다. 결론을 가장 크게 바꾸는 값은 '계약 기간 안에 안 내려갈 확률'입니다.</p>
+     <p class="mfc-table-foot">굵은 %는 제안가가 그 가정의 시장 평균 단가보다 얼마나 높은지, 옆 금액은 시장가 판매 대비 추가 매출입니다. 결론을 가장 크게 바꾸는 가정은 계약 끝까지 인하가 없는 경우의 비중이며, 위 '판정이 뒤집히는 기준'에서 확인할 수 있습니다.</p>
     </div>
    </section>
   </div>
@@ -225,13 +225,13 @@
     <dl class="mf-dataset-facts"><div><dt>GPUaaS ${YR}년 시세</dt><dd>${money(med(termPts(TIERS[0].pts)))} <small>중앙값</small></dd></div><div><dt>기준</dt><dd>사업자 ${TIERS[0].pts.length}곳 · 2026-11-28</dd></div></dl>
     <div class="mfc-fields">
      <label>${YR}년 제안가 (USD / GPU·시간)<input id="mfsPrice" inputmode="decimal" value="${CONTRACT.toFixed(2)}"><small>기본값은 GPUaaS 사업자 시세 중앙값입니다.</small></label>
-     <label>계약 기간 안에 안 내려갈 확률 (%)<input id="mfsNone" type="number" min="0" max="100" value="${Math.round(P_NONE*100)}"><small>베라루빈 공급이 늦어져 B300 가격이 계약 내내 버티는 경우입니다. 판정을 가장 크게 바꾸는 값입니다.</small></label>
     </div>
-    <details class="mf-settings"><summary>세부 시나리오 설정 <span>수량 · 인하 시점·폭 · 선상승</span></summary><div class="mfc-fields mfs-tri">
+    <details class="mf-settings"><summary>세부 시나리오 설정 <span>수량 · 인하 시점·폭·없음 · 선상승</span></summary><div class="mfc-fields mfs-tri">
      <div class="mfc-pair"><label>수량 (장)<input id="mfsGpus" type="number" min="1" step="1" value="${GPUS}"></label><label>가동률 (%)<input id="mfsUtil" type="number" min="1" max="100" step="any" value="${Math.round(UTIL*100)}"></label></div>
      <span class="mfs-lab"><b>언제 내려가나</b> · 지금부터 몇 개월 뒤</span>
      <small class="mfs-help">베라루빈을 바로 빌릴 수 있게(온디맨드) 되는 시점입니다.</small>
      <div class="mfs-tri3"><label>빠르면<input id="mfsT0" type="number" value="${TIME_TRI[0]}"></label><label>가장 유력<input id="mfsT1" type="number" value="${TIME_TRI[1]}"></label><label>늦으면<input id="mfsT2" type="number" value="${TIME_TRI[2]}"></label></div>
+     <label class="mfs-none">인하 없이 계약이 끝나는 비중 (%)<input id="mfsNone" type="number" min="0" max="100" value="${Math.round(P_NONE*100)}"><small>베라루빈 공급이 밀려 인하가 계약 이후로 넘어가는 경우를 시나리오에 섞는 비율입니다. 미리 맞힐 수 있는 값이 아니므로, 결과의 '판정이 뒤집히는 기준'과 비교해 보세요.</small></label>
      <span class="mfs-lab"><b>얼마나 내려가나</b> · 지금 가격 대비 %</span>
      <small class="mfs-help">같은 성능 기준으로 베라루빈이 B300보다 35~49% 싸서 이 범위를 씁니다.</small>
      <div class="mfs-tri3"><label>작으면<input id="mfsS0" type="number" value="${Math.round(SIZE_TRI[0]*100)}"></label><label>가장 유력<input id="mfsS1" type="number" value="${Math.round(SIZE_TRI[1]*100)}"></label><label>크면<input id="mfsS2" type="number" value="${Math.round(SIZE_TRI[2]*100)}"></label></div>
@@ -239,7 +239,7 @@
      <small class="mfs-help">베라루빈을 못 구한 수요가 B300에 몰리면 인하 전까지 가격이 먼저 오릅니다.</small>
      <div class="mfs-tri3"><label>오를 확률 %<input id="mfsUpP" type="number" value="${Math.round(P_UP*100)}"></label><label>상승 폭 %<input id="mfsUpM" type="number" value="${Math.round(UP_TRI[1]*100)}"></label><label>최대 상승 %<input id="mfsUpX" type="number" value="${Math.round(UP_TRI[2]*100)}"></label></div>
      <div class="mf-setting-fields"><label>계산할 시나리오 수<select id="mfsPaths">${[1000,2000,5000].map(n=>`<option value="${n}"${n===N?' selected':''}>${n.toLocaleString()}개</option>`).join('')}</select><small>시나리오가 적으면 빨리 끝나지만 결과가 조금씩 흔들립니다. 보고용 수치는 5,000개 기준으로 쓰세요.</small></label></div>
-     <small class="mfs-help mfs-help-box">선상승·인하 없음 확률의 기본값은 근거가 있는 값이 아니라 시작값입니다. 팀 판단에 맞게 바꿔서 돌려 보세요.</small>
+     <small class="mfs-help mfs-help-box">선상승 확률·인하 없는 시나리오 비중의 기본값은 근거가 있는 값이 아니라 시작값입니다. 팀 판단에 맞게 바꿔서 돌려 보세요.</small>
     </div></details>
     <details class="mf-settings" id="mfsIrrBox" ${irrOn()?'open':''}><summary>수익성(IRR) 가정 <span>선택 · 원가를 넣으면 IRR 비교</span></summary><div class="mfc-fields">
      <label>초기 투자금 (USD · ${GPUS}장 전체)<input id="mfsInv" type="number" min="0" step="any" value="${IRR_IN.inv??''}"></label>
@@ -293,7 +293,7 @@
     <section><h4>계산 방법</h4>
      <ol class="mfs-steps">
       <li><b>월별 등락</b> B300 온디맨드 공개 가격 이력(GetDeploying, 2025.12~2026.11 월별 중앙값)의 월별 변동 폭에서 추세를 빼고 무작위로 다시 뽑아 매달 가격이 흔들리게 합니다.</li>
-      <li><b>오를지·내릴지</b> 시나리오마다 인하 전 상승 여부(${pct(P_UP)})와 계약 기간 내 인하 없음(${pct(P_NONE)})을 뽑고, 인하가 있으면 시점을 ${TIME_TRI[0]}~${TIME_TRI[2]}개월 사이에서 뽑습니다.</li>
+      <li><b>오를지·내릴지</b> 시나리오마다 인하 전 상승 여부(${pct(P_UP)})와 계약 끝까지 인하 없음(${pct(P_NONE)})을 뽑고, 인하가 있으면 시점을 ${TIME_TRI[0]}~${TIME_TRI[2]}개월 사이에서 뽑습니다.</li>
       <li><b>하락 폭</b> 성능당 가격 차이(${pct(SIZE_TRI[0])}~${pct(SIZE_TRI[2])})에서 시나리오마다 뽑습니다.</li>
       <li><b>판정</b> 시나리오마다 ${M}개월 평균 시장 단가를 구하고, 제안가가 비싼 순으로 상위 몇 %인지(제안가보다 비싼 시나리오 비율) 정합니다. 중앙값 이상이면 고정가 유리, 상위 25% 이내면 매우 유리, 중앙값 미만이면 고정가 불리입니다.</li>
       <li><b>추가 매출</b> (제안가 − 시장가) × 과금 시간(가동률 반영) × ${GPUS}장을 ${M}개월 누적합니다(현재가치 할인 미적용).</li>
@@ -397,7 +397,7 @@
  function tierRows(){const tb=$('mfsTierRows');if(!tb)return;tb.querySelectorAll('tr').forEach(tr=>{const r=RES[tr.dataset.tier];if(r){tr.children[4].textContent=rank(r.SIM.pos);tr.children[5].textContent=smil(r.SIM.g50);tr.children[6].textContent=pct(r.SIM.win);}});}
  function switchTier(id){if(running||id===TIER)return;setTier(id);const r=RES[id];if(r){ACC.paths=r.ACC.paths;ACC.gains=r.ACC.gains;ACC.times=r.ACC.times;SIM=r.SIM;}else{ACC.paths=[];ACC.gains=[];ACC.times=[];SIM=null;}mount();}
  function renderGuard(price){const g=guard(price),c=$('mfsGuardCell');if(!c)return;c.dataset.k=g.k;$('mfsGuard').textContent=g.t;$('mfsGuardSub').innerHTML=g.s.split(' · ').map(x=>`<span>${esc2(x)}</span>`).join('');}
- function summary(){const v=verdictOf(SIM.pos),g=guard(CONTRACT),k=eok(SIM.g50);return [`[B300 ${YR}년 장기 고정가 검토] 제안가 ${money(CONTRACT)} / GPU·시간 · 판정: ${v.b}`,`- ${v.t}. ${nextStep(SIM.pos,CONTRACT)}`,`- 향후 ${M}개월 시장 단가 대비: ${rank(SIM.pos)} (비싼 순) · 시장 평균 단가 중앙값 ${money(SIM.avg50)} (하위 10% ${money(SIM.avg10)} ~ 상위 10% ${money(SIM.avg90)}) · ${tierOf(TIER).name} 기준`,`- 다른 GPUaaS 사업자 견적과 비교: ${g.t} (${g.s})`,`- 시나리오 ${SIM.n.toLocaleString()}개 중 ${pct(SIM.win)}에서 시장가 판매보다 유리`,`- 시장가 판매 대비 추가 매출 (${GPUS}장 · 가동률 ${Math.round(UTIL*100)}% · ${M}개월 누적): 중앙값 ${smil(SIM.g50)}${k?` (${k})`:''} · 하위 10% ${smil(SIM.g10)}`,`- 가정: 계약 기간 내 인하 없음 ${pct(P_NONE)} · 인하 시점 ${TIME_TRI[0]}~${TIME_TRI[2]}개월(유력 ${TIME_TRI[1]}개월) · 인하 폭 ${pct(SIZE_TRI[0])}~${pct(SIZE_TRI[2])} · 선상승 확률 ${pct(P_UP)}(유력 폭 +${pct(UP_TRI[1])}, 최대 +${pct(UP_TRI[2])}) · 시나리오 ${SIM.n.toLocaleString()}개 · 시드 ${SEED}`,...(()=>{const f=flipPoint(),rs=riseStats();return [`- 반대 상황: ${f==null?'판정 기준점 계산 불가':f.flip===0?'인하 시나리오에서도 고정가 불리':f.flip==null?'안 내려갈 확률이 100%여도 고정가 유리':`안 내려갈 확률 ${pp(f.flip)} 초과 시 고정가 불리 (지금 가정 ${pp(P_NONE)})`} · 최악의 경우(안 떨어지고 +${Math.round(riseG()*100)}% 오른 채 유지) 시장가 판매 대비 ${smil(rs.gain)}`];})(),...(irrOn()?(()=>{const fx=irrFixed(),mk=irrMarket(),mp=irrMinPrice();return [`- 수익성(IRR, ${YR}년, 목표 ${pctIrr(IRR_IN.tgt)}): 제안가 고정 시 ${pctIrr(fx)} · 시장가 판매 시 중앙값 ${mk?pctIrr(mk.p50):'—'}(목표 달성 시나리오 ${mk?pct(mk.hit):'—'}) · 목표 IRR 최저 제안가 ${money(mp)} (투자금 ${mil(IRR_IN.inv)}, 연 운영비 ${mil(IRR_IN.opex)}, 잔존가치 ${mil(IRR_IN.salv)})`];})():[]),`- 출처: GetDeploying 공개 가격 집계 (2026-11-28) · GetDeploying GPU rental price history (CC BY 4.0) · NVIDIA 공개 사양 · AWS 가격 인하 공지 (2025.06)${FX&&fxRate()!=null?` · ${fxNote()}`:''}`].join('\n');}
+ function summary(){const v=verdictOf(SIM.pos),g=guard(CONTRACT),k=eok(SIM.g50);return [`[B300 ${YR}년 장기 고정가 검토] 제안가 ${money(CONTRACT)} / GPU·시간 · 판정: ${v.b}`,`- ${v.t}. ${nextStep(SIM.pos,CONTRACT)}`,`- 향후 ${M}개월 시장 단가 대비: ${rank(SIM.pos)} (비싼 순) · 시장 평균 단가 중앙값 ${money(SIM.avg50)} (하위 10% ${money(SIM.avg10)} ~ 상위 10% ${money(SIM.avg90)}) · ${tierOf(TIER).name} 기준`,`- 다른 GPUaaS 사업자 견적과 비교: ${g.t} (${g.s})`,`- 시나리오 ${SIM.n.toLocaleString()}개 중 ${pct(SIM.win)}에서 시장가 판매보다 유리`,`- 시장가 판매 대비 추가 매출 (${GPUS}장 · 가동률 ${Math.round(UTIL*100)}% · ${M}개월 누적): 중앙값 ${smil(SIM.g50)}${k?` (${k})`:''} · 하위 10% ${smil(SIM.g10)}`,`- 가정: 계약 끝까지 인하 없는 시나리오 ${pct(P_NONE)} · 인하 시점 ${TIME_TRI[0]}~${TIME_TRI[2]}개월(유력 ${TIME_TRI[1]}개월) · 인하 폭 ${pct(SIZE_TRI[0])}~${pct(SIZE_TRI[2])} · 선상승 확률 ${pct(P_UP)}(유력 폭 +${pct(UP_TRI[1])}, 최대 +${pct(UP_TRI[2])}) · 시나리오 ${SIM.n.toLocaleString()}개 · 시드 ${SEED}`,...(()=>{const f=flipPoint(),rs=riseStats();return [`- 반대 상황: ${f==null?'판정 기준점 계산 불가':f.flip===0?'인하 시나리오에서도 고정가 불리':f.flip==null?'계약 끝까지 인하가 없어도 고정가 유리':`계약 끝까지 인하 없는 경우가 ${pp(f.flip)}를 넘는다고 보면 고정가 불리 (모델 가정 ${pp(P_NONE)})`} · 최악의 경우(안 떨어지고 +${Math.round(riseG()*100)}% 오른 채 유지) 시장가 판매 대비 ${smil(rs.gain)}`];})(),...(irrOn()?(()=>{const fx=irrFixed(),mk=irrMarket(),mp=irrMinPrice();return [`- 수익성(IRR, ${YR}년, 목표 ${pctIrr(IRR_IN.tgt)}): 제안가 고정 시 ${pctIrr(fx)} · 시장가 판매 시 중앙값 ${mk?pctIrr(mk.p50):'—'}(목표 달성 시나리오 ${mk?pct(mk.hit):'—'}) · 목표 IRR 최저 제안가 ${money(mp)} (투자금 ${mil(IRR_IN.inv)}, 연 운영비 ${mil(IRR_IN.opex)}, 잔존가치 ${mil(IRR_IN.salv)})`];})():[]),`- 출처: GetDeploying 공개 가격 집계 (2026-11-28) · GetDeploying GPU rental price history (CC BY 4.0) · NVIDIA 공개 사양 · AWS 가격 인하 공지 (2025.06)${FX&&fxRate()!=null?` · ${fxNote()}`:''}`].join('\n');}
  async function copySummary(){if(!SIM)return;const t=summary(),btn=$('mfsCopy');try{await navigator.clipboard.writeText(t);}catch{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();}btn.textContent='복사했습니다 ✓';setTimeout(()=>{if(btn.isConnected)btn.textContent='요약 복사';},1600);}
  function drawer(open){const d=$('mfsDrawer');d.hidden=!open;document.body.classList.toggle('mfs-noscroll',open);}
  function tab(id){document.querySelectorAll('#v-forecast [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===id));document.querySelectorAll('#v-forecast [data-panel]').forEach(p=>p.hidden=p.dataset.panel!==id);charts[1]?.resize();}
