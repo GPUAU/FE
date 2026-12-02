@@ -130,7 +130,7 @@
  async function modelDetail(root,model,C){
   const routeHash=location.hash;
   RW.priceScopes ||= new Map();
-  if(!RW.priceScopes.has(model))RW.priceScopes.set(model,{...defaultComparisonSelection,model,mode:'reference',provider:C.provider,term:C.term,country:C.country,region:C.region,query:'',page:0,group:''});
+  if(!RW.priceScopes.has(model))RW.priceScopes.set(model,{...defaultComparisonSelection,model,mode:'reference',months:'ALL',generation:'ALL',confidential:true,provider:C.provider,term:C.term,country:C.country,region:C.region,query:'',page:0,group:''});
   const selection=RW.priceScopes.get(model);
   const query=routeHash.split('?')[1]||'';
   if(query&&selection.linkQuery!==query){

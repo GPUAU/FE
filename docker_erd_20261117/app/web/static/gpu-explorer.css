@@ -14,10 +14,7 @@ html body.gpu-explorer #portalNext{display:none!important}
 html body.gpu-explorer-detail .gx-model-detail>.rw-back{display:inline-flex;margin:20px 0;font-size:14px;color:#555d68;min-height:30px;align-items:center}
 .gx-model-meta{display:flex;gap:12px;margin-top:12px;color:#d9dfe7;font-size:14px;line-height:1.6}
 .gx-model-meta span+span{border-left:1px solid #ffffff45;padding-left:12px}
-html body.workspace-sidebar .gx-detail-prices .cp-filterbar{grid-template-columns:minmax(180px,1.7fr) repeat(5,minmax(100px,1fr));gap:12px}
-html body.workspace-sidebar .gx-detail-prices .cp-advanced{margin-top:16px}
-html body.workspace-sidebar .gx-detail-prices .cp-advanced>summary{position:static;min-height:38px;font-size:14px}
-html body.workspace-sidebar .gx-detail-prices .cp-advanced .cp-modebar{padding:0 0 16px;margin:0}
+html body.workspace-sidebar .gx-detail-prices .cp-filterbar{grid-template-columns:minmax(180px,1.7fr) repeat(6,minmax(100px,1fr));gap:12px}
 html body.workspace-sidebar .gx-detail-prices .cp-explorer{margin-bottom:18px;padding-bottom:8px}
 html body.workspace-sidebar .gx-detail-prices .cp-explorer-head{margin-bottom:18px}
 html body.workspace-sidebar .gx-detail-prices .cp-explorer-head .cp-reset{font-size:14px;min-height:40px;padding:8px}
