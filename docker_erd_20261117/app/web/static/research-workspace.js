@@ -141,7 +141,7 @@
    Object.assign(selection,{country:'ALL',region:'ALL',page:0,linkQuery:query});
   }
   destroyCharts();
-  root.innerHTML=`<div class="mv cp-page rw-page gx-model-detail"><a class="rw-back" href="#catalog">모델·사업자 목록</a><div class="rw-catalog-top"><header class="cp-hero"><p class="cp-eyebrow">GPU 모델 · 상품과 공개 요금</p><h1>${mh(model)} <em>상품·가격 비교</em></h1><p>국가와 사업자, 계약 유형을 선택해 상품 구성과 가격을 확인하세요.</p><div class="gx-model-meta"><span>NVIDIA GPU</span><span>USD / GPU·시간</span></div></header><div id="gxTrendHost"></div></div><div id="gxPriceHost" role="region" aria-label="${mh(model)} 상품 조건과 가격"><p role="status">상품 가격을 불러오는 중입니다.</p></div></div>`;
+  root.innerHTML=`<div class="mv cp-page rw-page gx-model-detail"><div class="rw-catalog-top"><header class="cp-hero"><p class="cp-eyebrow">GPU 모델 · 상품과 공개 요금</p><h1>${mh(model)} <em>상품·가격 비교</em></h1><p>국가와 사업자, 계약 유형을 선택해 상품 구성과 가격을 확인하세요.</p><div class="gx-model-meta"><span>NVIDIA GPU</span><span>USD / GPU·시간</span></div></header><div id="gxTrendHost"></div></div><div id="gxPriceHost" role="region" aria-label="${mh(model)} 상품 조건과 가격"><p role="status">상품 가격을 불러오는 중입니다.</p></div></div>`;
   const priceHost=root.querySelector('#gxPriceHost'),trendHost=root.querySelector('#gxTrendHost');
   let historyKey='';
   await renderGpuComparison({host:priceHost,selection,isActive:()=>state.view==='catalog'&&location.hash===routeHash&&priceHost.isConnected,
