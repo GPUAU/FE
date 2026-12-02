@@ -48,7 +48,7 @@
       const chevron = doc.createElement('span'); chevron.className = 'header-fx-chevron';
       chevron.textContent = '⌄'; chevron.setAttribute('aria-hidden', 'true');
       button.append(pair, value, badge, chevron); host.append(button);
-      header.insertBefore(host, header.querySelector('.portal-search') || header.querySelector('.gicons'));
+      header.insertBefore(host, header.querySelector('.portal-search') || header.querySelector('.gicons') || header.querySelector('#agentLauncher'));
       popup = doc.createElement('section'); popup.id = 'headerFxPanel'; popup.hidden = true;
       popup.setAttribute('role', 'dialog'); popup.setAttribute('aria-modal', 'false');
       popup.setAttribute('aria-labelledby', 'headerFxTitle');

@@ -633,7 +633,6 @@ body.is-home .layout{grid-template-columns:minmax(0,1fr)}
       
       <a href="#users" data-grp="admin" data-admin hidden data-i18n="gAdmin"></a>
     </nav>
-    <button type="button" class="portal-search" data-open-launcher aria-label="업무 메뉴 검색" aria-haspopup="dialog"><span class="bi-icon" style="--bi:url(/static/icons/search.svg)" aria-hidden="true"></span><span class="search-label">메뉴 검색</span><kbd>⌘ K</kbd></button>
     <form class="gsearch" id="gSearch" role="search"><label for="gSearchIn" class="sr" data-i18n="searchLabel"></label><input id="gSearchIn" autocomplete="off" maxlength="500"><button type="submit" aria-label="검색"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></form>
   </div>
 </header>
@@ -920,11 +919,6 @@ body.is-home .layout{grid-template-columns:minmax(0,1fr)}
   </div>
 </div>
 <dialog id="evidenceDialog" class="evidence-dialog" aria-labelledby="evidenceTitle"><div class="evidence-head"><span class="eyebrow">가격 상세·출처</span><button class="btn" type="button" id="evidenceClose" aria-label="근거 닫기">✕</button></div><div id="evidenceBody"></div></dialog>
-<dialog id="portalSearchDialog" class="portal-dialog" aria-labelledby="portalSearchTitle">
- <div class="portal-dialog-head"><div><p class="eyebrow">메뉴 검색</p><h2 id="portalSearchTitle">업무 메뉴 찾기</h2></div><button type="button" data-close-portal aria-label="메뉴 검색 닫기">✕</button></div>
- <div class="portal-dialog-search"><span class="bi-icon" style="--bi:url(/static/icons/search.svg)" aria-hidden="true"></span><input id="portalSearchInput" type="search" role="combobox" aria-label="업무 메뉴 검색어" aria-controls="portalSearchResults" aria-expanded="true" aria-autocomplete="list" autocomplete="off" placeholder="가격 비교, 원가, Copilot…"></div>
- <div class="portal-search-meta"><span>업무 메뉴</span><span id="portalSearchCount" role="status"></span></div><ul id="portalSearchResults" class="portal-search-list" role="listbox" aria-label="검색된 업무 메뉴"></ul><p class="portal-empty" id="portalSearchEmpty" hidden>일치하는 메뉴가 없습니다. 다른 검색어를 입력해 주세요.</p><div class="portal-dialog-foot">↑ ↓ 이동 &nbsp; · &nbsp; Enter 열기 &nbsp; · &nbsp; Esc 닫기</div>
-</dialog>
 <dialog id="portalGuideDialog" class="portal-dialog" aria-labelledby="portalGuideTitle">
  <div class="portal-dialog-head"><div><p class="eyebrow">A GUIDE TO BETTER COMPARISONS</p><h2 id="portalGuideTitle">가격 비교, 세 가지만 확인하세요.</h2></div><button type="button" data-close-portal aria-label="비교 가이드 닫기">✕</button></div>
  <div class="portal-guide-body"><p>숫자를 비교하기 전에 조건과 수집 시점을 맞추면,<br>더 신뢰할 수 있는 판단으로 이어집니다.</p>
@@ -943,7 +937,7 @@ body.is-home .layout{grid-template-columns:minmax(0,1fr)}
 <script src="/static/app.js?v=market-routes1202"></script>
 <script src="/static/redesign.js?v=agepolicy1126"></script>
 <script src="/static/workspace-v2.js?v=copilot-context1202"></script>
-<script src="/static/portal-v3.js?v=copilot-guide1202"></script>
+<script src="/static/portal-v3.js?v=no-menu-search1202"></script>
 <script src="/static/pair-logic.js?v=20261109"></script>
 <script src="/static/provider-pairs.js?v=20261109"></script>
 <script src="/static/market-logic.js?v=20261109-final"></script>
@@ -952,7 +946,7 @@ body.is-home .layout{grid-template-columns:minmax(0,1fr)}
 <script src="/static/erd-preview.js?v=archive-guide1202"></script>
 <script src="/static/v02-calculations.js?v=fix1119"></script>
 <script src="/static/fx-display.js?v=fx1119"></script>
-<script src="/static/fx-header.js?v=header1124"></script>
+<script src="/static/fx-header.js?v=no-menu-search1202"></script>
 <script src="/static/requirements-v02.js?v=forecast-krw1128"></script>
 <script src="/static/decision-logic.js?v=agepolicy1126"></script>
 <script src="/static/spring-analysis.js?v=noint1130"></script>

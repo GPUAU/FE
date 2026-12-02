@@ -70,8 +70,8 @@ document.addEventListener('click',e=>{
  const close=e.target.closest('[data-close-portal]');if(close)closePortalDialog(close.closest('dialog'));
  const route=e.target.closest('[data-portal-route]');if(route)selectPortalRoute(route.dataset.portalRoute);
 });
-$('#portalSearchInput').addEventListener('input',paintPortalSearch);
-$('#portalSearchInput').addEventListener('keydown',e=>{
+$('#portalSearchInput')?.addEventListener('input',paintPortalSearch);
+$('#portalSearchInput')?.addEventListener('keydown',e=>{
  if(e.isComposing||e.keyCode===229)return;
  if(['ArrowDown','ArrowUp'].includes(e.key)&&portalSearchRows.length){
   e.preventDefault();portalSearchActive=(portalSearchActive+(e.key==='ArrowDown'?1:-1)+portalSearchRows.length)%portalSearchRows.length;
@@ -81,7 +81,7 @@ $('#portalSearchInput').addEventListener('keydown',e=>{
  }else if(e.key==='Enter'&&portalSearchRows.length){e.preventDefault();selectPortalRoute(portalSearchRows[portalSearchActive][0]);}
 });
 document.addEventListener('keydown',e=>{
- if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'&&!document.querySelector('dialog[open]:not(#portalSearchDialog)')){e.preventDefault();openPortalDialog('#portalSearchDialog');}
+ if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'&&$('#portalSearchDialog')&&!document.querySelector('dialog[open]:not(#portalSearchDialog)')){e.preventDefault();openPortalDialog('#portalSearchDialog');}
 });
 document.querySelectorAll('.portal-dialog').forEach(dialog=>{
  dialog.addEventListener('close',()=>portalDialogTrigger?.focus());
