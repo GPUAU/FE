@@ -13,5 +13,12 @@
     document.body.classList.toggle('gpu-explorer',active);
     document.body.classList.toggle('gpu-explorer-detail',active&&Boolean(kind));
   }
+  // Selecting the current menu item does not emit hashchange.
+  const banner = shell.querySelector('.gx-hero');
+  document.getElementById('workspaceSidebar')?.addEventListener('click', event => {
+    if (location.hash !== '#catalog' || !event.target.closest('[data-ws-route="catalog"]')) return;
+    const entrance = banner.getAnimations().find(animation => animation.animationName === 'catalog-banner-enter');
+    if (entrance) entrance.currentTime = 0;
+  });
   window.addEventListener('hashchange',sync);sync();
 })();
