@@ -158,7 +158,9 @@
   RW.catalogScopes ||= new Map([['index',{...RW.catalog,country:'ALL',region:'ALL'}]]);
   const indexScope=RW.catalogScopes.get('index');
   if(!RW.catalogScopes.has(scope))RW.catalogScopes.set(scope,{...indexScope,q:'',provider:detailProvider?'ALL':indexScope.provider,country:'ALL',region:'ALL',page:0});
+  const shortcutModel=parts[1]==='models' && RW.meta.models.includes(id) ? id : null;
   const C=RW.catalog=RW.catalogScopes.get(scope);
+  if(shortcutModel)Object.assign(C,{tab:'models',q:shortcutModel,status:'all',term:'on_demand',provider:'ALL',page:0});
   C.country ||= 'ALL'; C.region ||= 'ALL';
   if(detailModel){await modelDetail(root,detailModel,C);return;}
   function draw(){
@@ -166,7 +168,7 @@
    const pool=d.candidates.filter(r=>r.contract_type===C.term&&(!detailModel||r.model_name===detailModel)&&(!detailProvider||r.provider_name===detailProvider)&&(C.provider==='ALL'||r.provider_name===C.provider)&&(C.country==='ALL'||r.country_code===C.country)&&(C.region==='ALL'||r.region_code===C.region));
    let rows=pool.filter(r=>!q||`${r.model_name} ${r.provider_name} ${r.original_product_name} ${r.region_code}`.toLowerCase().includes(q));
    rows.sort((a,b)=>C.sort==='price'?cpPriceOrder(a.display_price,b.display_price,false):a.model_name.localeCompare(b.model_name)||a.provider_name.localeCompare(b.provider_name));
-   let modelRows=models().map(model=>{const r=pool.filter(x=>x.model_name===model),prices=r.map(x=>x.display_price).filter(valid).map(Number);return {model,rows:r,prices,lowest:prices.length?Math.min(...prices):null};}).filter(m=>(!q||('NVIDIA 엔비디아 '+m.model+' '+m.rows.map(r=>r.generation).join(' ')).toLowerCase().includes(q))&&(C.status==='all'||(C.status==='priced')===Boolean(m.prices.length)));
+   let modelRows=models().map(model=>{const r=pool.filter(x=>x.model_name===model),prices=r.map(x=>x.display_price).filter(valid).map(Number);return {model,rows:r,prices,lowest:prices.length?Math.min(...prices):null};}).filter(m=>!(shortcutModel && q===shortcutModel.toLowerCase() && m.model!==shortcutModel)).filter(m=>(!q||('NVIDIA 엔비디아 '+m.model+' '+m.rows.map(r=>r.generation).join(' ')).toLowerCase().includes(q))&&(C.status==='all'||(C.status==='priced')===Boolean(m.prices.length)));
    if(C.sort==='price')modelRows.sort((a,b)=>cpPriceOrder(a.lowest,b.lowest,false));
    const providerRows=Object.entries(RW.meta.providers).map(([id,name])=>({id,name,rows:pool.filter(r=>r.provider_name===name)})).filter(p=>!q||(p.name+' '+p.rows.map(r=>r.model_name).join(' ')).toLowerCase().includes(q));
    if(C.sort==='price')providerRows.sort((a,b)=>{const low=p=>{const v=p.rows.map(r=>r.display_price).filter(valid).map(Number);return v.length?Math.min(...v):null;};return cpPriceOrder(low(a),low(b),false);});
