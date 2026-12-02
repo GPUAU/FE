@@ -17,7 +17,7 @@ const PORTAL_NEXT = {
  trend:['관련 분석', ['dashboard','cost','agent']],
  cost:['원가와 시장가격을 함께 확인하세요.', ['dashboard','trend','agent']],
  bizcase:['시나리오의 가정을 더 구체적으로.', ['cost','dashboard','trend']],
- discounts:['관련 비교', ['compare','dashboard','agent']],
+ discounts:['관련 비교', ['catalog','dashboard','agent']],
  qa:['검증 결과에서 원본 근거까지.', ['dashboard','trend','agent']]
 };
 function updateEnterpriseShell(view){
@@ -38,7 +38,8 @@ function updateEnterpriseShell(view){
 let portalSearchRows=[],portalSearchActive=0,portalDialogTrigger=null;
 function paintPortalSearch(){
  const q=$('#portalSearchInput').value.trim().toLocaleLowerCase();
- portalSearchRows=PORTAL_ROUTES.filter(r=>r[0]!=='compare'&&r.join(' ').toLocaleLowerCase().includes(q));portalSearchActive=0;
+ const menuRoutes=new Set(Array.from(document.querySelectorAll('#workspaceSidebar [data-ws-route]'),link=>link.dataset.wsRoute));
+ portalSearchRows=PORTAL_ROUTES.filter(r=>menuRoutes.has(r[0])&&r.join(' ').toLocaleLowerCase().includes(q));portalSearchActive=0;
  $('#portalSearchResults').innerHTML=portalSearchRows.map((r,i)=>`<li id="portalOption${i}" role="option" aria-selected="${i===0}" data-portal-route="${r[0]}">${portalIcon(r[3])}<div><b>${r[1]}</b><span>${r[2]}</span></div><span class="search-enter" aria-hidden="true">↵</span></li>`).join('');
  $('#portalSearchEmpty').hidden=!!portalSearchRows.length;
  $('#portalSearchCount').textContent=`${portalSearchRows.length}개 메뉴`;

@@ -37,7 +37,15 @@
  const search=(id,value,placeholder='모델, 상품, 리전 검색')=>`<label class="cp-search"><span>검색</span><div>${sgSearch}<input id="${id}" type="search" placeholder="${placeholder}" value="${mh(value)}"></div></label>`;
  const pager=(prefix,page,pages)=>`<div class="cp-pager"><button class="mv-btn" id="${prefix}Prev" ${page===0?'disabled':''}>이전</button><span>${page+1} / ${pages}</span><button class="mv-btn" id="${prefix}Next" ${page+1>=pages?'disabled':''}>다음</button></div>`;
  const termOptions=Object.entries(cpTerm);
- const compareLink=model=>`#compare/${encodeURIComponent(model)}?${new URLSearchParams({provider:RW.catalog.provider,term:RW.catalog.term})}`;
+ function pairCatalogUrl(pair,picked){
+  const params=new URLSearchParams({term:pair.term});
+  pair.providers.forEach((name,i)=>{
+   params.append('side',name);
+   params.append('region',pair.regions[i]);
+   params.append('offer',String(picked[i]?.offer_id??''));
+  });
+  return catalogModelListUrl(pair.model,params);
+ }
  function destroyCharts(prefix=''){for(const [id,chart] of RW.charts)if(id.startsWith(prefix)){chart.destroy();RW.charts.delete(id);}}
  function researchRoute(event){
   const previous=event?.oldURL && new URL(event.oldURL).hash.slice(1).split('/')[0];
@@ -160,12 +168,28 @@
   if(!RW.catalogScopes.has(scope))RW.catalogScopes.set(scope,{...indexScope,q:'',provider:detailProvider?'ALL':indexScope.provider,country:'ALL',region:'ALL',page:0});
   const shortcutModel=parts[1]==='models' && RW.meta.models.includes(id) ? id : null;
   const C=RW.catalog=RW.catalogScopes.get(scope);
-  if(shortcutModel)Object.assign(C,{tab:'models',q:shortcutModel,status:'all',term:'on_demand',provider:'ALL',page:0});
+  const params=new URLSearchParams(location.hash.split('?')[1]||'');
+  const knownProviders=Object.values(RW.meta.providers);
+  const regions=params.getAll('region'), offers=params.getAll('offer');
+  const sides=shortcutModel?params.getAll('side').slice(0,2).map((provider,i)=>({provider,region:regions[i]||'ALL',offer:offers[i]||''})).filter(side=>knownProviders.includes(side.provider)):[];
+  const pairFilter='selected-pair';
+  if(shortcutModel){
+   const term=params.get('term'),provider=params.get('provider');
+   Object.assign(C,{tab:'models',q:shortcutModel,status:'all',term:Object.hasOwn(cpTerm,term)?term:'on_demand',provider:sides.length?pairFilter:knownProviders.includes(provider)?provider:'ALL',page:0});
+  }
+  const providerShortcut=parts[1]==='providers' && RW.meta.providers[id];
+  if(typeof providerShortcut==='string')Object.assign(C,{tab:'providers',q:providerShortcut,provider:providerShortcut,term:'on_demand',page:0});
+  const providerChoices=options(d.candidates,'provider_name');
+  if(sides.length)providerChoices.splice(1,0,[pairFilter,sides.map(s=>s.provider+(s.region==='ALL'?'':' · '+s.region)).join(' / ')]);
+  function matchesProvider(row){
+   if(C.provider!==pairFilter)return C.provider==='ALL'||row.provider_name===C.provider;
+   return sides.some(s=>row.provider_name===s.provider&&(s.region==='ALL'||row.region_code===s.region)&&(!s.offer||String(row.offer_id)===s.offer));
+  }
   C.country ||= 'ALL'; C.region ||= 'ALL';
   if(detailModel){await modelDetail(root,detailModel,C);return;}
   function draw(){
    const focus=focusState(root),q=C.q.trim().toLowerCase(),detail=detailModel||detailProvider;
-   const pool=d.candidates.filter(r=>r.contract_type===C.term&&(!detailModel||r.model_name===detailModel)&&(!detailProvider||r.provider_name===detailProvider)&&(C.provider==='ALL'||r.provider_name===C.provider)&&(C.country==='ALL'||r.country_code===C.country)&&(C.region==='ALL'||r.region_code===C.region));
+   const pool=d.candidates.filter(r=>r.contract_type===C.term&&(!detailModel||r.model_name===detailModel)&&(!detailProvider||r.provider_name===detailProvider)&&matchesProvider(r)&&(C.country==='ALL'||r.country_code===C.country)&&(C.region==='ALL'||r.region_code===C.region));
    let rows=pool.filter(r=>!q||`${r.model_name} ${r.provider_name} ${r.original_product_name} ${r.region_code}`.toLowerCase().includes(q));
    rows.sort((a,b)=>C.sort==='price'?cpPriceOrder(a.display_price,b.display_price,false):a.model_name.localeCompare(b.model_name)||a.provider_name.localeCompare(b.provider_name));
    let modelRows=models().map(model=>{const r=pool.filter(x=>x.model_name===model),prices=r.map(x=>x.display_price).filter(valid).map(Number);return {model,rows:r,prices,lowest:prices.length?Math.min(...prices):null};}).filter(m=>!(shortcutModel && q===shortcutModel.toLowerCase() && m.model!==shortcutModel)).filter(m=>(!q||('NVIDIA 엔비디아 '+m.model+' '+m.rows.map(r=>r.generation).join(' ')).toLowerCase().includes(q))&&(C.status==='all'||(C.status==='priced')===Boolean(m.prices.length)));
@@ -177,7 +201,7 @@
    const title=heading(detail?mh(detail):'GPU',detail?'상품 카탈로그':'카탈로그',detail?'상품별 GPU 구성, 리전, 계약 조건과 수집 가격을 제공합니다.':'GPU 모델별 사양과 공개 요금, 이용 조건을 제공합니다.');
    root.innerHTML=`<div class="mv cp-page rw-page">${detailModel?`<div class="rw-catalog-top">${title}${catalogTrendCard(detailModel,C.term)}</div>`:title}${overview(d.candidates)}
     ${detail?'<a class="rw-back" href="#catalog">전체 GPU 카탈로그</a>':`<div class="cp-explorer-head"><h2>모델과 사업자</h2><div class="cp-modes" role="group" aria-label="카탈로그 종류"><button class="mv-btn ${C.tab==='models'?'primary':''}" data-rw-cat="models" aria-pressed="${C.tab==='models'}">GPU 모델</button><button class="mv-btn ${C.tab==='providers'?'primary':''}" data-rw-cat="providers" aria-pressed="${C.tab==='providers'}">사업자</button></div></div>`}
-    <div class="cp-filterbar rw-catalog-filters">${search('rwCatSearch',C.q,detail?'상품, GPU, 리전 검색':'GPU 모델 또는 사업자 검색')}${cpSelect('rwCatTerm','계약 유형',termOptions,C.term)}${cpSelect('rwCatProvider','사업자',options(d.candidates,'provider_name'),C.provider)}${detailProvider?cpSelect('rwCatCountry','국가',options(d.candidates.filter(r=>r.provider_name===detailProvider),'country_code'),C.country)+cpSelect('rwCatRegion','리전',options(d.candidates.filter(r=>r.provider_name===detailProvider&&(C.country==='ALL'||r.country_code===C.country)),'region_code'),C.region):''}${cpSelect('rwCatSort','정렬',[['name','기본 순서'],['price','낮은 수집 단가순']],C.sort)}</div>
+    <div class="cp-filterbar rw-catalog-filters">${search('rwCatSearch',C.q,detail?'상품, GPU, 리전 검색':'GPU 모델 또는 사업자 검색')}${cpSelect('rwCatTerm','계약 유형',termOptions,C.term)}${cpSelect('rwCatProvider','사업자',providerChoices,C.provider)}${detailProvider?cpSelect('rwCatCountry','국가',options(d.candidates.filter(r=>r.provider_name===detailProvider),'country_code'),C.country)+cpSelect('rwCatRegion','리전',options(d.candidates.filter(r=>r.provider_name===detailProvider&&(C.country==='ALL'||r.country_code===C.country)),'region_code'),C.region):''}${cpSelect('rwCatSort','정렬',[['name','기본 순서'],['price','낮은 수집 단가순']],C.sort)}</div>
     ${!detail&&C.tab==='models'?`<div class="rw-filter-actions"><div class="cp-modes" role="group" aria-label="가격 확보 상태">${[['all','전체 모델'],['priced','가격 확보'],['unpriced','가격 미확보']].map(([k,v])=>`<button class="mv-btn ${C.status===k?'primary':''}" data-rw-status="${k}" aria-pressed="${C.status===k}">${v}</button>`).join('')}</div></div>`:''}
     ${notice('선택한 계약 유형의 수집 단가 범위입니다. 상품 구성·지역·약정 조건이 다르므로 동일 조건 시장 대표가격을 뜻하지 않습니다.')}
     ${detail?`<div class="cp-results-head"><h2>수집 상품 <small>${rows.length}</small></h2><button class="mv-btn" id="rwCatCSV">CSV 다운로드</button></div>${offerTable(rows.slice(C.page*20,(C.page+1)*20))}${pager('rwCat',C.page,pages)}`:C.tab==='models'?`<div class="mv-tablebox" tabindex="0" role="region" aria-label="GPU 모델 카탈로그 표"><table class="mv-table rw-model-table"><thead><tr>${['GPU 모델','세대 / 상품 메모리','수집 단가 범위 · 참고','가격 확보 사업자','수집 오퍼','상세 보기'].map(x=>`<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${modelRows.map(m=>{const gens=[...new Set(m.rows.map(r=>r.generation).filter(Boolean))],vram=[...new Set(m.rows.map(r=>r.vram_gb_per_gpu).filter(valid).map(Number))].sort((a,b)=>a-b);return `<tr><td><a class="cp-product rw-model-link" href="#catalog/gpu/${encodeURIComponent(m.model)}"><img src="/static/icons/nvidia.svg" alt="NVIDIA"><div><b>${mh(m.model)}</b><span>NVIDIA GPU</span></div></a></td><td><b>${mh(gens.join(' · ')||'사양 미확보')}</b>${vram.length?'<span>'+vram.map(x=>x.toLocaleString()).join(' / ')+' GB/GPU · 수집 상품 기준</span>':''}</td><td class="cp-price"><strong>${m.prices.length?mp(Math.min(...m.prices)):'가격 미확보'}</strong>${m.prices.length?`<span>${Math.max(...m.prices)!==Math.min(...m.prices)?'~ '+mp(Math.max(...m.prices))+' · ':''}USD / GPU·시간</span>`:''}</td><td><b>${[...new Set(m.rows.map(r=>r.provider_name))].map(mh).join(' · ')||'미확보'}</b></td><td><b>${count(m.rows,'offer_id')}개</b></td><td><a class="mv-btn" href="#catalog/gpu/${encodeURIComponent(m.model)}">상품·가격 보기</a></td></tr>`;}).join('')||`<tr><td colspan="6">${empty('검색 조건에 맞는 모델이 없습니다.')}</td></tr>`}</tbody></table></div>`:`<div class="mv-tablebox" tabindex="0" role="region" aria-label="사업자 카탈로그 표"><table class="mv-table rw-provider-table"><thead><tr><th>사업자</th><th>가격 확보 GPU</th><th>수집 오퍼</th><th>수집 국가</th><th>상품 보기</th></tr></thead><tbody>${providerRows.map(p=>`<tr><td><b class="rw-provider-name">${mh(p.name)}</b><span>종합 클라우드</span></td><td><b>${[...new Set(p.rows.map(r=>r.model_name))].map(mh).join(' · ')||'미확보'}</b></td><td><b>${count(p.rows,'offer_id')}개</b></td><td>${count(p.rows,'country_code')}개 국가</td><td><a class="mv-btn" href="#catalog/provider/${encodeURIComponent(p.id)}">상품 보기</a></td></tr>`).join('')||`<tr><td colspan="5">${empty('일치하는 사업자가 없습니다.')}</td></tr>`}</tbody></table></div>`}
@@ -216,7 +240,7 @@
     <div class="rw-pair-grid">${[0,1].map(i=>`<section class="rw-pair-card"><div class="cp-results-head"><h2>${mh(P.providers[i]||'사업자')}</h2><span class="rw-muted">${pools[i].length}개 오퍼</span></div><div class="rw-pair-selects">${cpSelect('rwPairProvider'+i,'사업자',providers.map(p=>[p,p]),P.providers[i])}${cpSelect('rwPairRegion'+i,'리전',regionOptions(pools[i]),P.regions[i])}</div>${cpSelect('rwPairOffer'+i,'비교 상품',choices[i].length?choices[i].map(r=>[String(r.observation_id),`${r.original_product_name} · ${r.commitment_months?r.commitment_months+'개월 · ':''}${r.contract_type==='commitment'&&!['해당 없음','NOT_APPLICABLE'].includes(r.payment_option)?(r.payment_option||r.contract_product_type)+' · ':''}${mp(r.display_price)}`]):[['','확보된 상품 없음']],P.picks[i])}<div class="rw-pair-price">${picked[i]?`<strong>${fxPrice(picked[i].display_price)}</strong><span>USD / GPU·시간</span><p>${mh(picked[i].original_product_name)} · ${cpVal(picked[i].gpu_count)} GPU</p>`:empty('선택 조건의 가격 미확보')}</div>${picked[i]?`<button class="mv-btn" ${picked[i].spring?`data-market-offer="${mh(picked[i].offer_id)}"`:`data-observation="${mh(picked[i].observation_id)}"`}>상세·근거</button>`:''}</section>`).join('')}</div>
     ${notice('GPU 수·리전·CPU·RAM·연결망과 계약 조건이 다를 수 있습니다. 두 상품의 단가 차이를 동일 조건 할인율로 해석하지 마세요.')}
     ${chartCard('rwPairChart','선택 상품의 가격 비교','두 상품의 저장된 실효 단가 · 각 막대에서 상품과 지역 확인')}
-    <div class="cp-results-head"><h2>상품 구성 나란히 보기</h2><button class="mv-btn" id="rwPairCSV">선택 자료 CSV</button></div><div class="mv-tablebox" tabindex="0" role="region" aria-label="두 상품의 구성 비교"><table class="mv-table rw-spec-table"><thead><tr><th>비교 항목</th><th>${mh(P.providers[0])}</th><th>${mh(P.providers[1])}</th></tr></thead><tbody>${fields.map(([label,get])=>`<tr><th scope="row">${label}</th>${picked.map(r=>`<td>${r?mh(get(r)):'자료 미확보'}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="rw-next"><a class="mv-btn" href="${compareLink(P.model)}">동일 조건으로 가격 비교</a><a class="mv-btn" href="#discounts">계약기간별 할인</a></div></div>`;
+    <div class="cp-results-head"><h2>상품 구성 나란히 보기</h2><button class="mv-btn" id="rwPairCSV">선택 자료 CSV</button></div><div class="mv-tablebox" tabindex="0" role="region" aria-label="두 상품의 구성 비교"><table class="mv-table rw-spec-table"><thead><tr><th>비교 항목</th><th>${mh(P.providers[0])}</th><th>${mh(P.providers[1])}</th></tr></thead><tbody>${fields.map(([label,get])=>`<tr><th scope="row">${label}</th>${picked.map(r=>`<td>${r?mh(get(r)):'자료 미확보'}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="rw-next"><a class="mv-btn" href="${mh(pairCatalogUrl(P,picked))}">동일 조건으로 가격 비교</a><a class="mv-btn" href="#discounts">계약기간별 할인</a></div></div>`;
    root.querySelectorAll('[data-rw-pair-model]').forEach(b=>b.onclick=()=>{P.model=b.dataset.rwPairModel;P.picks=['',''];draw();root.querySelector(`[data-rw-pair-model="${P.model}"]`).focus({preventScroll:true});});
    $('#rwPairTerm').onchange=e=>{P.term=e.target.value;P.picks=['',''];draw();};
    [0,1].forEach(i=>{for(const [id,key] of [['rwPairProvider','providers'],['rwPairRegion','regions'],['rwPairOffer','picks']])$('#'+id+i).onchange=e=>{if(key==='providers'&&!providers.includes(e.target.value))return;P[key][i]=e.target.value;if(key==='providers')P.regions[i]='ALL';if(key!=='picks')P.picks[i]='';draw();};});
