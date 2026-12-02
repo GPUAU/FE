@@ -1,22 +1,11 @@
 /* 가격 질의 챗봇(query-agent, GPUAU/AI) 연결.
-   패널은 BE 규칙 기반 조회(/api/v1/agent-messages)를 먼저 하고, BE가 범위 밖이라 되묻는 질문만
-   이쪽(/query/v1/messages, SSE)으로 넘긴다. 넘김 판단·SSE 읽기·답변 그리기를 여기 모은다. */
+   챗봇 패널(spring-copilot.js)의 질문을 모두 이쪽(/query/v1/messages, SSE)으로 보낸다. SSE 읽기·답변 그리기를 여기 모은다. */
 (function (root) {
   'use strict';
 
   const PATH = '/query/v1/messages';
   const MAX_MESSAGE = 1000;  // query-agent 요청 상한
-  // BE가 되묻는 이유 중 '모델 없음'만은 정말 정보가 빠진 경우라 BE 질문을 그대로 보여 준다(query-agent도 똑같이 되묻는다).
-  // 그 밖의 이유(intent·contractType·countryCode·currency·providerIds·systemType·gpuCount 등)는 BE 범위 밖이라 넘긴다.
-  const STAY_WITH_SPRING = new Set(['modelId']);
   const SOURCE_TYPE = { official_api: '공식 API', official_page: '공식 가격 페이지', aggregator: '제3자 저장본' };
-
-  /** BE 응답을 보고 query-agent로 넘길지. ANSWERED·NO_DATA는 BE 답 그대로. */
-  function shouldHandOff(result) {
-    if (!result || result.status !== 'NEEDS_CLARIFICATION') return false;
-    const fields = result.clarificationFields || [];
-    return fields.some(field => !STAY_WITH_SPRING.has(field));
-  }
 
   /** SSE 텍스트 조각을 이벤트로. 끝나지 않은 마지막 블록은 rest로 돌려준다. ': keepalive' 주석은 버린다. */
   function parseEvents(text) {
@@ -131,7 +120,7 @@
       : new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'short' }).format(time) + ' KST';
   }
 
-  /** metadata의 출처·수집 시각. BE 패널과 같은 모양(제목 + 목록). */
+  /** metadata의 출처·수집 시각(제목 + 목록). */
   function renderSources(metadata) {
     const sources = metadata?.sources || [];
     if (!sources.length) return '';
@@ -154,37 +143,27 @@
 
   /**
    * reply 요소에 query-agent 답을 그린다(진행 단계 → 스트리밍 답변 → 출처).
-   * options: threadId, previous(처음 넘길 때 직전 질문), fallback(실패 시 보여 줄 BE 답), onUpdate(스크롤 등), fetcher.
-   * 반환: { threadId }. fallback이 없으면 실패를 Error로 던진다.
+   * options: threadId, onUpdate(스크롤 등), fetcher.
+   * 반환: { threadId }. 실패하면 Error를 던진다(패널이 오류 문구를 보여 준다).
    */
   async function answer(reply, message, options = {}) {
     const update = () => options.onUpdate?.();
     let text = '';
     reply.innerHTML = frame('<p class="muted">질문 이해 중…</p>');
     update();
-    const question = (options.previous && !options.threadId
-      ? `이전 질문: ${String(options.previous).slice(0, 300)}\n이번 질문: ${message}` : message).slice(0, MAX_MESSAGE);
-    try {
-      const result = await ask(question, options.threadId, {
-        step(label) { if (!text) { reply.innerHTML = frame(`<p class="muted">${escapeHtml(label)} 중…</p>`); update(); } },
-        token(piece) { text += piece; reply.innerHTML = frame(renderMarkdown(text)); update(); }
-      }, options.fetcher);
-      const expired = result.expired && options.threadId
-        ? '<p class="muted">이전 대화가 만료돼 새 대화로 답했습니다. 앞의 조건이 필요하면 다시 적어 주세요.</p>' : '';
-      const finalText = result.answer || text;
-      const chart = root.GpuResultChart?.render(result.result, { answerText: finalText }) || '';  // 그래프 모듈이 없으면 그냥 답변만
-      reply.innerHTML = frame(expired + renderMarkdown(finalText) + chart + renderSources(result.metadata));
-      root.GpuResultChart?.wire(reply);
-      update();
-      return { threadId: result.threadId };
-    } catch (error) {
-      if (!options.fallback) throw error;
-      reply.innerHTML = `<div class="md"><p>${escapeHtml(options.fallback)}</p>`
-        + `<p class="muted">AI 분석을 사용할 수 없어 기본 조회 결과를 보여 드립니다.</p></div>`;
-      update();
-      return { threadId: options.threadId || null };
-    }
+    const result = await ask(String(message).slice(0, MAX_MESSAGE), options.threadId, {
+      step(label) { if (!text) { reply.innerHTML = frame(`<p class="muted">${escapeHtml(label)} 중…</p>`); update(); } },
+      token(piece) { text += piece; reply.innerHTML = frame(renderMarkdown(text)); update(); }
+    }, options.fetcher);
+    const expired = result.expired && options.threadId
+      ? '<p class="muted">이전 대화가 만료돼 새 대화로 답했습니다. 앞의 조건이 필요하면 다시 적어 주세요.</p>' : '';
+    const finalText = result.answer || text;
+    const chart = root.GpuResultChart?.render(result.result, { answerText: finalText }) || '';  // 그래프 모듈이 없으면 그냥 답변만
+    reply.innerHTML = frame(expired + renderMarkdown(finalText) + chart + renderSources(result.metadata));
+    root.GpuResultChart?.wire(reply);
+    update();
+    return { threadId: result.threadId };
   }
 
-  root.GpuQueryAgent = { shouldHandOff, parseEvents, ask, renderMarkdown, renderSources, answer };
+  root.GpuQueryAgent = { parseEvents, ask, renderMarkdown, renderSources, answer };
 })(typeof window !== 'undefined' ? window : globalThis);
