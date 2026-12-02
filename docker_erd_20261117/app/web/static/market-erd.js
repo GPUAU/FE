@@ -223,8 +223,45 @@ function drawMarketPair(pool, client) {
 
 let marketDetailTicket = 0;
 
+// Archived USD instance rates checked against Verda's rendered price table and its
+// embedded Offer records. Each pair is [on-demand, spot] for one exact configuration.
+const verdaPriceCaptures = {
+  '20260831072519': {
+    page: '20260831081938',
+    rates: {'1B300.30V.CC':[7.650,3.825], '1B200.30V.CC':[6.232,3.116]},
+  },
+  '20261110044234': {
+    page: '20261109221219',
+    rates: {
+      '1GB300.32V':[13.58,6.791], '1B300.30V':[11.81,5.905], '1B200.30V':[9.138,4.569],
+      '1H200.141S.44V':[6.440,3.220], '1H100.80S.30V':[4.987,2.494], '1H100.80S.32V':[4.987,2.494],
+    },
+  },
+};
+
+function marketArchiveLinks(source) {
+  const archived = /^https?:\/\/web\.archive\.org\/web\/(\d{14})(?:id_)?\/(https?:\/\/[^\s]+)$/.exec(source.sourceUrl || '');
+  if (!archived) return '';
+  const [, stamp, original] = archived;
+  if (original !== 'https://api.datacrunch.io/v1/instance-types') {
+    if (['https://verda.com/pricing','https://www.hyperstack.cloud/gpu-pricing','https://www.scaleway.com/en/pricing/gpu/'].includes(original)) {
+      return mlink(source.sourceUrl, '보관 가격표');
+    }
+    return '';
+  }
+  const apiLink = mlink(source.sourceUrl, '보관 API 원문');
+  let record;
+  try { record = JSON.parse(source.excerpt); } catch { return apiLink; }
+  const capture = verdaPriceCaptures[stamp];
+  const rates = capture?.rates[record?.instance_type];
+  if (!Array.isArray(rates) || record.location_code != null || record.currency?.toLowerCase() !== 'usd'
+      || Number(record.price_per_hour) !== rates[0] || Number(record.spot_price) !== rates[1]) return apiLink;
+  const page = 'https://web.archive.org/web/' + capture.page + '/https://verda.com/pricing';
+  return mlink(page, '보관 가격표') + ' · ' + apiLink;
+}
+
 function marketEvidenceList(evidence) {
-  return evidence.map(source => `<div class="mv-evidence-match"><b>${mv(source.sourceName)}</b><p>${mlink(source.sourceUrl, '원문 URL')} · ${mv(source.role)}</p><small>근거 확보 ${mtime(source.capturedAt)}${source.primaryVerified === true ? ' · 공식 검증 확인됨' : source.primaryVerified === false ? ' · 공식 검증 미확인' : ''}</small></div>`).join('') || '<p>연결된 출처가 없습니다.</p>';
+  return evidence.map(source => `<div class="mv-evidence-match"><b>${mv(source.sourceName)}</b><p>${marketArchiveLinks(source) || mlink(source.sourceUrl, '원문 URL')} · ${mv(source.role)}</p><small>근거 확보 ${mtime(source.capturedAt)}${source.primaryVerified === true ? ' · 공식 검증 확인됨' : source.primaryVerified === false ? ' · 공식 검증 미확인' : ''}</small></div>`).join('') || '<p>연결된 출처가 없습니다.</p>';
 }
 
 function marketSpecSourceLinks(items) {
