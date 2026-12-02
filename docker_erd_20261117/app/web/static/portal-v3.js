@@ -29,7 +29,7 @@ function updateEnterpriseShell(view){
  const route=PORTAL_ROUTES.find(r=>r[0]===view);
  visual.dataset.kind=['dashboard','catalog','compare','trend','discounts'].includes(view)?'photo':'graphic';
  visual.innerHTML=visual.dataset.kind==='photo'?'<img src="/static/img/enterprise-datacenter.jpg" alt="" width="1800" height="1200"><span>AI INFRASTRUCTURE</span>':`${portalIcon(route?.[3]||'grid-3x3-gap')}<span>${view==='agent'?'ASK. COMPARE. DECIDE.':'DATA TO DECISION'}</span>`;
- $('#portalGuideButton').hidden=['users','db','admin-inquiries','inquiries'].includes(view);
+ $('#portalGuideButton').hidden=['agent','users','db','admin-inquiries','inquiries'].includes(view);
  const next=$('#portalNext'),config=PORTAL_NEXT[view];next.hidden=!config;
  if(config){next.innerHTML=`<div class="portal-next-heading"><span>관련 업무</span><h2>${config[0]}</h2></div><div class="portal-next-grid">${config[1].map(id=>{const r=PORTAL_ROUTES.find(x=>x[0]===id);return `<a href="#${id}">${portalIcon(r[3])}<div><b>${r[1]}</b><p>${r[2]}</p></div><span aria-hidden="true">↗</span></a>`;}).join('')}</div>`;}
  $('#portalHomeLink').setAttribute('aria-current',view==='home'?'page':'false');
