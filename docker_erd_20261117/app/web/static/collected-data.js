@@ -43,7 +43,17 @@ load().then(list=>{
  rows=list;
  $('#observations').textContent=rows.filter(r=>r.display_price!=null).length.toLocaleString();$('#offers').textContent=rows.length.toLocaleString();
  const providers=[...new Set(rows.map(r=>r.provider_name).filter(Boolean))];$('#providers').textContent=providers.length;$('#providerNames').textContent=providers.join(' · ');
- const dates=rows.map(r=>Date.parse(r.collected_at)).filter(Number.isFinite);$('#latest').textContent=dates.length?new Date(Math.max(...dates)).toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'}):'미확보';
+ const latest=rows.reduce((max,row)=>{
+  const timestamp=Date.parse(row.collected_at);
+  return timestamp>max?timestamp:max;
+ },-Infinity);
+ if(Number.isFinite(latest)){
+  const collected=new Date(latest);
+  $('#latest').textContent=collected.toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
+  $('#latestTime').textContent=collected.toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+ }else{
+  $('#latest').textContent='미확보';
+ }
  for(const [id,key] of [['model','model_name'],['provider','provider_name'],['term','contract_type']])for(const value of [...new Set(rows.map(r=>r[key]).filter(Boolean))].sort())$('#'+id).add(new Option(id==='term'?(terms[value]||value):value,value));
  render();
 }).catch(e=>{$('#status').textContent='자료를 불러오지 못했습니다. 새로고침해 주세요. '+e.message;});
