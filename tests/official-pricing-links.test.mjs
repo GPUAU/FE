@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {officialPricingLink} from '../docker_erd_20261117/app/web/static/official-pricing-links.mjs';
+import {officialPricingLink, priceEvidenceLink} from '../docker_erd_20261117/app/web/static/official-pricing-links.mjs';
 
 test('AWS contract destinations stay distinct and preserve the collected API evidence', () => {
   for (const [type, product, path] of [
@@ -45,5 +45,30 @@ test('offer detail and history choose the same provider pages as catalog rows', 
       assert.equal(officialPricingLink({providerName:provider,contract:{type,productType:product}}).url, expected);
       assert.equal(officialPricingLink({providerName:provider,contractType:type,contractProductType:product}).url, expected);
     }
+  }
+});
+
+test('price evidence follows the individual observation for each provider', () => {
+  for (const providerName of ['AWS','Azure','Verda','Nebius','Oracle','Scaleway','Hyperstack']) {
+    const offer = {providerName};
+    const official = officialPricingLink(offer).url;
+    const snapshot = 'https://web.archive.org/web/20261116143000/' + official;
+    assert.equal(priceEvidenceLink({sourceUrl:snapshot}, offer).url, snapshot);
+    assert.equal(priceEvidenceLink({source_url:snapshot}, offer).url, snapshot);
+    assert.equal(priceEvidenceLink({sourceName:'provider_api'}, offer).url, official);
+    assert.equal(priceEvidenceLink({source_name:'provider_wayback'}, offer, official), null);
+    assert.equal(priceEvidenceLink({role:'ARCHIVE', sourceUrl:official}, offer), null);
+    assert.equal(priceEvidenceLink({sourceUrl:'https://web.archive.org/web/'}, offer), null);
+  }
+});
+
+test('Verda archive uses the verified visual price table only when the recorded rates match', () => {
+  const sourceUrl = 'https://web.archive.org/web/20261110044234/https://api.datacrunch.io/v1/instance-types';
+  const offer = {providerName:'Verda'};
+  const record = {instance_type:'1B300.30V', currency:'usd', price_per_hour:'11.81', spot_price:'5.905'};
+  const resolve = excerpt => priceEvidenceLink({sourceUrl, excerpt}, offer);
+  assert.equal(resolve(JSON.stringify(record)).url, 'https://web.archive.org/web/20261109221219/https://verda.com/pricing');
+  for (const excerpt of ['', '{', JSON.stringify({...record, spot_price:7}), JSON.stringify({...record, location_code:'FIN-01'})]) {
+    assert.deepEqual(resolve(excerpt), {url:sourceUrl, label:'보관 API 원문'});
   }
 });
