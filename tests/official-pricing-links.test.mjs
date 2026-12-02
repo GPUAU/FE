@@ -37,3 +37,13 @@ test('unknown providers do not get an invented official destination', () => {
   }
   assert.equal(officialPricingLink(),null);
 });
+
+test('offer detail and history choose the same provider pages as catalog rows', () => {
+  for (const provider of ['AWS','Azure','Verda','Nebius','Oracle','Scaleway','Hyperstack']) {
+    for (const [type, product] of [['ON_DEMAND','On-Demand'],['SPOT','Spot'],['COMMITMENT','Compute Savings Plans']]) {
+      const expected = officialPricingLink({provider_name:provider,contract_type:type,contract_product_type:product}).url;
+      assert.equal(officialPricingLink({providerName:provider,contract:{type,productType:product}}).url, expected);
+      assert.equal(officialPricingLink({providerName:provider,contractType:type,contractProductType:product}).url, expected);
+    }
+  }
+});
