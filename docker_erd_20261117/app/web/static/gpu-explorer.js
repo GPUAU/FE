@@ -10,7 +10,7 @@
     const [view,kind]=location.hash.slice(1).split('/');
     const active=view==='catalog';
     const detail=kind==='gpu'||kind==='provider';
-    shell.hidden=!active;
+    shell.hidden=!active || kind==='gpu';
     document.body.classList.toggle('gpu-explorer',active);
     document.body.classList.toggle('gpu-explorer-detail',active&&detail);
   }
