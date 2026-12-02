@@ -13,7 +13,7 @@
  document.getElementById('content').append(root);
  let pending;
  async function mount(){
-  const response=await fetch('/static/public-data.html');
+  const response=await fetch('/static/public-data.html?v=collected-time1202');
   if(!response.ok)throw new Error('수집 화면을 불러오지 못했습니다.');
   const doc=new DOMParser().parseFromString(await response.text(),'text/html');
   const main=doc.querySelector('main'),detail=doc.querySelector('#detail');

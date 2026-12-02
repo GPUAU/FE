@@ -29,7 +29,7 @@ export function mountQuote({host, saved, getSource, loadMarket, request}) {
     <section class="cq-output" aria-label="견적 계산 결과"><div data-result aria-live="polite"></div></section></div>
     <section class="cq-benchmark" data-benchmark tabindex="-1"><div class="cp-results-head cq-section-head"><div><h2>경쟁사 장기약정 가격 비교</h2><p>같은 GPU의 3년·5년 공개 관측가와 온디맨드 대비 할인율을 확인합니다.</p></div></div><div data-benchmark-body></div></section>
     <details class="cq-assumptions"><summary>계산 방식과 견적에 포함되지 않는 항목</summary><p>할인 단가 = 기준 판매단가 × (1 − 할인율 ÷ 100)</p><p>계약 총액 = 할인 단가 × GPU 수 × 연 과금 시간 × 계약 연수</p><p>1년은 365일(8,760시간), 1개월은 평균 730시간으로 계산합니다. 직접 입력한 월 과금 시간은 연 12개월에 동일하게 적용합니다. 윤년·실제 시작일·사용량 변동은 반영하지 않습니다.</p><p>단가와 할인율은 계약기간 중 고정입니다. 세금 및 별도 네트워크·스토리지·부가서비스 비용은 제외합니다. 선납·분납 일정과 현재가치 할인도 반영하지 않습니다. 표시 총액은 마지막에 소수 2자리로 반올림하며 단가 표시값으로 중간 반올림하지 않습니다.</p><p>참고 원가는 입력 시점의 고정 가정입니다. 원가 미달 표시는 손익 검토를 돕는 알림이며 장기 수익성을 보장하지 않습니다.</p></details>
-    <details class="cq-market"><summary><span><strong>경쟁사 공개 가격 참고</strong><small>온디맨드 · 스팟 · 1년·3년 약정 관측가와 비교 가능한 할인율</small></span><span>펼쳐보기</span></summary><div class="cq-market-note">아래는 수집된 경쟁사 가격입니다. 위의 우리 판매단가·할인율에 자동 적용하지 않습니다. 동일 상품·리전의 온디맨드 기준가가 없으면 약정 할인율을 산출하지 않습니다.</div><div data-market></div></details>
+    <details class="cq-market"><summary><strong>경쟁사 공개 가격 참고</strong><small>온디맨드 · 스팟 · 1년·3년 약정 관측가와 비교 가능한 할인율</small></summary><div class="cq-market-note">아래는 수집된 경쟁사 가격입니다. 위의 우리 판매단가·할인율에 자동 적용하지 않습니다. 동일 상품·리전의 온디맨드 기준가가 없으면 약정 할인율을 산출하지 않습니다.</div><div data-market></div></details>
   </div>`;
   const form = host.querySelector('[data-quote-form]');
   const resultHost = host.querySelector('[data-result]');

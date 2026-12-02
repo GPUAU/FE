@@ -32,13 +32,13 @@ html body.workspace-sidebar .cq-page .cq-calculate:hover{background:#be1730;bord
 .cq-formula{background:#f5f6f7;border-left:2px solid var(--cp-red);padding:18px 20px;margin:24px 0;font-size:14px;line-height:1.85;color:#676e78}.cq-formula b{font-weight:500;color:#303640}.cq-formula p{margin:8px 0 0}
 .cq-assumptions,.cq-market{margin-top:32px;border:1px solid var(--cp-line);border-top:2px solid #282e35;background:#fff;padding:22px 24px}
 .cq-page summary{cursor:pointer;font-weight:500;font-size:17px;color:#303640;line-height:1.6}.cq-assumptions p,.cq-market-note{font-size:14px;color:#72777f;line-height:1.85;margin-top:14px}
-.cq-market summary{display:flex;justify-content:space-between;gap:16px;align-items:center}.cq-market summary strong{font-size:20px;font-weight:400}.cq-market summary small{display:block;font-size:13px;font-weight:400;color:#72777f;margin-top:5px}.cq-market summary>span:last-child{font-size:13px;color:#72777f}
+.cq-market summary strong{font-size:20px;font-weight:400}.cq-market summary small{display:block;font-size:13px;font-weight:400;color:#72777f;margin-top:5px}
 .cq-market-note{padding:14px 18px;background:#f5f6f7;border-left:2px solid var(--cp-red);margin:22px 0}
 .cq-page .cq-error{color:#b42318;font-size:14px;line-height:1.7;margin-top:12px}.cq-page [data-export-status]{font-size:14px;margin-top:12px;color:#676e78}
 .cq-page [hidden]{display:none!important}.cq-page .mv-tablebox{max-width:100%;overflow:auto}.cq-market .mv{padding:0}
 @media(max-width:1400px){.cq-layout{grid-template-columns:1fr}.cq-panel{padding:24px}.cq-fields{grid-template-columns:repeat(3,minmax(0,1fr))}.cq-discounts .cq-fields{grid-template-columns:1fr 1fr}.cq-empty{min-height:0}.cq-result-grid{gap:24px}}
 @media(max-width:760px){.cq-fields{grid-template-columns:1fr 1fr}.cq-page .cq-path{gap:8px 10px;padding:15px}.cq-layout{gap:28px}.cq-panel,.cq-empty,.cq-assumptions,.cq-market{padding:20px}.cq-section-head{flex-wrap:wrap}.cq-result-card{padding:20px 16px}}
-@media(max-width:540px){.cq-fields,.cq-discounts .cq-fields,.cq-result-grid{grid-template-columns:1fr}.cq-actions{align-items:stretch}.cq-actions .mv-btn{flex:1 1 auto}.cq-market summary{align-items:flex-start}.cq-total{font-size:30px}}
+@media(max-width:540px){.cq-fields,.cq-discounts .cq-fields,.cq-result-grid{grid-template-columns:1fr}.cq-actions{align-items:stretch}.cq-actions .mv-btn{flex:1 1 auto}.cq-total{font-size:30px}}
 
 .cq-page input::placeholder{color:#9298a1;opacity:1;font-weight:400}
 
