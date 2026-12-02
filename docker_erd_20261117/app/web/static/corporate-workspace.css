@@ -336,3 +336,8 @@ html body.workspace-sidebar .app-footer {
 @media (max-width: 650px) {
   html body.workspace-sidebar .app-footer { padding-block: 20px; }
 }
+
+html body.workspace-sidebar .cp-page .rw-kpis > div{min-width:0;overflow-wrap:anywhere}
+html body.workspace-sidebar .cp-page .rw-kpis strong{font-size:clamp(21px,2.1vw,32px)}
+html body.workspace-sidebar .cp-page .rw-kpis .rw-kpi-price{margin:3px 0;color:#505761}
+html body.workspace-sidebar .cp-page .rw-kpis .rw-kpi-price b{font-size:18px;font-weight:550;color:#202124;margin-right:5px}
