@@ -2,9 +2,9 @@
 // These pages do not guarantee a permalink selecting a SKU/region/contract.
 // Never replace source_url: it identifies the evidence for the saved observation.
 export function officialPricingLink(row = {}) {
-  const provider = String(row.provider_name || '').trim().toLowerCase();
-  const contract = String(row.contract_product_type || '').toLowerCase();
-  const term = String(row.contract_type || '').toLowerCase();
+  const provider = String(row.provider_name || row.providerName || '').trim().toLowerCase();
+  const contract = String(row.contract_product_type || row.contract?.productType || row.contractProductType || '').toLowerCase();
+  const term = String(row.contract_type || row.contract?.type || row.contractType || '').toLowerCase();
   let url;
   if (provider === 'aws') {
     if (/capacity[ _-]*blocks?/.test(contract)) url = 'https://aws.amazon.com/ec2/capacityblocks/pricing/';
