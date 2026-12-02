@@ -33,6 +33,7 @@ function cpSpringRows(rawOffers, model, client) {
     return {
       model_name: row.model, provider_name: row.provider, provider_id: row.providerId,
       provider_type: {GENERAL_CLOUD:'hyperscaler', GPU_SPECIALIST:'neocloud'}[row.providerType] || 'unknown',
+      provider_product_name: p.originalProductName,
       generation: model?.generation, original_product_name: row.product, product_id: row.productId, offer_id: row.id,
       region_code: row.region, country_code: row.country, gpu_count: row.gpus, system_type: p.systemType?.toLowerCase(),
       service_option: p.serviceOption?.toLowerCase(), intra_node_interconnect: p.intraNodeInterconnect,
