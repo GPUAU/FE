@@ -37,7 +37,9 @@ function updateReadableShell(view){
  const ctx=$('#dataContext');ctx.hidden=['inquiries','users','db','admin-inquiries'].includes(view);
  if(!ctx.hidden){
   ctx.className='data-context readable-context';
-  ctx.innerHTML=`<span class="context-label">${['cost','bizcase'].includes(view)?'시장가격 수집 시점':'DB 적재 시점'}</span><b>${esc(fullAt(at))}</b><span class="context-demo">${['cost','bizcase'].includes(view)?'입력 가정 기반 계산 · 시연 데이터 포함':'공개 피드 기반 가격 · 상품 조건별 참고 비교'}</span>`;
+  const isSimulation=['cost','bizcase'].includes(view);
+  const timestamp=view==='agent'?'':`<span class="context-label">${isSimulation?'시장가격 수집 시점':'DB 적재 시점'}</span><b>${esc(fullAt(at))}</b>`;
+  ctx.innerHTML=timestamp+`<span class="context-demo">${isSimulation?'입력 가정 기반 계산 · 시연 데이터 포함':'공개 피드 기반 가격 · 상품 조건별 참고 비교'}</span>`;
  }
  if(view==='agent'&&$('#agentDesc')){$('#agentDesc').textContent='';}
  // 새 사업자 비교 화면(research-workspace.js)에는 #dashCsv가 없어 null 오류로 화면 렌더가 멈췄다
