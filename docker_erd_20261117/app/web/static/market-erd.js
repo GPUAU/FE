@@ -223,12 +223,8 @@ function drawMarketPair(pool, client) {
 
 let marketDetailTicket = 0;
 
-function marketPriceAnchor(link) {
-  return link ? mlink(link.url, link.label) : '출처 주소 미확인';
-}
-
-function marketEvidenceList(evidence, linkForSource) {
-  return evidence.map(source => `<div class="mv-evidence-match"><b>${mv(source.sourceName)}</b><p>${marketPriceAnchor(linkForSource(source))} · ${mv(source.role)}</p><small>근거 확보 ${mtime(source.capturedAt)}${source.primaryVerified === true ? ' · 공식 검증 확인됨' : source.primaryVerified === false ? ' · 공식 검증 미확인' : ''}</small></div>`).join('') || '<p>연결된 출처가 없습니다.</p>';
+function marketEvidenceList(evidence, renderSource) {
+  return evidence.map(source => `<div class="mv-evidence-match"><b>${mv(source.sourceName)}</b><p>${renderSource(source)} · ${mv(source.role)}</p><small>근거 확보 ${mtime(source.capturedAt)}${source.primaryVerified === true ? ' · 공식 검증 확인됨' : source.primaryVerified === false ? ' · 공식 검증 미확인' : ''}</small></div>`).join('') || '<p>연결된 출처가 없습니다.</p>';
 }
 
 function marketSpecSourceLinks(items) {
@@ -263,13 +259,13 @@ async function showMarketOffer(offerId, trigger) {
   dialog.scrollTop = 0;
   try {
     const client = await import('/static/spring-market-client.mjs?v=agepolicy1126');
-    const [detail, {priceEvidenceLink}] = await Promise.all([
-      client.fetchMarketOffer(api, offerId), import('/static/official-pricing-links.mjs?v=archive-first1202'),
+    const [detail, {priceEvidenceLink, priceEvidenceMarkup}] = await Promise.all([
+      client.fetchMarketOffer(api, offerId), import('/static/official-pricing-links.mjs?v=archive-guide1202'),
     ]);
     if (!dialog.open || ticket !== marketDetailTicket) return;
     const offer = detail.offer, product = offer.product, contract = offer.contract;
     const observation = offer.lastSuccessfulObservation, row = client.mapMarketOffer(offer);
-    const linkForSource = source => priceEvidenceLink(source, offer);
+    const renderSource = source => priceEvidenceMarkup(priceEvidenceLink(source, offer), mh);
     const status = offer.latestCheck, explanation = detail.normalizationExplanation;
     const section = (title, fields) => `<section class="mv-detail-section"><h3>${title}</h3><dl>${fields.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl></section>`;
     body.innerHTML = `<div class="mv"><p class="mv-eyebrow">상품·계약·관측 근거</p><h2 id="evidenceTitle">${mh(offer.providerName)} · ${mh(offer.modelName)}</h2><div class="mv-detailhero"><h3>${mv(row.product)}</h3><p>오퍼 ${mh(offerId)} · ${mv(offer.providerType)} · ${mv(product.countryCode)} / ${mv(product.regionCode)}</p><strong>${fxPrice(row.price)}</strong><p class="mv-detail-unit">GPU 1개·1시간 기준</p></div>
@@ -277,8 +273,8 @@ async function showMarketOffer(offerId, trigger) {
       ${section('계약과 공개 상태', [['계약 상품', mv(contract.productType)], ['약정기간', contract.months == null ? (contract.type==='ON_DEMAND'||contract.type==='SPOT'?'기간 약정 없음':'미확인') : mh(contract.months) + '개월'], ['지불 방식', mv(marketPayment[contract.paymentOption])], ['최소 물량', mv(contract.minimumQuantity) + ' / ' + mv(contract.minimumQuantityUnit)], ['최근 가격 공개 상태', mv(marketDisclosure[row.disclosure])], ['최근 확인', mtime(status?.checkedAt) + ' · ' + mv(status?.processingStatus)], ['최신성', mv(marketFreshness[row.freshness])], ['동일 조건 집계', row.eligible ? '집계 대상' : mh(row.excludedReasons.map(reason => marketExclusions[reason] || reason).join(' · ') || '미확인')]])}
       ${section('마지막 성공 관측', [['가격 원문', mv(observation?.rawPriceText)], ['실제 수집 시각', mtime(row.collected)], ['가격 적용 시작', mtime(observation?.effectiveFrom)], ['가격 구분', mv(marketCertainty[row.certainty])], ['명목 USD / GPU·시간', fxPrice(observation?.nominal?.amount)], ['정규화 산식', mv(explanation?.formulaDescription)], ['가격 환산·표시 기준', 'GPU 1개를 1시간 사용하는 요금으로 환산합니다.<br>' + mv(explanation?.precisionPolicy)]])}
       ${observation?.components?.length ? `<section class="mv-detail-section"><h3>원본 가격 구성요소</h3><ul>${observation.components.map(component => `<li>${mv(component.type)} · ${mv(component.amount ?? component.discountRate)} ${mv(component.currency)} / ${mv(component.timeUnit)} · ${mv(component.appliesTo)}</li>`).join('')}</ul></section>` : ''}
-      <section class="mv-detail-section"><h3>가격 관측 출처</h3>${marketEvidenceList(observation?.evidence || [], linkForSource)}</section>
-      ${offer.latestDisclosure?.evidence?.length ? `<details class="mv-note"><summary>최근 공개 상태 출처</summary>${marketEvidenceList(offer.latestDisclosure.evidence, linkForSource)}</details>` : ''}
+      <section class="mv-detail-section"><h3>가격 관측 출처</h3>${marketEvidenceList(observation?.evidence || [], renderSource)}</section>
+      ${offer.latestDisclosure?.evidence?.length ? `<details class="mv-note"><summary>최근 공개 상태 출처</summary>${marketEvidenceList(offer.latestDisclosure.evidence, renderSource)}</details>` : ''}
       ${marketSpecSourceLinks(detail.specEvidence)}
       ${row.observation ? `<button class="mv-btn primary" id="mvOfferObservation">정규화 관측·환율 재계산 ↗</button>` : ''}
       </div>`;

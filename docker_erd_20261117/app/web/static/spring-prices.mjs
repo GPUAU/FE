@@ -1,4 +1,4 @@
-import {priceEvidenceLink} from './official-pricing-links.mjs?v=archive-first1202';
+import {priceEvidenceLink, priceEvidenceMarkup} from './official-pricing-links.mjs?v=archive-guide1202';
 import { latestObservation, freshness } from './spring-price-logic.mjs';
 const $ = selector => document.querySelector(selector);
 const esc = value => String(value ?? '미확인').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -39,7 +39,7 @@ async function showDetail(index) {
     const query=p.normalizationId?'?normalizationId='+encodeURIComponent(p.normalizationId):'';
     const d=await api('/api/v1/market/observations/'+encodeURIComponent(p.observationId)+query);
 
-    const sources=d.evidence.map(e=>{const link=priceEvidenceLink(e,current[index]);return `<section><b>${esc(e.sourceName)}</b> · ${esc(e.role)}<br>근거 확보 ${esc(when(e.capturedAt))}<br>${link?`<a href="${esc(link.url)}" target="_blank" rel="noopener noreferrer">${esc(link.label)} ↗</a>`:'출처 주소 미확인'}<br>공식 원천 검증: ${e.primaryVerified===true?'확인':e.primaryVerified===false?'미확인':'기록 없음'}</section>`}).join('');
+    const sources=d.evidence.map(e=>{const link=priceEvidenceLink(e,current[index]);return `<section><b>${esc(e.sourceName)}</b> · ${esc(e.role)}<br>근거 확보 ${esc(when(e.capturedAt))}<br>${priceEvidenceMarkup(link, esc)}<br>공식 원천 검증: ${e.primaryVerified===true?'확인':e.primaryVerified===false?'미확인':'기록 없음'}</section>`}).join('');
     $('#detailBody').innerHTML=`<div class="spring-evidence"><section><b>관측 ${esc(d.observationId)}</b><br>원문: ${esc(d.rawPriceText)}<br>수집: ${esc(when(d.collectedAt))}<br>적용 시작: ${esc(when(d.effectiveFrom))}<br>가격 구분: ${esc(d.priceCertainty)}</section><section><b>환산 단가</b><br>${d.effective?.amount != null?'$'+esc(d.effective.amount)+' /GPU·시간':'환산 불가'}<br>규칙: ${esc(d.effective?.ruleVersion)}<br>${esc(d.effective?.reason ?? '')}</section><h3>출처</h3>${sources||'<p>이 관측의 출처가 기록되지 않았습니다.</p>'}</div>`;
   } catch(error) {$('#detailBody').textContent='출처 조회 실패: '+error.message;}
 }
