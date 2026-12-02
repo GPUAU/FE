@@ -8,6 +8,21 @@
  const valid=x=>x!=null&&String(x).trim()!==''&&Number.isFinite(Number(x));
  const count=(rows,key)=>new Set(rows.map(r=>r[key]).filter(x=>x!=null)).size;
  const options=(rows,key)=>[['ALL','전체'],...[...new Set(rows.map(r=>r[key]).filter(Boolean))].sort().map(x=>[String(x),String(x)])];
+ function regionOptions(rows){
+  const countriesByRegion=new Map();
+  for(const row of rows){
+   if(!row.region_code)continue;
+   const region=String(row.region_code);
+   if(!countriesByRegion.has(region))countriesByRegion.set(region,new Set());
+   const country=String(row.country_code||'').trim().toUpperCase();
+   if(/^[A-Z]{2}$/.test(country)&&!['ZZ','XX'].includes(country))countriesByRegion.get(region).add(country);
+  }
+  const regions=[...countriesByRegion.keys()].sort().map(region=>{
+   const names=[...countriesByRegion.get(region)].map(cpCountryLabel);
+   return [region,(names.join(' / ')||'국가 미확인')+' · '+region];
+  });
+  return [['ALL','전체'],...regions];
+ }
  const models=()=>[...new Set(['B300','GB300','VR200',...RW.meta.models])].filter(m=>RW.meta.models.includes(m));
  const heading=(title,accent,description)=>`<header class="cp-hero"><p class="cp-eyebrow">GPU 시세 인덱스</p><h1>${title} <em>${accent}</em></h1><p>${description}</p></header>`;
  const metric=(label,value,note)=>`<div><span>${label}</span><strong>${value}</strong><p>${note}</p></div>`;
@@ -222,11 +237,6 @@
   const ticket=++RW.seq,root=$('#v-dashboard');frame(root,'클라우드','사업자 비교','사업자별 상품 구성과 이용 요금을 비교합니다.');
   let d;try{d=await data();}catch(e){if(ticket===RW.seq)error(root,e,dashboard);return;}if(ticket!==RW.seq||route()!=='dashboard')return;
   marketPriceFrame('사업자 비교','선택 상품의 가격과 구성');const P=RW.pair;
-  const regionOptions=rows=>options(rows,'region_code').map(([code,label])=>{
-   if(code==='ALL')return [code,label];
-   const countries=[...new Set(rows.filter(r=>String(r.region_code)===code).map(r=>String(r.country_code||'').trim().toUpperCase()).filter(country=>/^[A-Z]{2}$/.test(country)&&!['ZZ','XX'].includes(country)))];
-   return [code,`${countries.length?countries.map(cpCountryLabel).join(' / '):'국가 미확인'} · ${label}`];
-  });
   const group=location.hash.split('/')[1];if(group&&group!==P.group){P.group=group==='specialist'?'specialist':'general';P.regions=['ALL','ALL'];P.picks=['',''];}
   function draw(){
    const focus=focusState(root),providers=P.group==='specialist'?['Hyperstack','Nebius','Verda','Scaleway']:['AWS','Azure','Oracle'];
@@ -282,7 +292,7 @@
    const historyNote=!summary.length?'선택한 조건의 가격 관측 기록이 없습니다.':
     '선은 날짜별 중앙값입니다. KST 기준 오퍼별 당일 마지막 유효 관측을 집계합니다. 날짜마다 포함된 상품·지역이 달라질 수 있습니다. 곡선은 관측일 사이를 연결한 시각적 안내입니다.';
    root.innerHTML=`<div class="mv cp-page rw-page">${heading('GPU','가격 이력','수집 시점별 가격 변동과 원본 출처를 제공합니다.')}${tabs(H.model,'data-rw-history-model',d.candidates.filter(r=>!['1_YEAR','3_YEAR'].includes(H.term)||r.commitment_months===(H.term==='1_YEAR'?12:36)),H.term==='ON_DEMAND'?'on_demand':H.term==='SPOT'?'spot':'commitment')}
-    <div class="cp-filterbar rw-history-filters">${cpSelect('rwHistoryTerm','계약 유형',Object.entries(MT),H.term)}${cpSelect('rwHistoryProvider','사업자',options(source,'provider_name'),H.provider)}${cpSelect('rwHistoryRegion','리전',options(source.filter(r=>H.provider==='ALL'||r.provider_name===H.provider),'region_code'),H.region)}${cpSelect('rwHistoryPeriod','관측 기간',[['ALL','조회한 전체 기록'],['365','마지막 기록 기준 1년'],['90','마지막 기록 기준 90일']],H.period)}</div>
+    <div class="cp-filterbar rw-history-filters">${cpSelect('rwHistoryTerm','계약 유형',Object.entries(MT),H.term)}${cpSelect('rwHistoryProvider','사업자',options(source,'provider_name'),H.provider)}${cpSelect('rwHistoryRegion','리전',regionOptions(source.filter(r=>H.provider==='ALL'||r.provider_name===H.provider)),H.region)}${cpSelect('rwHistoryPeriod','관측 기간',[['ALL','조회한 전체 기록'],['365','마지막 기록 기준 1년'],['90','마지막 기록 기준 90일']],H.period)}</div>
     <div class="rw-history-detail-filters">${cpSelect('rwHistoryOffer','개별 오퍼',[['ALL','선택 조건의 모든 오퍼'],...ids.map(id=>{const r=pool.find(r=>String(r.offer_id)===id);return [id,`${r.provider_name} · ${r.original_product_name||'상품명 미확인'} · ${r.region_code} · #${id}`];})],H.offer)}${search('rwHistorySearch',H.q,'상품, 리전 검색 · 그래프와 표에 함께 적용')}</div>
     ${notice(historyNote)}
     ${(SG.historyFailures||[]).length?`<div class="rw-warning" role="status">일부 모델 이력 조회 실패: ${SG.historyFailures.map(r=>mh(r.model+' ('+r.reason+')')).join(' · ')}</div>`:''}
