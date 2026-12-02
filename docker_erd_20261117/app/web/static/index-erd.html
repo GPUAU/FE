@@ -845,10 +845,10 @@ body.is-home .layout{grid-template-columns:minmax(0,1fr)}
     <div class="agent copilot-layout">
       <div class="panel feedwrap"><div class="chat-panel-head"><span class="copilot-brand-icon" aria-hidden="true"><span class="bi-icon" style="--bi:url(/static/icons/chat-square-text.svg)"></span></span><div><b>Pricing Copilot</b><span>수집된 가격에서 답을 찾습니다.</span></div><button type="button" class="btn" id="agentReset" disabled>새 대화</button></div>
         <div class="feed" id="feed"><div class="agent-welcome" id="agentWelcome"><p class="eyebrow">수집 가격 질의</p><h2>궁금한 GPU 가격을<br>질문하세요.</h2><p>모델과 궁금한 내용을 입력하거나<br>아래 질문으로 시작해 보세요.</p><div class="intent-grid">
-          <button type="button" data-welcome-ask="B300 온디맨드 GPU당 시간 가격과 출처 알려줘"><span class="intent-symbol"><span class="bi-icon" style="--bi:url(/static/icons/bar-chart-line.svg)" aria-hidden="true"></span></span><span><b>시장 가격 확인</b><small>B300 GPU당 단가와 출처</small></span><i>→</i></button>
-          <button type="button" data-welcome-ask="미국 AWS B300 온디맨드 가격 알려줘"><span class="intent-symbol"><span class="bi-icon" style="--bi:url(/static/icons/sliders.svg)" aria-hidden="true"></span></span><span><b>사업자·지역 조건</b><small>미국 AWS B300</small></span><i>→</i></button>
-          <button type="button" data-welcome-ask="H100 온디맨드 가격과 수집 시각 알려줘"><span class="intent-symbol"><span class="bi-icon" style="--bi:url(/static/icons/clock-history.svg)" aria-hidden="true"></span></span><span><b>관측 시각 확인</b><small>H100 가격 수집 시각</small></span><i>→</i></button>
-          <button type="button" data-welcome-ask="VR200 온디맨드 가격 알려줘"><span class="intent-symbol"><span class="bi-icon" style="--bi:url(/static/icons/calculator.svg)" aria-hidden="true"></span></span><span><b>확보 상태 확인</b><small>VR200 공개가격</small></span><i>→</i></button>
+          <button type="button" data-welcome-ask="B300 온디맨드 가격 범위와 출처 알려줘"><span class="intent-symbol"><span class="bi-icon" style="--bi:url(/static/icons/bar-chart-line.svg)" aria-hidden="true"></span></span><span><b>시장 가격 확인</b><small>B300 가격 범위와 출처</small></span><i>→</i></button>
+          <button type="button" data-welcome-ask="미국 H100 온디맨드 최저가 사업자는?"><span class="intent-symbol"><span class="bi-icon" style="--bi:url(/static/icons/sliders.svg)" aria-hidden="true"></span></span><span><b>사업자·지역 비교</b><small>미국 H100 최저가 사업자</small></span><i>→</i></button>
+          <button type="button" data-welcome-ask="지난 일주일 B200 가격 변동 알려줘"><span class="intent-symbol"><span class="bi-icon" style="--bi:url(/static/icons/clock-history.svg)" aria-hidden="true"></span></span><span><b>가격 변동</b><small>지난 일주일 B200</small></span><i>→</i></button>
+          <button type="button" data-welcome-ask="H100 1년 약정은 온디맨드보다 얼마나 싸?"><span class="intent-symbol"><span class="bi-icon" style="--bi:url(/static/icons/calculator.svg)" aria-hidden="true"></span></span><span><b>약정 할인</b><small>H100 1년 약정 대비</small></span><i>→</i></button>
         </div></div></div>
         <form class="askbar" id="askForm"><label for="askIn" class="sr">Copilot에게 질문</label><textarea id="askIn" rows="2" maxlength="500" placeholder="예: B300 온디맨드 가격과 출처 알려줘"></textarea><button class="btn primary" type="submit" aria-label="질문하기">질문하기 <span>↑</span></button></form><div class="composer-note"><span>Enter로 질문 · Shift+Enter로 줄바꿈</span><span id="agentSessionStatus" role="status"></span></div>
       </div>
@@ -977,8 +977,8 @@ body.is-home .layout{grid-template-columns:minmax(0,1fr)}
 <script src="/static/decision-ui.js?v=review1119"></script>
 <link rel="stylesheet" href="/static/query-result-chart.css?v=chart1201d">
 <script src="/static/query-result-chart.js?v=chart1201d"></script>
-<script src="/static/query-agent-client.js?v=chart1201d"></script>
-<script src="/static/spring-copilot.js?v=query-handoff1130"></script>
+<script src="/static/query-agent-client.js?v=agentonly1202"></script>
+<script src="/static/spring-copilot.js?v=agentonly1202"></script>
 <link rel="stylesheet" href="/static/sk-color-system.css?v=20261119-clean3">
 <script src="/static/unified-nav.js?v=remove-favorites1124"></script>
 <script src="/static/workspace-sidebar.js?v=forecast-1130c"></script>

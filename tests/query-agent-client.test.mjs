@@ -40,18 +40,6 @@ const STREAM = [
   { type: 'done', route: 'sql', answer: 'H100 3년 약정은 **41.7%** 저렴합니다.' }
 ];
 
-test('넘김 규칙: 범위 밖 되묻기만 넘기고, 답·데이터 없음·모델 없음은 BE 그대로', () => {
-  const { GpuQueryAgent: q } = loadClient();
-  assert.equal(q.shouldHandOff({ status: 'ANSWERED', clarificationFields: [] }), false);
-  assert.equal(q.shouldHandOff({ status: 'NO_DATA' }), false);
-  assert.equal(q.shouldHandOff({ status: 'NEEDS_CLARIFICATION', clarificationFields: ['modelId'] }), false);
-  assert.equal(q.shouldHandOff({ status: 'NEEDS_CLARIFICATION', clarificationFields: [] }), false);
-  for (const field of ['intent', 'contractType', 'countryCode', 'currency', 'providerIds', 'systemType', 'gpuCount']) {
-    assert.equal(q.shouldHandOff({ status: 'NEEDS_CLARIFICATION', clarificationFields: [field] }), true, field);
-  }
-  assert.equal(q.shouldHandOff(null), false);
-});
-
 test('SSE를 조각으로 받아도 이벤트를 순서대로 읽고 대화 ID를 돌려준다', async () => {
   const { GpuQueryAgent: q } = loadClient();
   const steps = [], tokens = [], sent = [];
@@ -94,7 +82,7 @@ test('출처·수집 시각을 KST로 그린다', () => {
   assert.equal(q.renderSources({ sources: [] }), '');
 });
 
-function setupCopilot({ springResults, agentResponses }) {
+function setupCopilot({ agentResponses }) {
   const elements = new Map();
   const make = () => ({ children: [], textContent: '', innerHTML: '', value: '', scrollTop: 0, scrollHeight: 800,
     append(...items) { this.children.push(...items); }, replaceChildren(...items) { this.children = items; },
@@ -109,50 +97,33 @@ function setupCopilot({ springResults, agentResponses }) {
     esc: v => String(v ?? '').replaceAll('<', '&lt;'),
     document: { querySelectorAll: () => [], createElement: make },
     fetch: async (path, options) => { agentCalls.push(JSON.parse(options.body)); return agentResponses.shift(); },
-    GpuSpringAnalysis: {
-      async askPrice(text, _, session) { springCalls.push({ text, session }); return springResults.shift(); },
-      async deleteAgentSession() {}, AgentSessionExpiredError: class extends Error {},
-      sourcesForResult: () => [], sourceLink: () => null
-    } };
+    GpuSpringAnalysis: { async askPrice(text) { springCalls.push(text); return null; } } };
   vm.createContext(ctx);
   vm.runInContext(clientSource, ctx);
   vm.runInContext(copilotSource, ctx);
-  return { ctx, feed: elements.get('#feed'), springCalls, agentCalls, springResultsLeft: springResults };
+  return { ctx, feed: elements.get('#feed'), springCalls, agentCalls };
 }
 
-test('패널: BE가 답하면 그대로, 범위 밖이면 query-agent로 넘기고 그 대화는 계속 query-agent', async () => {
-  const f = setupCopilot({
-    springResults: [
-      { sessionId: 's1', status: 'ANSWERED', answer: 'H100 온디맨드 $2.50', results: [] },
-      { sessionId: 's1', status: 'NEEDS_CLARIFICATION', answer: '현재 지원하는 계약은 온디맨드입니다.', clarificationFields: ['contractType'] }
-    ],
-    agentResponses: [sseResponse(STREAM), sseResponse(STREAM)]
-  });
-  await f.ctx.askSpringPrice('H100 온디맨드 가격');
-  assert.equal(f.agentCalls.length, 0);
-  assert.match(f.feed.children[1].innerHTML, /H100 온디맨드 \$2.50/);
+test('패널: 모든 질문을 query-agent로 보내고 대화를 이어 간다(BE agent-messages는 부르지 않음)', async () => {
+  const f = setupCopilot({ agentResponses: [sseResponse(STREAM), sseResponse(STREAM)] });
+  await f.ctx.askCopilot('H100 온디맨드 가격');
+  assert.deepEqual(f.agentCalls[0], { message: 'H100 온디맨드 가격' });
+  assert.match(f.feed.children[1].innerHTML, /AI 분석.*<strong>41.7%<\/strong>.*출처·수집 시각/s);
 
-  await f.ctx.askSpringPrice('그럼 3년 약정 할인율은?');
-  assert.equal(f.springCalls.length, 2);
-  assert.deepEqual(f.agentCalls[0], { message: '이전 질문: H100 온디맨드 가격\n이번 질문: 그럼 3년 약정 할인율은?' });
-  assert.match(f.feed.children[3].innerHTML, /AI 분석.*<strong>41.7%<\/strong>.*출처·수집 시각/s);
-
-  await f.ctx.askSpringPrice('B200은?');
-  assert.equal(f.springCalls.length, 2);  // BE를 거치지 않는다
+  await f.ctx.askCopilot('B200은?');
   assert.deepEqual(f.agentCalls[1], { message: 'B200은?', thread_id: 't-1' });
+  assert.equal(f.springCalls.length, 0);
 
-  await f.ctx.resetSpringCopilot();
+  f.ctx.resetCopilot();
   assert.equal(vm.runInContext('queryAgentThreadId', f.ctx), null);
 });
 
-test('패널: query-agent가 실패하면 BE의 되묻기 답을 보여 준다', async () => {
-  const f = setupCopilot({
-    springResults: [{ sessionId: 's1', status: 'NEEDS_CLARIFICATION', answer: '현재 지원하는 계약은 온디맨드입니다.', clarificationFields: ['contractType'] }],
-    agentResponses: [sseResponse([], { ok: false, status: 502 })]
-  });
-  await f.ctx.askSpringPrice('H100 스팟 가격');
-  assert.match(f.feed.children[1].innerHTML, /지원하는 계약은 온디맨드입니다.*AI 분석을 사용할 수 없어/s);
-  assert.equal(vm.runInContext('queryAgentThreadId', f.ctx), null);  // 실패한 대화는 넘어가지 않은 것으로 둔다
+test('패널: query-agent가 실패하면 오류 문구를 보여 주고 대화는 시작하지 않은 것으로 둔다', async () => {
+  const f = setupCopilot({ agentResponses: [sseResponse([], { ok: false, status: 502 })] });
+  await f.ctx.askCopilot('H100 스팟 가격');
+  assert.match(f.feed.children[1].textContent, /AI 분석 서버의 조회에 실패했습니다/);
+  assert.equal(f.springCalls.length, 0);
+  assert.equal(vm.runInContext('queryAgentThreadId', f.ctx), null);
 });
 
 
@@ -166,26 +137,14 @@ test('스트림이 중간에 끊기면 안내 문구로, 연결은 닫는다', a
   assert.equal(cancelled, true);
 });
 
-test('넘길 때 메시지는 1000자 안으로 자르고, 만료되면 알려 준다', async () => {
+test('메시지는 1000자 안으로 자르고, 만료되면 알려 준다', async () => {
   const { GpuQueryAgent: q } = loadClient();
   const sent = [];
   const reply = { innerHTML: '' };
-  await q.answer(reply, 'x'.repeat(900), { previous: 'y'.repeat(500),
+  await q.answer(reply, 'x'.repeat(1500), {
     fetcher: async (p, o) => { sent.push(JSON.parse(o.body)); return sseResponse(STREAM); } });
   assert.equal(sent[0].message.length, 1000);
   const expired = [{ ...STREAM[0], expired: true, new_thread: true }, ...STREAM.slice(1)];
   await q.answer(reply, 'B200은?', { threadId: 'old', fetcher: async () => sseResponse(expired) });
   assert.match(reply.innerHTML, /이전 대화가 만료돼/);
-});
-
-test('패널: BE가 막은 질문은 다음에 넘길 때 맥락으로 붙이지 않는다', async () => {
-  const f = setupCopilot({
-    springResults: [{ sessionId: 's1', status: 'NEEDS_CLARIFICATION', answer: '온디맨드만', clarificationFields: ['contractType'] }],
-    agentResponses: [sseResponse(STREAM)]
-  });
-  f.ctx.GpuSpringAnalysis.askPrice = async () => { throw new Error('비공개 원가나 협상 정보는 제외하고 공개가격만 질문하세요.'); };
-  await f.ctx.askSpringPrice('원가 2달러면?');
-  f.ctx.GpuSpringAnalysis.askPrice = async () => f.springResultsLeft.shift();
-  await f.ctx.askSpringPrice('H100 스팟 가격');
-  assert.deepEqual(f.agentCalls[0], { message: 'H100 스팟 가격' });
 });
