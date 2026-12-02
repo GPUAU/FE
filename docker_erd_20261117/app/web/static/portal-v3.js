@@ -37,10 +37,20 @@ function updateEnterpriseShell(view){
 
 let portalSearchRows=[],portalSearchActive=0,portalDialogTrigger=null;
 function paintPortalSearch(){
- const q=$('#portalSearchInput').value.trim().toLocaleLowerCase();
- const menuRoutes=new Set(Array.from(document.querySelectorAll('#workspaceSidebar [data-ws-route]'),link=>link.dataset.wsRoute));
- portalSearchRows=PORTAL_ROUTES.filter(r=>menuRoutes.has(r[0])&&r.join(' ').toLocaleLowerCase().includes(q));portalSearchActive=0;
- $('#portalSearchResults').innerHTML=portalSearchRows.map((r,i)=>`<li id="portalOption${i}" role="option" aria-selected="${i===0}" data-portal-route="${r[0]}">${portalIcon(r[3])}<div><b>${r[1]}</b><span>${r[2]}</span></div><span class="search-enter" aria-hidden="true">↵</span></li>`).join('');
+ const normalize=text=>text.toLocaleLowerCase().replace(/[·\s]+/g,'');
+ const query=normalize($('#portalSearchInput').value);
+ const menuLinks=document.querySelectorAll('#workspaceSidebar [data-ws-route]');
+ portalSearchRows=[];
+ for(const link of menuLinks){
+  const id=link.dataset.wsRoute,title=link.textContent.trim();
+  const route=PORTAL_ROUTES.find(row=>row[0]===id);
+  const [,alias,description,icon,keywords]=route||[id,'','','grid-3x3-gap',''];
+  if(normalize([title,alias,description,keywords,id].join(' ')).includes(query)){
+   portalSearchRows.push([id,title,description,icon]);
+  }
+ }
+ portalSearchActive=0;
+ $('#portalSearchResults').innerHTML=portalSearchRows.map((r,i)=>`<li id="portalOption${i}" role="option" aria-selected="${i===0}" data-portal-route="${r[0]}">${portalIcon(r[3])}<div><b>${esc(r[1])}</b><span>${esc(r[2])}</span></div><span class="search-enter" aria-hidden="true">↵</span></li>`).join('');
  $('#portalSearchEmpty').hidden=!!portalSearchRows.length;
  $('#portalSearchCount').textContent=`${portalSearchRows.length}개 메뉴`;
  if(portalSearchRows.length)$('#portalSearchInput').setAttribute('aria-activedescendant','portalOption0');else $('#portalSearchInput').removeAttribute('aria-activedescendant');
