@@ -11,7 +11,7 @@
  const models=()=>[...new Set(['B300','GB300','VR200',...RW.meta.models])].filter(m=>RW.meta.models.includes(m));
  const heading=(title,accent,description)=>`<header class="cp-hero"><p class="cp-eyebrow">GPU 시세 인덱스</p><h1>${title} <em>${accent}</em></h1><p>${description}</p></header>`;
  const metric=(label,value,note)=>`<div><span>${label}</span><strong>${value}</strong><p>${note}</p></div>`;
- const overview=rows=>`<section class="cp-overview" aria-label="전체 수집 현황">${metric('조사 대상 GPU',RW.meta.models.length+'<small>개 모델</small>',count(rows,'model_name')+'개 모델 가격 확보')}${metric('가격 확보 사업자',count(rows,'provider_id')+'<small>개 사업자</small>',[...new Set(rows.map(r=>r.provider_name))].map(mh).join(' · ')||'자료 없음')}${metric('수집된 가격 오퍼',count(rows,'offer_id').toLocaleString()+'<small>개</small>','온디맨드 · 스팟 · 장기약정')}<div class="cp-freshness"><span>최근 가격 수집 · KST</span><strong>${rows.length?sgDay(Math.max(...rows.map(r=>Date.parse(r.collected_at)).filter(Number.isFinite))):'미확보'}</strong></div></section>`;
+ const overview=rows=>`<section class="cp-overview" aria-label="전체 수집 현황">${metric('조사 대상 GPU',RW.meta.models.length+'<small>개 모델</small>',count(rows,'model_name')+'개 모델 가격 확보')}${metric('가격 확보 사업자',count(rows,'provider_id')+'<small>개 사업자</small>',[...new Set(rows.map(r=>r.provider_name))].map(mh).join(' · ')||'자료 없음')}${metric('수집된 가격 오퍼',count(rows,'offer_id').toLocaleString()+'<small>개</small>','온디맨드 · 스팟 · 장기약정')}${cpCollectionCard(rows)}</section>`;
  function pairOverview(pair, choices){
   const cheapest = choices.map(rows => rows.find(row => valid(row.display_price)));
   const prices = cheapest.map(row => row ? Number(row.display_price) : null);

@@ -4,6 +4,17 @@ const cpTerm={on_demand:'온디맨드',spot:'스팟',commitment:'장기약정'};
 const cpModes={strict:'동일 조건',region_excluded:'지역 제외',reference:'참고 비교'};
 const cpCountryLabel=code=>{try{const name=new Intl.DisplayNames(['ko'],{type:'region'}).of(code);return name===code?code:`${name} (${code})`;}catch{return code;}};
 const cpVal=x=>x==null||x===''||x==='unknown'?'미확인':mh(x);
+function cpCollectionCard(rows){
+ let latest=-Infinity;
+ for(const row of rows){
+  const timestamp=Date.parse(row.collected_at);
+  if(timestamp>latest)latest=timestamp;
+ }
+ const collected=Number.isFinite(latest)?new Date(latest):null;
+ const date=collected?collected.toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'}):'미확보';
+ const time=collected?collected.toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}):'';
+ return `<div class="cp-freshness"><span>최근 가격 수집 · KST</span><strong>${date}</strong>${time?`<small>${time}</small>`:''}</div>`;
+}
 function cpPriceOrder(a,b,descending){
  const valid=x=>x!=null&&String(x).trim()!==''&&Number.isFinite(Number(x));
  if(!valid(a))return valid(b)?1:0;
@@ -136,7 +147,6 @@ async function renderGpuComparison(options = {}) {
   const modelOrder = [...new Set(['B300','GB300','VR200',...modelNames])].filter(name => modelNames.includes(name));
   const modelProviders = [...new Set(data.candidates.map(r=>r.provider_name).filter(Boolean))];
   const modelOffers = new Set(data.candidates.map(r=>r.offer_id)).size;
-  const recent = data.candidates.reduce((t,r)=>Math.max(t,Date.parse(r.collected_at)||0),0);
   const extraCount = [CP.months,CP.region,CP.type,CP.generation].filter(x=>x!=='ALL').length+Number(CP.confidential);
   const modeNote = CP.mode==='reference'?'구성·계약이 다르거나 미확인인 참고 가격입니다. 최저·중앙·최고 집계에서 제외합니다.':CP.mode==='strict'?'백엔드가 동일 리전·상품 구성·계약으로 판정한 최신 표본만 집계합니다. 상품 검색어는 아래 표에 적용됩니다.':'국가를 제외한 계약·GPU 구성 등 나머지 조건이 같은 상품만 비교합니다.';
   const summaryHtml = strict ? marketSummaryContent(summary, chosen) + (summary ? '' : '<button class="mv-btn" id="cpSummaryRetry">요약 다시 조회</button>')
@@ -149,7 +159,7 @@ async function renderGpuComparison(options = {}) {
     <div><span>조사 대상 GPU</span><strong>${modelNames.length}<small>개 모델</small></strong><p>사업자 ${catalog.providers.length}곳 · 리전 ${catalog.regions.length}곳</p></div>
     <div><span>${mh(CP.model)} 가격 사업자</span><strong>${modelProviders.length}<small>개 사업자</small></strong><p>${mh(modelProviders.join(' · '))||'확보된 사업자 없음'}</p></div>
     <div><span>${mh(CP.model)} 가격 오퍼</span><strong>${modelOffers.toLocaleString('ko-KR')}<small>개</small></strong><p>온디맨드 · 스팟 · 장기약정</p></div>
-    <div class="cp-freshness"><span>최근 가격 수집 · KST</span><strong>${recent?mh(new Date(recent).toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'})):'미확보'}</strong></div>
+    ${cpCollectionCard(data.candidates)}
    </section>`:''}
    <section class="cp-explorer" aria-labelledby="cpExplorerTitle">
     ${embedded?'<div class="cp-explorer-head"><h2 id="cpExplorerTitle">상품 조건</h2><button type="button" class="cp-reset" id="cpReset">필터 초기화</button></div>':`<div class="cp-explorer-head"><h2 id="cpExplorerTitle">GPU 모델</h2><a href="#catalog/gpu/${encodeURIComponent(CP.model)}">${mh(CP.model)} 모델 상세</a></div>
