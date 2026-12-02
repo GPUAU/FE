@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {officialPricingLink, priceEvidenceLink} from '../docker_erd_20261117/app/web/static/official-pricing-links.mjs';
+import {officialPricingLink, priceEvidenceLink, priceEvidenceMarkup} from '../docker_erd_20261117/app/web/static/official-pricing-links.mjs';
 
 test('AWS contract destinations stay distinct and preserve the collected API evidence', () => {
   for (const [type, product, path] of [
@@ -71,4 +71,49 @@ test('Verda archive uses the verified visual price table only when the recorded 
   for (const excerpt of ['', '{', JSON.stringify({...record, spot_price:7}), JSON.stringify({...record, location_code:'FIN-01'})]) {
     assert.deepEqual(resolve(excerpt), {url:sourceUrl, label:'보관 API 원문'});
   }
+});
+
+test('archived API guidance identifies the SKU, contract field and per-GPU rate', () => {
+  const sourceUrl = 'https://web.archive.org/web/20261015042757/https://api.datacrunch.io/v1/instance-types';
+  const excerpt = JSON.stringify({instance_type:'8B300.240V.CC', gpu:{number_of_gpus:8}, currency:'usd', price_per_hour:'80.07', spot_price:'40.03'});
+  for (const [term, field, rate] of [['ON_DEMAND','price_per_hour','10.01'], ['SPOT','spot_price','5.00']]) {
+    const offer = {contract:{type:term}};
+    const {url, guide} = priceEvidenceLink({sourceUrl, excerpt}, offer);
+    assert.equal(url, sourceUrl);
+    assert.equal(guide.sku, '8B300.240V.CC');
+    assert.equal(guide.field, field);
+    assert.ok(guide.calculation.includes('$' + rate + '/시간'));
+  }
+  const offer = {providerName:'Verda', contractType:'SPOT', originalProductName:'8B300.240V.CC'};
+  assert.equal(priceEvidenceLink({sourceUrl, excerpt:'{}'}, offer).guide.calculation, undefined);
+  assert.equal(priceEvidenceLink({sourceUrl:'https://api.verda.com/v1/instance-types'}, offer).guide, undefined);
+});
+
+test('API guide copies the exact SKU and provides feedback if clipboard access fails', async t => {
+  let click;
+  const documentDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  const navigatorDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  t.after(() => {
+    for (const [name, descriptor] of [['document',documentDescriptor], ['navigator',navigatorDescriptor]]) {
+      if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+      else delete globalThis[name];
+    }
+  });
+  Object.defineProperty(globalThis, 'document', {configurable:true, value:{addEventListener(type, handler){ if (type === 'click') click = handler; }}});
+  const sku = '8B300.240V.CC';
+  const guide = {sku, contract:'스팟', field:'spot_price'};
+  const link = {url:'https://web.archive.org/web/20261015042757/https://api.datacrunch.io/v1/instance-types', label:'보관 API 원문'};
+  assert.doesNotMatch(priceEvidenceMarkup(link, String), /상품명 복사/);
+  assert.match(priceEvidenceMarkup({...link, guide}, String), /상품명 복사.*spot_price/);
+  const button = {dataset:{copyArchiveSku:sku}, nextElementSibling:{}};
+  const event = {target:{closest:() => button}};
+  let copied;
+  const clipboard = {async writeText(text){ copied = text; }};
+  Object.defineProperty(globalThis, 'navigator', {configurable:true, value:{clipboard}});
+  await click(event);
+  assert.equal(copied, sku);
+  assert.match(button.nextElementSibling.textContent, /복사했습니다/);
+  clipboard.writeText = async () => { throw Error('denied'); };
+  await click(event);
+  assert.match(button.nextElementSibling.textContent, /직접 복사/);
 });

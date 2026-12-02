@@ -2,12 +2,12 @@ window.mountCollectedData = function (root) {
 'use strict';
 const $=s=>root.querySelector(s),esc=s=>String(s??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const terms={on_demand:'온디맨드',spot:'스팟',commitment:'장기약정'};
-let rows=[],shown=[],page=0;
+let rows=[],shown=[],page=0,renderEvidence;
 const time=v=>v&&Number.isFinite(Date.parse(v))?new Date(v).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}):'미확인';
 const price=r=>r.display_price==null?'미확보':'$'+Number(r.display_price).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:4});
 function priceLink(row){
  const links=row.priceSources;
- return links.map(link=>`<a href="${esc(link.url)}" target="_blank" rel="noopener noreferrer">${esc(link.label)} ↗</a>`).join(' · ') || '출처 미확보';
+ return links.map(link=>renderEvidence(link,esc)).join(' · ') || '출처 미확보';
 }
 function render(){
  const q=$('#query').value.trim().toLowerCase();
@@ -34,7 +34,8 @@ $('#csv').onclick=()=>{
 async function request(path){const r=await fetch(path,{headers:{Accept:'application/json'}});const body=await r.json().catch(()=>null);if(!r.ok)throw Error('조회 실패: '+r.status);return body;}
 function toRow(o,priceSources){const c=o.contractInfo||{};return {model_name:o.model,provider_name:o.provider,original_product_name:o.product,gpu_count:o.gpus,region_code:o.region,country_code:o.country,contract_type:c.type?String(c.type).toLowerCase():null,contract_product_type:o.contract,commitment_months:c.months??null,payment_option:c.paymentOption??null,display_price:o.price,collected_at:o.collected,is_stale:o.freshness==='STALE',observation_id:o.observationId??null,offer_id:o.id,source_url:o.source,priceSources};}
 async function load(){
- const {priceEvidenceLink}=await import('/static/official-pricing-links.mjs?v=archive-first1202');
+ const {priceEvidenceLink,priceEvidenceMarkup}=await import('/static/official-pricing-links.mjs?v=archive-guide1202');
+ renderEvidence=priceEvidenceMarkup;
  const client=await import('/static/spring-market-client.mjs?v=agepolicy1126');
  const catalog=await client.fetchMarketCatalog(request);
  const lists=await Promise.all(catalog.models.map(m=>client.fetchMarketOffers(request,{modelId:m.id,includeStale:'true'}).then(raws=>raws.map(raw=>{

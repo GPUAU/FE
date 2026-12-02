@@ -64,12 +64,50 @@ export function priceEvidenceLink(source, offer, fallbackPricingUrl) {
     return {url:sourceUrl, label:pricingPage ? '보관 가격표' : '아카이브 원문'};
   }
 
-  const apiCapture = {url:sourceUrl, label:'보관 API 원문'};
   let record;
-  try { record = JSON.parse(source.excerpt); } catch { return apiCapture; }
+  try { record = JSON.parse(source.excerpt); } catch { record = null; }
   const capture = verdaPriceCaptures[stamp];
   const rates = capture?.rates[record?.instance_type];
   if (!Array.isArray(rates) || record.location_code != null || String(record.currency).toLowerCase() !== 'usd'
-      || Number(record.price_per_hour) !== rates[0] || Number(record.spot_price) !== rates[1]) return apiCapture;
+      || Number(record.price_per_hour) !== rates[0] || Number(record.spot_price) !== rates[1]) return archivedApiLink(sourceUrl, record, offer);
   return {url:'https://web.archive.org/web/' + capture.page + '/https://verda.com/pricing', label:'보관 가격표'};
+}
+
+function archivedApiLink(url, record, offer) {
+  const link = {url, label:'보관 API 원문'};
+  const term = String(offer?.contract?.type || offer?.contractType || offer?.contract_type || '').toUpperCase();
+  const field = {ON_DEMAND:'price_per_hour', SPOT:'spot_price'}[term];
+  const sku = record?.instance_type || offer?.product?.originalProductName || offer?.originalProductName || offer?.original_product_name;
+  if (!field || !sku) return link;
+
+  const guide = {sku, field, contract:term === 'SPOT' ? '스팟' : '온디맨드'};
+  const count = Number(record?.gpu?.number_of_gpus ?? offer?.product?.gpuCount);
+  const raw = record?.[field];
+  if (String(record?.currency).toLowerCase() === 'usd' && raw != null && String(raw).trim() !== ''
+      && Number.isFinite(Number(raw)) && Number(raw) >= 0 && Number.isSafeInteger(count) && count > 0) {
+    const perGpu = (Number(raw) / count).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+    guide.calculation = `구성 전체의 시간당 요금 $${raw} ÷ GPU ${count}개 → GPU 1개당 $${perGpu}/시간 (소수 둘째 자리까지 표시)`;
+  }
+  return {...link, guide};
+}
+
+async function copyArchiveSku(event) {
+  const button = event.target.closest?.('button[data-copy-archive-sku]');
+  if (!button) return;
+  const status = button.nextElementSibling;
+  try {
+    await navigator.clipboard.writeText(button.dataset.copyArchiveSku);
+    status.textContent = '상품명을 복사했습니다.';
+  } catch {
+    status.textContent = '아래 상품명을 선택해 직접 복사해 주세요.';
+  }
+}
+
+export function priceEvidenceMarkup(link, escape) {
+  if (!link || !/^https?:\/\//i.test(link.url)) return '출처 주소 미확인';
+  const anchor = `<a href="${escape(link.url)}" target="_blank" rel="noopener noreferrer">${escape(link.label)} ↗</a>`;
+  if (!link.guide) return anchor;
+  document.addEventListener('click', copyArchiveSku);
+  const {sku, field, contract, calculation} = link.guide;
+  return `${anchor} <button type="button" class="mv-btn" data-copy-archive-sku="${escape(sku)}">상품명 복사</button> <span role="status"></span><br>원문에서 <strong>${escape(sku)}</strong>를 검색한 뒤, 같은 상품의 <code>${escape(field)}</code>에서 ${escape(contract)} 시간당 요금을 확인하세요.${calculation ? '<br>' + escape(calculation) : ''}`;
 }
