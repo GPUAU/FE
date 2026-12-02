@@ -1,7 +1,9 @@
 /* Shared research UI. Uses stored prices and existing evidence endpoints only. */
 (() => {
  'use strict';
- const RW={promise:null,data:null,seq:0,charts:new Map(),catalog:{tab:'models',q:'',status:'all',term:'on_demand',provider:'ALL',sort:'name',page:0},pair:{model:'B300',term:'on_demand',group:'general',providers:['AWS','Oracle'],regions:['ALL','ALL'],picks:['','']},history:{model:'B300',term:'ON_DEMAND',provider:'ALL',region:'ALL',offer:'ALL',period:'ALL',q:'',page:0}};
+ const defaultChipModel='B300';
+ const chipModelOrder=['VR200','B300','GB300','B200','GB200','H200','H100'];
+ const RW={promise:null,data:null,seq:0,charts:new Map(),catalog:{tab:'models',q:'',status:'all',term:'on_demand',provider:'ALL',sort:'name',page:0},pair:{model:defaultChipModel,term:'on_demand',group:'general',providers:['AWS','Oracle'],regions:['ALL','ALL'],picks:['','']},history:{model:defaultChipModel,term:'ON_DEMAND',provider:'ALL',region:'ALL',offer:'ALL',period:'ALL',q:'',page:0}};
  const route=()=>location.hash.slice(1).split('/')[0];
  const valid=x=>x!=null&&String(x).trim()!==''&&Number.isFinite(Number(x));
  const count=(rows,key)=>new Set(rows.map(r=>r[key]).filter(x=>x!=null)).size;
@@ -24,7 +26,12 @@
    ${metric('최저 단가 차이',comparable ? mp(difference) : '—',!comparable ? '양쪽 가격이 있어야 계산 가능' : difference === 0 ? '두 최저 단가가 같습니다' : mh(pair.providers[cheaperSide])+' 쪽이 낮음 · USD / GPU·시간')}
   </section>`;
  }
- const tabs=(selected,attr,rows,term)=>`<div class="cp-explorer-head"><h2>GPU 모델</h2><span class="rw-muted">선택한 계약 유형의 수집 오퍼</span></div><div class="cp-model-tabs" role="group" aria-label="GPU 모델 선택">${models().map(m=>`<button type="button" ${attr}="${mh(m)}" aria-pressed="${m===selected}"><img src="/static/icons/nvidia.svg" alt=""><b>${mh(m)}</b><span>${count(rows.filter(r=>r.model_name===m&&r.contract_type===term),'offer_id')} 오퍼</span></button>`).join('')}</div>`;
+ function chipModels(){
+  const available=[...new Set(RW.meta.models)];
+  const ordered=chipModelOrder.filter(model=>available.includes(model));
+  return ordered.concat(available.filter(model=>!chipModelOrder.includes(model)));
+ }
+ const tabs=(selected,attr,rows,term)=>`<div class="cp-explorer-head"><h2>GPU 모델</h2><span class="rw-muted">선택한 계약 유형의 수집 오퍼</span></div><div class="cp-model-tabs" role="group" aria-label="GPU 모델 선택">${chipModels().map(m=>`<button type="button" ${attr}="${mh(m)}" aria-pressed="${m===selected}"><img src="/static/icons/nvidia.svg" alt=""><b>${mh(m)}</b><span>${count(rows.filter(r=>r.model_name===m&&r.contract_type===term),'offer_id')} 오퍼</span></button>`).join('')}</div>`;
  const notice=text=>`<div class="cp-context"><p><b>참고 자료</b>${text}</p></div>`;
  const empty=text=>`<div class="rw-empty"><strong>${text}</strong><p>미확보는 0원이나 미판매를 뜻하지 않습니다. 다른 조건을 선택해 주세요.</p></div>`;
  const search=(id,value,placeholder='모델, 상품, 리전 검색')=>`<label class="cp-search"><span>검색</span><div>${sgSearch}<input id="${id}" type="search" placeholder="${placeholder}" value="${mh(value)}"></div></label>`;
@@ -32,7 +39,14 @@
  const termOptions=Object.entries(cpTerm);
  const compareLink=model=>`#compare/${encodeURIComponent(model)}?${new URLSearchParams({provider:RW.catalog.provider,term:RW.catalog.term})}`;
  function destroyCharts(prefix=''){for(const [id,chart] of RW.charts)if(id.startsWith(prefix)){chart.destroy();RW.charts.delete(id);}}
- function researchRoute(){
+ function researchRoute(event){
+  const previous=event?.oldURL && new URL(event.oldURL).hash.slice(1).split('/')[0];
+  if(previous==='dashboard' && route()!=='dashboard' && RW.pair.model!==defaultChipModel){
+   Object.assign(RW.pair,{model:defaultChipModel,regions:['ALL','ALL'],picks:['','']});
+  }
+  if(previous==='trend' && route()!=='trend' && RW.history.model!==defaultChipModel){
+   Object.assign(RW.history,{model:defaultChipModel,provider:'ALL',region:'ALL',offer:'ALL',page:0});
+  }
   const active=['catalog','dashboard','trend','discounts'].includes(route());
   document.body.classList.toggle('research-catalog',active);
   if(active)document.body.classList.remove('signature-page');
