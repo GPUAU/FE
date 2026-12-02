@@ -99,6 +99,10 @@ html body[data-page="agent"] #dataContext {
   border-left: 0;
   padding-left: 0;
 }
+#v-agent .copilot-layout .feed {
+  min-height: clamp(22rem, 58svh, 44rem);
+  max-height: max(46rem, 72svh);
+}
 html .mv-note b { color: var(--ink); }
 html .mv-gap { background: var(--ink); border-radius: 6px; }
 

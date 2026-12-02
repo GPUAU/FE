@@ -19,7 +19,6 @@ function syncCopilotControls() {
 }
 
 RENDER.agent = () => {
-  $('#agentDesc').textContent = '수집한 GPU 임대 가격(온디맨드·스팟·약정, 가격 이력, 할인율, 사양)을 질문으로 확인합니다.';
   $('#exQs').innerHTML = copilotExamples
     .map(message => `<button type="button" class="qbtn" data-q="${esc(message)}">${esc(message)}</button>`)
     .join('');
