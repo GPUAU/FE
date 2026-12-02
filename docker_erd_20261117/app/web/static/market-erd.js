@@ -44,21 +44,22 @@ const marketDisclosure = {PUBLIC:'공개가', NOT_DISCLOSED:'가격 미공개', 
 const marketPayment = {ALL_UPFRONT:'전액 선납', PARTIAL_UPFRONT:'일부 선납', NO_UPFRONT:'선납 없음', NOT_APPLICABLE:'해당 없음', UNKNOWN:'미확인'};
 const marketExclusions = {notFoundOffers:'최근 확인에서 공개가 미확보', nonExactOffers:'확정 단가 아님', incomparableOffers:'동일 조건 판단에 필요한 정보 누락', missingPriceOffers:'관측 가격 미확보', unavailableNormalizationOffers:'실효 단가 환산 불가'};
 
+const marketFieldLabels = {
+  providerType:'사업자 유형', countryCode:'국가', regionCode:'리전', systemType:'시스템',
+  serviceOption:'서비스', gpuCount:'GPU 수', contractType:'계약', contractProductType:'계약 상품',
+  commitmentMonths:'약정 개월', paymentOption:'지불 방식', minimumQuantity:'최소 물량',
+  minimumQuantityUnit:'최소 물량 단위', intraNodeInterconnect:'노드 내 연결', vcpuCount:'vCPU',
+  ramGb:'RAM(GB)', vramGbPerGpu:'GPU당 VRAM(GB)', specScope:'구성 범위',
+  storageDescription:'스토리지', interNodeNetwork:'노드 간 네트워크',
+};
+
 function marketGroupConditions(key) {
-  const labels = {
-    providerType:'사업자 유형', countryCode:'국가', regionCode:'리전', systemType:'시스템',
-    serviceOption:'서비스', gpuCount:'GPU 수', contractType:'계약', contractProductType:'계약 상품',
-    commitmentMonths:'약정 개월', paymentOption:'지불 방식', minimumQuantity:'최소 물량',
-    minimumQuantityUnit:'최소 물량 단위', intraNodeInterconnect:'노드 내 연결', vcpuCount:'vCPU',
-    ramGb:'RAM(GB)', vramGbPerGpu:'GPU당 VRAM(GB)', specScope:'구성 범위',
-    storageDescription:'스토리지', interNodeNetwork:'노드 간 네트워크',
-  };
   const values = {
     providerType: {GENERAL_CLOUD:'GPU 인스턴스 클라우드', GPU_SPECIALIST:'GPU 전문 클라우드'},
     paymentOption: marketPayment,
     contractType: {ON_DEMAND:'온디맨드', SPOT:'스팟', COMMITMENT:'장기약정'},
   };
-  return Object.entries(labels).filter(([field]) => key[field] != null)
+  return Object.entries(marketFieldLabels).filter(([field]) => key[field] != null)
     .map(([field, label]) => label + ' ' + (values[field]?.[key[field]] || key[field])).join(' · ');
 }
 
@@ -226,6 +227,28 @@ function marketEvidenceList(evidence) {
   return evidence.map(source => `<div class="mv-evidence-match"><b>${mv(source.sourceName)}</b><p>${mlink(source.sourceUrl, '원문 URL')} · ${mv(source.role)}</p><small>근거 확보 ${mtime(source.capturedAt)}${source.primaryVerified === true ? ' · 공식 검증 확인됨' : source.primaryVerified === false ? ' · 공식 검증 미확인' : ''}</small></div>`).join('') || '<p>연결된 출처가 없습니다.</p>';
 }
 
+function marketSpecSourceLinks(items) {
+  const sources = new Map();
+  for (const item of items || []) {
+    let url;
+    try { url = new URL(item?.evidence?.sourceUrl); } catch { continue; }
+    if (!['https:', 'http:'].includes(url.protocol)) continue;
+    const href = url.href;
+    url.hash = '';
+    if (!sources.has(url.href)) sources.set(url.href, {href, host:url.hostname, fields:new Set()});
+    const field = item.attributeName || '';
+    const key = field.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase());
+    if (field) sources.get(url.href).fields.add(marketFieldLabels[key] || field);
+  }
+  if (!sources.size) return '';
+  const links = [...sources.values()];
+  if (links.length === 1) return `<p class="mv-note">${mlink(links[0].href, '상품 사양 출처')}</p>`;
+  const rows = links.map(({href, host, fields}, index) =>
+    `<li>${mlink(href, `출처 ${index + 1} · ${host}`)} ${mh([...fields].join(' · '))}</li>`
+  ).join('');
+  return `<details class="mv-note"><summary>상품 사양 출처 (${links.length}개)</summary><ul>${rows}</ul></details>`;
+}
+
 async function showMarketOffer(offerId, trigger) {
   const ticket = ++marketDetailTicket;
   const dialog = $('#evidenceDialog'), body = $('#evidenceBody');
@@ -249,7 +272,7 @@ async function showMarketOffer(offerId, trigger) {
       ${observation?.components?.length ? `<section class="mv-detail-section"><h3>원본 가격 구성요소</h3><ul>${observation.components.map(component => `<li>${mv(component.type)} · ${mv(component.amount ?? component.discountRate)} ${mv(component.currency)} / ${mv(component.timeUnit)} · ${mv(component.appliesTo)}</li>`).join('')}</ul></section>` : ''}
       <section class="mv-detail-section"><h3>가격 관측 출처</h3>${marketEvidenceList(observation?.evidence || [])}</section>
       ${offer.latestDisclosure?.evidence?.length ? `<details class="mv-note"><summary>최근 공개 상태 출처</summary>${marketEvidenceList(offer.latestDisclosure.evidence)}</details>` : ''}
-      ${detail.specEvidence?.length ? `<details class="mv-note"><summary>상품 사양 근거</summary>${detail.specEvidence.map(item => `<h4>${mv(item.attributeName)}</h4>${marketEvidenceList([item.evidence])}`).join('')}</details>` : ''}
+      ${marketSpecSourceLinks(detail.specEvidence)}
       ${row.observation ? `<button class="mv-btn primary" id="mvOfferObservation">정규화 관측·환율 재계산 ↗</button>` : ''}
       </div>`;
     $('#mvOfferObservation')?.addEventListener('click', () => {
