@@ -9,9 +9,10 @@
   function sync(){
     const [view,kind]=location.hash.slice(1).split('/');
     const active=view==='catalog';
-    shell.hidden=!active||Boolean(kind);
+    const detail=Boolean(kind)&&kind!=='models';
+    shell.hidden=!active||detail;
     document.body.classList.toggle('gpu-explorer',active);
-    document.body.classList.toggle('gpu-explorer-detail',active&&Boolean(kind));
+    document.body.classList.toggle('gpu-explorer-detail',active&&detail);
   }
   // Selecting the current menu item does not emit hashchange.
   const banner = shell.querySelector('.gx-hero');
