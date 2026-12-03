@@ -443,3 +443,10 @@
 .mft-card .mft-q{display:block;margin-top:8px}
 .mft-card .mft-q b{display:block;font-size:13.5px;color:#11161d}
 .mft-card .mft-q small{display:block;font-size:12.5px;line-height:1.55;color:#5b6573;margin-top:2px}
+/* 세부 설정 · 가격 변동 가정 · 수익성(IRR) 가정: 제목 줄은 고정하고, 펼친 내용만 아래 한 줄 전체에 표시(한 번에 하나만 열림) */
+@supports selector(::details-content){
+ #v-forecast .review-extras{display:grid;grid-template-columns:repeat(3,max-content) 1fr;column-gap:24px;row-gap:8px;align-items:baseline}
+ #v-forecast .review-extras details,#v-forecast .review-extras details[open]{display:contents}
+ #v-forecast .review-extras summary{grid-row:1}
+ #v-forecast .review-extras details::details-content{grid-column:1/-1;grid-row:2;min-width:0}
+}
