@@ -137,11 +137,6 @@ html body.workspace-sidebar:not(.is-home) .main-footer{color:#747b84;border-colo
   initial-value: 1;
 }
 @media screen and (prefers-reduced-motion:no-preference){
-  /* Separate roots restart the same full-page fade on direct forecast/Copilot navigation. */
-  html:not(:has(#loader)):has(> body[data-page="forecast"]),
-  body[data-page="agent"]:not(:has(#loader)){
-    animation:catalog-banner-enter .55s ease-out;
-  }
   body:not(:has(#loader)) :is(#v-dashboard, #v-discounts, #v-trend, #v-data):not([hidden]):has(.cp-hero){
     animation:market-photo-reveal .55s ease-out;
   }
