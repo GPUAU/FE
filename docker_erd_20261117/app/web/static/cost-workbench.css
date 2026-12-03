@@ -54,18 +54,9 @@ html body.cost-workbench .ca-upload-sub{font-size:13px;color:#747980}
 html body.cost-workbench .ca-file-action{color:#bd233a;text-decoration:underline;text-underline-offset:4px;font-weight:400}
 html body.cost-workbench .ca-file{font-size:13px;font-weight:400;color:#bd233a;overflow-wrap:anywhere;max-width:100%;margin-top:4px}
 html body.cost-workbench .ca-file:empty{display:none}
-html body.cost-workbench .ca-context-head{display:flex;align-items:baseline;gap:12px;margin:28px 0 20px}
-html body.cost-workbench .ca-context-head h3{font-size:19px;margin:0}
-html body.cost-workbench .ca-context-head>span{font-size:12px;color:#747980}
-html body.cost-workbench .ca-row{grid-template-columns:1.45fr 1fr;gap:24px}
 html body.cost-workbench .ca :is(.ca-row label,.ca-field){gap:8px;font-size:14px;font-weight:400;color:#4f555e;min-width:0}
 html body.cost-workbench .ca :is(.ca-row,.ca-field) :is(select,input){height:48px;border:1px solid #d8dce1;border-radius:0;background:#fff;box-shadow:none;font-size:15px;font-weight:400;color:#40464f;padding:0 12px;min-width:0;width:100%}
 html body.cost-workbench .ca :is(.ca-row,.ca-field) :is(input,select):focus{border-color:#505761;box-shadow:none}
-html body.cost-workbench .ca-number-wrap{display:block;position:relative}
-html body.cost-workbench .ca-number-wrap input{padding-right:37px;font-size:18px;appearance:textfield;-moz-appearance:textfield}
-html body.cost-workbench .ca-number-wrap input::-webkit-inner-spin-button{appearance:none}
-html body.cost-workbench .ca-number-wrap>span{position:absolute;right:13px;top:13px;color:#767c84;font-size:12px;pointer-events:none}
-html body.cost-workbench .ca-hint{font-size:12px;font-weight:400;line-height:1.75;color:#747980;margin:12px 0 0}
 html body.cost-workbench .ca-start-footer{display:flex;justify-content:space-between;gap:20px;align-items:center;border-top:1px solid #e3e5e8;margin-top:26px;padding-top:22px}
 html body.cost-workbench .ca-start-footer>span{font-size:12px;color:#747980;line-height:1.8;max-width:230px}
 html body.cost-workbench .ca-btn{border-radius:0;min-height:43px;padding:11px 17px;font-size:14px;font-weight:400;line-height:1.6;box-shadow:none}
