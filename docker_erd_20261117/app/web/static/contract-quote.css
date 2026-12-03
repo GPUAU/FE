@@ -12,7 +12,6 @@ html body.workspace-sidebar .cq-page{padding:0 0 40px;margin:0;max-width:none;mi
 .cq-page .cq-fields label{display:flex;flex-direction:column;gap:8px;line-height:1.6;min-width:0}
 html body.workspace-sidebar .cq-page .cq-fields :is(input,select){width:100%;min-width:0;height:46px;border:1px solid #d8dce1;background:#fff;color:#303640;font-size:15px;font-weight:400;padding:10px 12px;border-radius:0}
 .cq-fields small{font-size:13px;color:#72777f;font-weight:400;line-height:1.65}
-.cq-page .cq-source{font-size:13px;line-height:1.8;color:#676e78;border-left:2px solid #bcc1c8;background:#f5f6f7;padding:12px 14px;margin:18px 0 22px;overflow-wrap:anywhere}
 .cq-page [data-import-status]{font-size:14px;line-height:1.7;color:#676e78;margin:12px 0}.cq-page [data-import-status]:empty{display:none}
 .cq-discounts{border:0;border-top:1px solid var(--cp-line);margin:28px 0 24px;padding:18px 0 0;min-width:0}
 .cq-discounts legend{font-size:18px;font-weight:500;color:#303640;padding:0 10px 0 0}
@@ -23,7 +22,7 @@ html body.workspace-sidebar .cq-page .cq-calculate:hover{background:#be1730;bord
 .cq-output{min-width:0}.cq-empty{background:#f5f6f7;border-top:2px solid #282e35;padding:28px;min-height:300px}
 .cq-empty p{font-size:14px;line-height:1.85;margin-top:14px;color:#737b86}.cq-empty ul{padding-left:19px;margin:20px 0 0;line-height:2;font-size:14px;color:#737b86}
 .cq-result-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
-.cq-result-card{min-width:0;background:#fff;border:1px solid var(--cp-line);border-top:3px solid var(--cp-red);padding:24px 20px}.cq-result-card:nth-child(2){border-top-color:#343c48}
+.cq-result-card{min-width:0;padding:8px 0 0}
 .cq-term{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;gap:8px}.cq-page .cq-term h3{font-size:20px;font-weight:500;margin:0}
 .cq-term>span{font-size:13px;font-weight:400;color:#c31a33;background:#faf4f5;padding:4px 7px}.cq-result-card>small{font-size:13px;color:#72777f}
 .cq-total{display:block;color:#202124;font-size:clamp(24px,2.2vw,34px);font-weight:300;line-height:1.45;letter-spacing:-.04em;margin:8px 0 24px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
@@ -36,7 +35,7 @@ html body.workspace-sidebar .cq-page .cq-calculate:hover{background:#be1730;bord
 .cq-page .cq-error{color:#b42318;font-size:14px;line-height:1.7;margin-top:12px}.cq-page [data-export-status]{font-size:14px;margin-top:12px;color:#676e78}
 .cq-page [hidden]{display:none!important}.cq-page .mv-tablebox{max-width:100%;overflow:auto}.cq-market .mv{padding:0}
 @media(max-width:1400px){.cq-layout{grid-template-columns:1fr}.cq-panel{padding:24px}.cq-fields{grid-template-columns:repeat(3,minmax(0,1fr))}.cq-discounts .cq-fields{grid-template-columns:1fr 1fr}.cq-empty{min-height:0}.cq-result-grid{gap:24px}}
-@media(max-width:760px){.cq-fields{grid-template-columns:1fr 1fr}.cq-page .cq-path{gap:8px 10px;padding:15px}.cq-layout{gap:28px}.cq-panel,.cq-empty,.cq-assumptions,.cq-market{padding:20px}.cq-section-head{flex-wrap:wrap}.cq-result-card{padding:20px 16px}}
+@media(max-width:760px){.cq-fields{grid-template-columns:1fr 1fr}.cq-page .cq-path{gap:8px 10px;padding:15px}.cq-layout{gap:28px}.cq-panel,.cq-empty,.cq-assumptions,.cq-market{padding:20px}.cq-section-head{flex-wrap:wrap}}
 @media(max-width:540px){.cq-fields,.cq-discounts .cq-fields,.cq-result-grid{grid-template-columns:1fr}.cq-actions{align-items:stretch}.cq-actions .mv-btn{flex:1 1 auto}.cq-total{font-size:30px}}
 
 .cq-page input::placeholder{color:#9298a1;opacity:1;font-weight:400}
@@ -47,7 +46,7 @@ html body.workspace-sidebar .cq-page .cq-calculate:hover{background:#be1730;bord
 
 html body.workspace-sidebar .cp-page.cq-page .cq-benchmark-table{width:100%;min-width:900px;table-layout:fixed}html body.workspace-sidebar .cp-page.cq-page .cq-benchmark-table th{width:15%;padding:14px 12px;white-space:normal}html body.workspace-sidebar .cp-page.cq-page .cq-benchmark-table th:first-child{width:23%}html body.workspace-sidebar .cp-page.cq-page .cq-benchmark-table th:nth-child(2){width:17%}html body.workspace-sidebar .cp-page.cq-page .cq-benchmark-table th:last-child{width:15%}html body.workspace-sidebar .cp-page.cq-page .cq-benchmark-table td{padding:18px 12px;font-size:14px;font-weight:400;white-space:normal;overflow-wrap:anywhere}html body.workspace-sidebar .cp-page.cq-page .cq-benchmark-table td:first-child{min-width:0}html body.workspace-sidebar .cp-page.cq-page .cq-benchmark-table .cq-market-rate{color:#c31a33}
 
-.cq-benchmark{scroll-margin-top:95px}.cq-benchmark-jump{margin:18px 0 24px}.cq-benchmark-jump>span{font-size:14px;color:#676e78}
+.cq-benchmark{scroll-margin-top:95px}
 
 /* Secondary KRW amounts follow the shared display exchange rate. */
 .cq-page .cq-krw { display:block; color:#64748b; font-size:13px; font-weight:400; line-height:1.6; letter-spacing:0; margin-top:5px; font-variant-numeric:tabular-nums; }
