@@ -193,3 +193,20 @@ html body.research-catalog .rw-page{--cp-red:#e5233c;--cp-ink:#20242d;--cp-muted
 @media(max-width:420px) {
  .rw-record-summary strong {font-size:22px}
 }
+/* GPU 모델 표: 숫자 크기를 본문 수준으로 낮추고, 단가 범위를 한 줄로, 줄바꿈을 정리한다.
+   다른 시트의 .mv-table .cp-price>strong 규칙(0,4,3)보다 우선하도록 .mv-table.rw-model-table를 함께 쓴다. */
+html body .cp-page .mv-table.rw-model-table td{padding-top:16px;padding-bottom:16px;font-size:14px;line-height:1.5}
+html body .cp-page .mv-table.rw-model-table .cp-product b{font-size:17px;font-weight:600;letter-spacing:-.2px}
+html body .cp-page .mv-table.rw-model-table .cp-product img{width:24px;height:24px}
+html body .cp-page .mv-table.rw-model-table td>b{font-size:14px;font-weight:500;color:#253044}
+html body .cp-page .mv-table.rw-model-table td>span{display:block;margin-top:2px;font-size:12px;color:#758296}
+html body .cp-page .mv-table.rw-model-table td.cp-price>strong{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 6px;font-size:17px;font-weight:600;line-height:1.4;letter-spacing:-.2px;color:#253044;font-variant-numeric:tabular-nums}
+html body .cp-page .mv-table.rw-model-table td.cp-price>strong .rw-range-sep{color:#9aa3b0;font-weight:400}
+html body .cp-page .mv-table.rw-model-table td.cp-price>span{display:block;margin-top:2px;font-size:12px;color:#758296}
+html body .cp-page .mv-table.rw-model-table .rw-provider-list{display:flex;flex-wrap:wrap;gap:0;margin:0;font-size:14px;color:#253044}
+html body .cp-page .mv-table.rw-model-table .rw-provider-list>span{display:inline;margin:0;white-space:nowrap;font-size:14px;line-height:1.55;color:#253044}
+html body .cp-page .mv-table.rw-model-table .rw-provider-list>span:not(:last-child)::after{content:",";margin-right:6px}
+html body .cp-page .mv-table.rw-model-table .rw-missing{font-size:14px;color:#9aa3b0}
+html body .cp-page .mv-table.rw-model-table .rw-nowrap{white-space:nowrap;display:inline;margin:0;font-size:inherit;color:inherit}
+html body .cp-page .mv-table.rw-model-table .rw-model-empty td>b{color:#9aa3b0;font-weight:400}
+html body .cp-page .mv-table.rw-model-table .rw-model-empty .cp-product b{color:#5f6b7c}
