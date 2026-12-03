@@ -74,7 +74,7 @@
       description: '청구 내역을 확인하고 GPU 원가와 판매가격의 근거를 정리합니다.',
       hostId: 'costAgentHost', loading: '청구서 분석을 불러오고 있습니다.'
     });
-    const { mountAgentWorkspace } = await import('/static/cost-agent-ui.mjs?v=report-margin-target');
+    const { mountAgentWorkspace } = await import('/static/cost-agent-ui.mjs?v=result-report-1203');
     if (ticket !== revision || state.view !== 'cost' || current() !== 'agent') return;
     let models = [];
     try { models = (await api('/api/v1/catalog'))?.result?.models || []; } catch { /* 모델 목록 없이도 시작 가능 */ }

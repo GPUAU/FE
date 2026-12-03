@@ -196,10 +196,24 @@ test('result shows the verdict and opens the one-page report in a new tab', () =
     simulation: { hourlyCost: '2.52', candidatePrice: '3.15' }, assumptions: { target_rate: 0.2 }, market: null, terms: [], summary: [],
     approval: { verdict: '조건부', reasons: ['원가 중 공간 비중 5%가 업계 기준 34%와 크게 달라요'] } };
   const html = renderResult(done);
-  assert.ok(html.includes('권고: 조건부') && html.includes('업계 기준 34%'));
+  assert.ok(html.includes('<dl class="ca-verdict" data-level="mid"><dt>승인 검토</dt><dd>조건부</dd>') && html.includes('업계 기준 34%'));
+  assert.ok(!html.includes('권고:'));
   assert.ok(html.includes(`href="${reportPdfUrl('s1')}"`) && html.includes('target="_blank"') && html.includes('승인 보고서 PDF 저장'));
   assert.ok(reportHtmlUrl('s1').endsWith('/agent/sessions/s1/report.html'));
   assert.ok(reportPdfUrl('s1').endsWith('/agent/sessions/s1/report.html?print=1'));
+});
+
+test('result builds the price from cost plus margin and flags contract prices below cost', () => {
+  const done = { ...session, step: 'DONE', question: null, report_ready: true,
+    simulation: { hourlyCost: '2.52', candidatePrice: '6.05' }, assumptions: { target_rate: 0.58 }, market: null, summary: [],
+    terms: [{ years: 3, discount_rate: 0.15, price: 5.14 }, { years: 5, discount_rate: 0.6, price: 2.41 }] };
+  const html = renderResult(done);
+  assert.ok(html.includes('<strong>$3.53</strong>') && html.includes('매출 대비 58% · 목표 58%'));
+  assert.ok(html.includes('온디맨드 (제안가)') && html.includes('+$2.62'));
+  assert.ok(/<tr data-loss><th scope="row">5년 계약가<\/th>[\s\S]*?−\$0\.11<small>원가 미달<\/small>/.test(html));
+  assert.equal((html.match(/data-loss/g) || []).length, 1);
+  const missing = renderResult({ ...done, simulation: { candidatePrice: '6.05' }, terms: [] });
+  assert.ok(missing.includes('<span>마진</span><strong>—</strong>') && !missing.includes('data-loss'));
 });
 
 // ---------------------------------------------------------------- '!' 단계: 무게·사유·처리 방법

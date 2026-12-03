@@ -123,12 +123,6 @@ html body.cost-workbench .ca-live-feed li[aria-current=true] span:after{display:
 html body.cost-workbench .ca-live-feed li[data-kind=think] :is(i,b),html body.cost-workbench .ca-live-feed li[data-kind=tool] :is(i,b){color:#555d68}
 html body.cost-workbench .ca-timeline li[data-kind=think] b,html body.cost-workbench .ca-timeline li[data-kind=tool] b{color:#555d68}
 html body.cost-workbench .ca-timeline li[data-kind=think]:before,html body.cost-workbench .ca-timeline li[data-kind=tool]:before{background:#747980}
-html body.cost-workbench .ca-kpis{gap:0;border-top:1px solid #dde0e4;border-bottom:1px solid #dde0e4;margin:22px 0 26px}
-html body.cost-workbench .ca-kpis div{background:#fff;border-radius:0;border-right:1px solid #e3e5e8;padding:22px 18px}
-html body.cost-workbench .ca-kpis div:last-child{border-right:0}
-html body.cost-workbench .ca-kpis .ca-kpi-main{background:#f5f6f7}
-html body.cost-workbench .ca-kpis strong{font-size:34px;font-weight:300;letter-spacing:-.045em}
-html body.cost-workbench .ca-kpis span{font-weight:400}
 html body.cost-workbench .ca-side{border:0;border-top:2px solid #df1b36;border-radius:0;box-shadow:none;background:#f5f6f7;max-height:calc(100dvh - 112px);overflow:auto;scrollbar-width:thin}
 html body.cost-workbench .ca-side h4{font-size:19px;font-weight:400;margin:0 0 15px}
 html body.cost-workbench .ca-group>p{font-size:12px;font-weight:400;letter-spacing:0}
@@ -137,11 +131,10 @@ html body.cost-workbench .ca :is(.ca-llm summary,.ca-activity summary,.ca-error,
 html body.cost-workbench .ca-llm pre{border-radius:0;background:#eceef1}
 html body.cost-workbench .ca .ca-eyebrow{font-size:13px;font-weight:400;color:#bd233a;letter-spacing:0;margin:0 0 8px}
 html body.cost-workbench .ca-run .ca-grid{grid-template-columns:minmax(0,1fr) 300px;gap:32px}
-html body.cost-workbench .ca-me b{border-radius:0;font-weight:400}
 html body.cost-workbench .ca-enter .ca-kpis>div{animation:none}
 @media(min-width:1550px){html body.cost-workbench .ca-start{grid-template-columns:minmax(0,1fr) 340px;gap:48px}html body.cost-workbench .ca-start-aside{padding:28px}html body.cost-workbench .ca-drop{min-height:250px}}
 @media(max-width:1150px){html body.cost-workbench .ca-start{grid-template-columns:minmax(0,1fr) 270px;gap:26px}html body.cost-workbench .ca-start-aside{padding:21px}html body.cost-workbench .ca-start-footer{align-items:flex-end}html body.cost-workbench .ca-start-footer>span{max-width:170px}html body.cost-workbench .ca-start-footer .ca-btn{gap:12px}}
 @media(max-width:1050px){html body.workspace-sidebar.cost-workbench:not(.is-home){--cw-gutter:24px}html body.cost-workbench .ca-run .ca-grid{grid-template-columns:1fr}html body.cost-workbench .ca-side{position:static;max-height:none}}
 @media(max-width:900px){html body.cost-workbench .ca-start{grid-template-columns:1fr;gap:32px}html body.cost-workbench .ca-start-aside{padding:24px}html body.cost-workbench .ca-deliverables{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}html body.cost-workbench .ca-deliverables dd{margin-left:0}html body.cost-workbench .ca-report-note{max-width:380px}html body.cost-workbench .ca-start-footer>span{max-width:none}}
-@media(max-width:520px){html body.workspace-sidebar.cost-workbench:not(.is-home){--cw-gutter:20px}html body.workspace-sidebar.invoice-analysis .cost-tabs-in{gap:25px}html body.workspace-sidebar.invoice-analysis .cost-tabs .ct-title{font-size:14px}html body.cost-workbench .ca h2{font-size:23px}html body.cost-workbench .ca-row{grid-template-columns:1fr;gap:22px}html body.cost-workbench .ca-start-footer{display:grid;gap:14px}html body.cost-workbench .ca-start-footer .ca-btn{justify-content:space-between;width:100%}html body.cost-workbench .ca-deliverables{grid-template-columns:1fr;gap:0}html body.cost-workbench .ca-deliverables dd{margin-left:27px}html body.cost-workbench .ca-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}html body.cost-workbench .ca-head{flex-wrap:wrap}html body.cost-workbench .ca-card{padding:20px}html body.cost-workbench .ca-kpis strong{font-size:29px}}
+@media(max-width:520px){html body.workspace-sidebar.cost-workbench:not(.is-home){--cw-gutter:20px}html body.workspace-sidebar.invoice-analysis .cost-tabs-in{gap:25px}html body.workspace-sidebar.invoice-analysis .cost-tabs .ct-title{font-size:14px}html body.cost-workbench .ca h2{font-size:23px}html body.cost-workbench .ca-row{grid-template-columns:1fr;gap:22px}html body.cost-workbench .ca-start-footer{display:grid;gap:14px}html body.cost-workbench .ca-start-footer .ca-btn{justify-content:space-between;width:100%}html body.cost-workbench .ca-deliverables{grid-template-columns:1fr;gap:0}html body.cost-workbench .ca-deliverables dd{margin-left:27px}html body.cost-workbench .ca-head{flex-wrap:wrap}html body.cost-workbench .ca-card{padding:20px}}
 @media(prefers-reduced-motion:reduce){html body.cost-workbench .ca-orb{animation:none}}
