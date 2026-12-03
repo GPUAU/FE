@@ -3,7 +3,7 @@
  'use strict';
  const standalone=location.pathname.endsWith('/public-data.html')||location.pathname.replace(/\/$/,'')==='/public-data';
  const groups=[
-  ['시세 분석','bar-chart-line',[['catalog','GPU 탐색·가격 비교'],['dashboard','사업자 비교'],['trend','가격 이력'],['data','수집 데이터·품질']]],
+  ['시세 분석','bar-chart-line',[['catalog','GPU 탐색·가격 비교'],['dashboard','사업자 비교'],['trend','가격 이력']]],
   ['원가·견적 분석','calculator',[['cost','원가·제안가'],['discounts','계약 할인·견적'],['forecast','장기계약 시뮬레이션']]],
  ];
  const icon=name=>`<img src="/static/icons/${name}.svg" alt="" width="18" height="18">`;
