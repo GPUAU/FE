@@ -526,15 +526,10 @@ const VERDICT_TONE = { 재검토: 'high', 조건부: 'mid' };
 const num = v => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 const signedUsd = d => (d == null ? '—' : `${d < 0 ? '−' : '+'}${usd(Math.abs(d))}`);
 
-/** 가격 구성: 원가 + 마진 = 제안가, 그 아래 계약 기간별 가격과 원가 대비 차이. */
+/** 계약 기간별 가격과 원가 대비 차이. 제안가는 머리글, 원가 구성은 원가 기준표에서 보여 준다. */
 function renderPricing(s) {
   const r = s.simulation || {};
-  const a = s.assumptions || {};
   const cost = num(r.hourlyCost), price = num(r.candidatePrice);
-  const margin = cost != null && price != null ? price - cost : null;
-  const marginRate = margin != null && price > 0 ? Math.round((margin / price) * 100) : null;
-  const target = a.target_rate != null ? Math.round(a.target_rate * 100) : null;
-  const marginNote = [marginRate != null ? `매출 대비 ${marginRate}%` : '', target != null ? `목표 ${target}%` : ''].filter(Boolean).join(' · ');
   const rows = [{ label: '온디맨드 (제안가)', discount: null, price }, ...(s.terms || []).map(t => ({ label: `${t.years}년 계약가`, discount: t.discount_rate, price: num(t.price) }))];
   const termRows = rows.map(t => {
     const diff = cost != null && t.price != null ? t.price - cost : null;
@@ -544,16 +539,7 @@ function renderPricing(s) {
       <td class="ca-num">${usd(t.price)}</td>
       <td class="ca-num">${signedUsd(diff)}${loss ? '<small>원가 미달</small>' : ''}</td></tr>`;
   }).join('');
-  return `<section class="ca-kpis" aria-label="가격 구성">
-      <div class="ca-build">
-        <div><span>GPU·시간당 원가</span><strong data-count="${esc(r.hourlyCost)}" data-fmt="usd">${usd(r.hourlyCost)}</strong></div>
-        <i aria-hidden="true">+</i>
-        <div><span>마진</span><strong>${usd(margin)}</strong>${marginNote ? `<small>${esc(marginNote)}</small>` : ''}</div>
-        <i aria-hidden="true">=</i>
-        <div class="ca-kpi-main"><span>제안가</span><strong data-count="${esc(r.candidatePrice)}" data-fmt="usd">${usd(r.candidatePrice)}</strong></div>
-      </div>
-    </section>
-    <h4>계약 기간별 가격</h4>
+  return `<h4>계약 기간별 가격</h4>
     <table class="ca-terms"><thead><tr><th scope="col">구분</th><th scope="col">할인</th><th scope="col" class="ca-num">GPU·시간당 가격</th><th scope="col" class="ca-num">원가 대비</th></tr></thead>
       <tbody>${termRows}</tbody></table>`;
 }
@@ -780,21 +766,6 @@ function updateStepper(root, s, open = null) {
   }
 }
 
-function countUp(root) {
-  root.querySelectorAll('[data-count]').forEach(el => {
-    const to = Number(el.dataset.count);
-    if (!Number.isFinite(to)) return;
-    const fmt = el.dataset.fmt === 'pct' ? v => `${Math.round(v)}%` : v => `$${v.toFixed(2)}`;
-    const t0 = performance.now();
-    const tick = now => {
-      const k = Math.min(1, (now - t0) / 800);
-      el.textContent = fmt(to * (1 - Math.pow(1 - k, 3)));
-      if (k < 1) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  });
-}
-
 export function mountAgentWorkspace({ host, models = [], onReviewSensitivity, onResult, onInvalidate, fetchImpl = fetch }) {
   disposeMount();
   const mountId = ++activeMount;
@@ -843,7 +814,6 @@ export function mountAgentWorkspace({ host, models = [], onReviewSensitivity, on
       card.addEventListener('change', () => syncShowFor(card));  // select를 바꾸면 조건부 입력칸을 다시 맞춘다
     }
     if (!session) wireStart();
-    if (opts.enter && !reducedMotion()) countUp(host);
   };
 
   /** 서버 응답을 기다리는 동안: 현재 단계를 진행 중으로 두고 작업 문구를 순환한다. */

@@ -75,14 +75,14 @@ test('summary panel shows confirmed facts and escapes the LLM disclosure', () =>
   assert.ok(html.includes('#NUM &lt;x&gt;'));
 });
 
-test('result shows KPIs, market position marker, terms and actions', () => {
+test('result shows the price, market position marker, terms and actions', () => {
   const done = { ...session, step: 'DONE', question: null, report_ready: true, simulation: {
     hourlyCost: '2.52', candidatePrice: '6.05', annualCost: '565125.12',
     appliedAssumptions: { gpuCount: 32, utilization: '0.8' } },
     assumptions: { model_name: 'H100', target_rate: 0.58 }, market: { count: 22, providers: 4, min: 3.99, median: 6.05, max: 10, candidate: 6.05, position: '사업자 중앙값 수준' },
     terms: [{ years: 3, discount_rate: 0.15, price: 5.14 }], summary: ['요약'] };
   const html = renderResult(done);
-  assert.ok(html.includes('제안가 $6.05') && html.includes('58%') && html.includes('3년 계약가'));
+  assert.ok(html.includes('제안가 $6.05') && html.includes('3년 계약가'));
   assert.ok(html.includes(reportUrl('s1')) && html.includes('data-ca-send'));
   assert.ok(renderMarket(done.market).includes('class="ca-me"'));
   assert.ok(renderWorkspace(done).includes('모든 단계를 마쳤습니다'));
@@ -151,7 +151,7 @@ test('completed workspace shows questions and results with activity below and no
   const question = renderWorkspace(session);
   assert.ok(question.includes('data-qid="q1"') && question.includes('ca-activity'));
   const result = renderWorkspace({...session, step:'DONE', question:null, simulation:{hourlyCost:2,candidatePrice:3}, terms:[], summary:[]});
-  assert.ok(result.includes('class="ca-kpis"') && result.includes('ca-activity'));
+  assert.ok(result.includes('class="ca-terms"') && result.includes('ca-activity'));
   for (const html of [question,result]) {
     assert.ok(!html.includes('data-ca-countdown') && !html.includes('data-ca-continue') && !html.includes('data-ca-review'));
   }
@@ -205,17 +205,19 @@ test('result shows the verdict and opens the one-page report in a new tab', () =
   assert.ok(reportPdfUrl('s1').endsWith('/agent/sessions/s1/report.html?print=1'));
 });
 
-test('result builds the price from cost plus margin and flags contract prices below cost', () => {
+test('result shows contract prices against cost without the cost + margin breakdown', () => {
   const done = { ...session, step: 'DONE', question: null, report_ready: true,
     simulation: { hourlyCost: '2.52', candidatePrice: '6.05' }, assumptions: { target_rate: 0.58 }, market: null, summary: [],
     terms: [{ years: 3, discount_rate: 0.15, price: 5.14 }, { years: 5, discount_rate: 0.6, price: 2.41 }] };
   const html = renderResult(done);
-  assert.ok(html.includes('<strong>$3.53</strong>') && html.includes('매출 대비 58% · 목표 58%'));
+  // 원가 + 마진 = 제안가 구성은 없앴다 (#132). 제안가는 머리글에만 보인다
+  assert.ok(!html.includes('ca-build') && !html.includes('<span>마진</span>') && !html.includes('매출 대비'));
+  assert.ok(html.includes('<span>GPU·시간당 제안가</span><strong>$6.05</strong>'));
   assert.ok(html.includes('온디맨드 (제안가)') && html.includes('+$2.62'));
   assert.ok(/<tr data-loss><th scope="row">5년 계약가<\/th>[\s\S]*?−\$0\.11<small>원가 미달<\/small>/.test(html));
   assert.equal((html.match(/data-loss/g) || []).length, 1);
   const missing = renderResult({ ...done, simulation: { candidatePrice: '6.05' }, terms: [] });
-  assert.ok(missing.includes('<span>마진</span><strong>—</strong>') && !missing.includes('data-loss'));
+  assert.ok(missing.includes('온디맨드 (제안가)') && !missing.includes('data-loss'));
 });
 
 // ---------------------------------------------------------------- '!' 단계: 무게·사유·처리 방법
