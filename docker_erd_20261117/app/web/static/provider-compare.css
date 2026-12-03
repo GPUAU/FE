@@ -27,13 +27,10 @@ html body.workspace-sidebar .cp-page.rw-pair-page .rw-pair-gap[data-dir="low"]{c
 html body.workspace-sidebar .cp-page.rw-pair-page .rw-pair-card .mv-btn{border-radius:0}
 
 /* 참고 안내: 회색 상자·빨간 세로선 → 표 아래 주석처럼 한 줄 */
-html body.workspace-sidebar .cp-page.rw-pair-page .cp-context{background:none;border:0;border-radius:0;padding:12px 0 0;margin:0 0 8px;color:var(--pc-muted)}
+html body.workspace-sidebar .cp-page.rw-pair-page .cp-context{background:none;border:0;border-radius:0;padding:12px 0 0;margin:0 0 40px;color:var(--pc-muted)}
 html body.workspace-sidebar .cp-page.rw-pair-page .cp-context>p{display:block;font-size:12.5px;line-height:1.8}
 html body.workspace-sidebar .cp-page.rw-pair-page .cp-context>p b{font-weight:600;color:var(--pc-ink2);margin-right:8px}
 
-/* 가격 차트: 상자 → 위 굵은 선만 */
-html body.workspace-sidebar .cp-page.rw-pair-page .rw-chart-card{border:0;border-top:1px solid var(--pc-ink);border-radius:0;box-shadow:none;background:none;padding:18px 0 8px;margin-block:40px 32px}
-html body.workspace-sidebar .cp-page.rw-pair-page .rw-chart-card h2{font-size:20px;font-weight:500}
 
 /* 상품 구성 표: 회색 항목 칸 없이, 두 상품이 다른 행만 표시 */
 html body.workspace-sidebar .cp-page.rw-pair-page .rw-spec-table tbody th{background:none;font-weight:400;color:var(--pc-ink2);padding:14px 16px 14px 0}
