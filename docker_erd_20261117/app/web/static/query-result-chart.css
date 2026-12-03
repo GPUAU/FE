@@ -5,7 +5,7 @@
   /* 색약 검사를 통과한 범주 팔레트 (순서 고정). 대비가 낮은 색은 범례 값·끝 라벨·표 보기로 보완한다 */
   --qrc-series-1: #2a78d6; --qrc-series-2: #eb6834; --qrc-series-3: #1baf7a; --qrc-series-4: #eda100;
   --qrc-series-5: #e87ba4; --qrc-series-6: #008300; --qrc-series-7: #6250d6; --qrc-series-8: #e34948;
-  /* 사이트 본문 글꼴(sk-theme.css의 Pretendard). sk-typography.css가 Noto Sans KR로 덮어써도 그래프는 Pretendard로 */
+  /* 사이트 본문 글꼴과 같은 Pretendard (sk-theme.css의 @font-face) */
   font-family: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   font-feature-settings: "tnum"; letter-spacing: -0.01em;
 }

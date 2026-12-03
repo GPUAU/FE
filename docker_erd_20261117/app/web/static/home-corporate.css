@@ -12,7 +12,7 @@ html body.workspace-sidebar .ho-corporate .hc-hero{height:clamp(600px,calc(100sv
 .hc-hero-copy{position:absolute;left:clamp(30px,5vw,84px);top:50%;transform:translateY(-52%);right:24px}
 html body.workspace-sidebar .ho-corporate .hc-hero .hc-eyebrow{color:#fff;letter-spacing:.08em;margin:0 0 27px;font-size:14px;display:flex;align-items:center;gap:13px}
 .hc-hero .hc-eyebrow:before{content:'';height:2px;width:32px;background:#ff3049}
-html body.workspace-sidebar .ho-corporate .hc-hero h1{font-size:clamp(38px,4.2vw,64px);line-height:1.38;letter-spacing:-.06em;font-weight:300;margin:0;color:#fff}
+html body.workspace-sidebar .ho-corporate .hc-hero h1{font-size:clamp(38px,4.2vw,64px);line-height:1.38;letter-spacing:-.035em;font-weight:300;margin:0;color:#fff}
 html body.workspace-sidebar .ho-corporate .hc-hero h1 em{font-weight:500;color:#fff;background:none;font-style:normal}
 html body.workspace-sidebar .ho-corporate .hc-hero-lead{font-size:17px;font-weight:300;line-height:1.9;color:#eceef0;margin:27px 0 31px}
 .hc-hero-actions{display:flex;align-items:center;gap:12px}

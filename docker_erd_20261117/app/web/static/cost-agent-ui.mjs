@@ -119,10 +119,13 @@ export const reportPdfUrl = id => `${reportHtmlUrl(id)}?print=1`;
 // ------------------------------------------------------------------ 진행률
 export function progressOf(s) {
   const board = s?.board || [];
-  const done = board.filter(b => b.status === 'DONE' || b.status === 'WARNING').length;
+  const finished = s?.step === 'DONE';
   const total = board.length || STEP_ORDER.length;
+  // 끝난 세션은 중단된 단계만 빼고 모두 마친 것으로 센다 (승인 검토가 '확인 대기'로 남아도 7/8로 보이지 않게)
+  const done = finished ? board.filter(b => b.status !== 'ERROR').length
+    : board.filter(b => b.status === 'DONE' || b.status === 'WARNING').length;
   const cur = board.find(b => b.key === s?.step) || board.find(b => ['WAITING', 'RUNNING', 'ERROR'].includes(b.status));
-  return { done, total, pct: Math.round((done / total) * 100), current: cur || null, finished: s?.step === 'DONE' };
+  return { done, total, pct: Math.round((done / total) * 100), current: cur || null, finished };
 }
 
 // ------------------------------------------------------------------ 시작 화면
@@ -138,12 +141,6 @@ export function renderStart(models = []) {
         <small>XLSX, CSV, PDF (스캔본은 서버 안에서 OCR) · 파일당 최대 5MB · 여러 개를 함께 올리면 원가 기준표로 합칩니다</small>
         <span class="ca-file" data-ca-filename aria-live="polite"></span>
       </label>
-      <div class="ca-context-head"><h3>GPU 정보</h3><span>선택 입력</span></div>
-      <div class="ca-row">
-        <label>GPU 모델<select data-ca-model><option value="">분석 중에 확인</option>${models.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select></label>
-        <label>GPU 수<span class="ca-number-wrap"><input type="number" min="1" inputmode="numeric" data-ca-gpu placeholder="수량 입력"><span aria-hidden="true">장</span></span></label>
-      </div>
-      <p class="ca-hint">아직 정해지지 않았다면 비워 두세요. 분석 과정에서 확인할 수 있습니다.</p>
       <div class="ca-start-footer"><span>파일 등록 후 분석을 시작할 수 있습니다.</span><button type="button" class="ca-btn ca-btn-primary" data-ca-start disabled>청구서 분석 시작 <span aria-hidden="true">→</span></button></div>
       <div class="ca-error" data-ca-error role="alert"></div>
     </div>
@@ -170,8 +167,11 @@ export function shortSummary(text) {
 const DOT_ICONS = '<svg class="ca-ic ca-ic-check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.4l3 3 6-6.4"/></svg>'
   + '<span class="ca-ic ca-ic-warn" aria-hidden="true">!</span><span class="ca-ic ca-ic-err" aria-hidden="true">×</span>';
 
-function stepHead(p) {
-  if (p.finished) return '<span class="ca-head-ic" data-status="DONE" aria-hidden="true"></span><strong>모든 단계를 마쳤습니다</strong>';
+function stepHead(p, s) {
+  if (p.finished) {
+    const n = s?.approval ? (s.approval.findings?.length || s.approval.reasons?.length || 0) : 0;
+    return `<span class="ca-head-ic" data-status="${n ? 'WARNING' : 'DONE'}" aria-hidden="true"></span><strong>${n ? `완료 · 확인할 점 ${n}개` : '모든 단계를 마쳤습니다'}</strong>`;
+  }
   const st = p.current?.status || 'RUNNING';
   return `<span class="ca-head-ic" data-status="${esc(st)}" aria-hidden="true"></span><strong>${esc(p.current?.title || '준비 중')}</strong><span class="ca-state" data-status="${esc(st)}">${esc(STATUS_LABEL[st] || '진행 중')}</span>`;
 }
@@ -242,17 +242,22 @@ export function renderFlagPanel(s, open) {
   </div>`;
 }
 
+/** 부서 문서로 시작한 세션은 '청구서' 대신 '문서'로 부른다. */
+const isDocs = s => Boolean(s?.docs?.length);
+const stepTitle = (b, s) => (b.key === 'ANALYZE' && isDocs(s) ? '문서 분석' : b.title);
+const resetLabel = s => (isDocs(s) ? '새 문서로 시작' : '새 청구서로 시작');
+
 export function renderStepper(s, open = null) {
   const p = progressOf(s);
   const board = s.board || [];
   return `<div class="ca-progress" aria-label="진행 상황"${p.finished ? ' data-finished' : ''}>
     <div class="ca-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p.pct}"><i style="width:${p.pct}%"></i></div>
-    <div class="ca-progress-top"><div class="ca-head">${stepHead(p)}</div>
-      <div class="ca-meta"><span class="ca-elapsed" data-ca-elapsed></span><span class="ca-pct">${p.done}/${p.total} 단계 · ${p.pct}%</span></div></div>
+    <div class="ca-progress-top"><div class="ca-head">${stepHead(p, s)}</div>
+      <div class="ca-meta"><span class="ca-elapsed" data-ca-elapsed></span><span class="ca-pct">${p.finished ? `${p.done}/${p.total} 단계` : `${p.done}/${p.total} 단계 · ${p.pct}%`}</span></div></div>
     <ol class="ca-steps">${board.map((b, i) => `<li data-status="${esc(b.status)}" data-level="${stepLevel(b, s) || ''}"${b.key === s.step ? ' aria-current="step"' : ''}>
       <span class="ca-line" aria-hidden="true"><i></i></span>
       <span class="ca-dot" aria-hidden="true"><span class="ca-ic ca-num">${i + 1}</span>${DOT_ICONS}</span>
-      <span class="ca-step-title">${esc(b.title)}</span>
+      <span class="ca-step-title">${esc(stepTitle(b, s))}</span>
       <span class="ca-step-sum" title="${esc(b.summary || '')}">${esc(shortSummary(b.summary) || STATUS_LABEL[b.status] || '')}</span>
       <span class="ca-flag-slot">${flagButton(b, s, open)}</span></li>`).join('')}</ol>
     <div class="ca-flag-panel-slot" id="ca-flag-panel">${renderFlagPanel(s, open)}</div>
@@ -274,6 +279,53 @@ function fieldInput(f, currency) {
   return `<label class="ca-field" for="${id}" data-show-for="${esc((f.show_for || []).join(','))}"><span>${esc(f.label)}</span>${control}${f.hint ? `<small>${esc(f.hint)}</small>` : ''}</label>`;
 }
 
+const DOC_FILE = /\.(pdf|xlsx|xls|csv)$/i;
+/** 부서 문서 파일명을 '01 구매팀'처럼 짧게. 전체 이름은 툴팁으로 남긴다. */
+export function docLabel(name) {
+  const m = String(name || '').match(/^(\d+)_([^_]+)_(.+)\.\w+$/);
+  return m ? { short: `${m[1]} ${m[2]}`, title: m[3] } : { short: String(name || '').replace(DOC_FILE, ''), title: String(name || '') };
+}
+
+/**
+ * 가정값 칸의 근거 문구를 나눈다. 서버 형식: '문서1 · 문서2 · 사내 문서 · 문장 교차 확인 일치 (문서 32장)'.
+ * 문서 → docs, '문장 교차 확인 일치/불일치' → check, 그 밖의 문구(외부 기준·예시값 안내) → notes.
+ */
+export function parseHint(hint) {
+  const out = { docs: [], grade: '', check: null, notes: [] };
+  for (const raw of String(hint || '').split(' · ').map(x => x.trim()).filter(Boolean)) {
+    const prose = raw.match(/^문장 교차 확인 (일치|불일치)\s*(?:\((.*)\))?\s*(.*)$/);
+    if (prose) {
+      const inner = (prose[2] || '').replace(/^.*\.(pdf|xlsx|xls|csv)\s*/i, '');  // 괄호 안 파일명은 빼고 값만
+      out.check = { ok: prose[1] === '일치', value: inner, rest: prose[3] || '' };
+    } else if (DOC_FILE.test(raw)) out.docs.push(raw);
+    else if (/^사내 문서/.test(raw)) {
+      out.grade = '사내 문서';
+      const extra = raw.replace(/^사내 문서\s*/, '').replace(/^\((.*)\)$/, '$1');
+      if (extra) out.notes.push(extra);
+    } else out.notes.push(raw);
+  }
+  return out;
+}
+
+/** 가정값 표의 한 줄: 항목 · 값 · 근거 문서 · 교차 확인. 근거가 문서가 아니면(제안값 안내 등) 그 문구를 그대로 둔다. */
+function fieldRow(f, currency) {
+  const id = `ca-f-${esc(f.name)}`;
+  const value = f.value ?? '';
+  const control = f.type === 'select'
+    ? `<select id="${id}" name="${esc(f.name)}">${f.value == null ? '<option value="">선택</option>' : ''}${f.options.map(o => `<option value="${esc(o.value)}" ${String(o.value) === String(value) ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>`
+    : `<input id="${id}" name="${esc(f.name)}" type="${f.type === 'number' ? 'number' : 'text'}" step="any" placeholder="${esc(fieldPlaceholder(f, currency))}" value="${esc(value)}" ${f.required ? 'required' : ''}>`;
+  const h = parseHint(f.hint);
+  const docs = h.docs.map(d => { const l = docLabel(d); return `<span class="ca-src-doc" title="${esc(d)}">${esc(l.short)}</span>`; }).join('');
+  const check = h.check
+    ? `<span class="ca-src-check" data-ok="${h.check.ok}">${h.check.ok ? '문장과 일치' : '표와 문장 다름'}${h.check.value ? ` · ${esc(h.check.value)}` : ''}</span>${h.check.rest ? `<small>${esc(h.check.rest)}</small>` : ''}`
+    : '';
+  const notes = h.notes.map(n => `<small>${esc(n)}</small>`).join('');
+  return `<label class="ca-field ca-frow" for="${id}" data-show-for="${esc((f.show_for || []).join(','))}">
+    <span class="ca-frow-k">${esc(f.label)}</span>${control}
+    <span class="ca-frow-src">${docs || (h.grade ? '' : '<span class="ca-muted">—</span>')}${notes}</span>
+    <span class="ca-frow-check">${check}</span></label>`;
+}
+
 // ------------------------------------------------------------------ 승인 검토 카드
 // 막는 것(재검토)은 '제안대로 고치기 / 돌아가서 고치기 / 이대로 진행(사유 칩)' 중 하나, 참고(조건부)는 확인만 (보고서에 단서로).
 const isReview = q => q.step === 'REVIEW' && q.fields.some(f => f.meta?.kind);
@@ -287,6 +339,48 @@ export function reviewRemaining(blocks) {
     if (!b.chip) return true;
     return b.chip === 'other' && !String(b.text || '').trim();
   }).length;
+}
+
+// ------------------------------------------------------------------ 이전 단계로 돌아가기 · 고치러 온 이유
+// 서버(orchestrator.back_target)와 같은 규칙: 담당자가 이미 답한 단계 중 바로 앞의 것으로 돌아간다
+export const BACK = '__back__';
+const BACK_ORDER = ['MISSING', 'ASSUMPTIONS', 'MARKET', 'TERMS', 'REVIEW'];
+
+/** 이 질문에서 돌아갈 단계 키 (없으면 null). */
+export function backTarget(s, step) {
+  const i = BACK_ORDER.indexOf(step);
+  if (i <= 0) return null;
+  const done = new Set(s?.answered || []);
+  return [...BACK_ORDER.slice(0, i)].reverse().find(k => done.has(k)) || null;
+}
+
+function backButton(s, q) {
+  const to = backTarget(s, q.step);
+  if (!to) return '';
+  const title = s?.board?.find(b => b.key === to)?.title || STEP_TITLES[to] || to;
+  return `<button type="button" class="ca-btn ca-btn-text ca-back" data-back title="넣었던 값은 그대로 채워져 있어요">← '${esc(title)}' 단계로 돌아가기</button>`;
+}
+
+/** 승인 검토에서 '돌아가서 고치기'로 온 단계: 무엇 때문에 왔고 여기서 무엇을 바꾸면 되는지. */
+export function renderFixContext(s, q) {
+  const items = (s?.fix_context || []).filter(x => x.step === q.step);
+  if (!items.length) return '';
+  return `<div class="ca-fixctx" role="note"><p class="ca-fixctx-k">승인 검토에서 고치러 왔어요</p>
+    <ol>${items.map(x => `<li><b>${esc(x.message)}</b><span>→ ${esc(x.todo)}</span></li>`).join('')}</ol>
+    <small>고친 뒤 계속하면 다시 승인 검토로 돌아가요.</small></div>`;
+}
+
+// 고치기를 고르면 완료 버튼이 보고서를 만들지 않고 그 단계로 돌아간다. 여러 개면 서버가 가장 앞 단계로 간다 (FIX_ORDER)
+const FIX_STEP_ORDER = ['누락 확인', '기준표 확인', '가정값 확인', '시장 비교', '기간별 가격'];
+
+/** 승인 검토 완료 버튼 문구와 안내: 고치기를 하나라도 골랐으면 '…단계로 돌아가 고치기'. */
+export function reviewSubmit(decisions, submitLabel) {
+  const steps = decisions.filter(d => d.value === 'fix' && d.step).map(d => d.step);
+  if (!steps.length) return { fix: false, label: submitLabel, note: '' };
+  const rank = t => { const i = FIX_STEP_ORDER.indexOf(t); return i < 0 ? 99 : i; };
+  const first = [...steps].sort((a, b) => rank(a) - rank(b))[0];
+  return { fix: true, label: `'${first}' 단계로 돌아가 고치기`,
+    note: `고치기 ${steps.length}개 · '${first}' 단계부터 다시 계산한 뒤 이 화면으로 돌아와요. 보고서는 그다음에 만들어요` };
 }
 
 export function renderReview(q, s) {
@@ -304,8 +398,9 @@ export function renderReview(q, s) {
     const chipF = byName[`reason:${c}`], textF = byName[`reason_text:${c}`];
     return `<article class="ca-rv-item" data-code="${esc(c)}">
       <div class="ca-rv-row"><span class="ca-rv-level">${esc(m.level || '재검토')}</span><p class="ca-rv-msg">${esc(m.message)}</p></div>
+      ${m.todo ? `<p class="ca-rv-todo" data-rv-when-fix="${esc(f.name)}" ${f.value === 'fix' ? '' : 'hidden'}>→ '${esc(m.fix_step)}'에서: ${esc(m.todo)}</p>` : ''}
       ${sug ? `<div class="ca-rv-sug"><span class="ca-rv-sug-k">권장 조치</span><div><b>${esc(sug.label)}</b><small>${esc(sug.effect)}</small></div></div>` : ''}
-      <input type="hidden" name="${esc(f.name)}" value="${esc(f.value ?? '')}" data-rv>
+      <input type="hidden" name="${esc(f.name)}" value="${esc(f.value ?? '')}" data-rv data-fix-step="${esc(m.fix_step || '')}">
       <div class="ca-rv-actions" role="radiogroup" aria-label="처리 방법">${f.options.map(o => `<button type="button" class="ca-rv-act" role="radio" data-rv-set="${esc(f.name)}" data-value="${esc(o.value)}" aria-pressed="${String(o.value) === String(f.value)}"><b>${esc(o.label)}</b><small>${esc(o.value === 'fix' && m.fix_step ? `'${m.fix_step}' 단계로` : RV_ACTION_HINT[o.value] || '')}</small></button>`).join('')}</div>
       ${chipF ? `<div class="ca-rv-chips" data-rv-when="${esc(f.name)}" ${f.value === 'proceed' ? '' : 'hidden'}><span>진행 사유</span>${chipF.options.map(o => `<label class="ca-chip"><input type="radio" name="${esc(chipF.name)}" value="${esc(o.value)}" data-rv ${String(o.value) === String(chipF.value) ? 'checked' : ''}><span>${esc(o.label)}</span></label>`).join('')}
         ${textF ? `<input type="text" class="ca-rv-text" name="${esc(textF.name)}" value="${esc(textF.value ?? '')}" placeholder="사유를 짧게 적어 주세요" maxlength="80" data-rv data-rv-other="${esc(chipF.name)}" ${chipF.value === 'other' ? '' : 'hidden'}>` : ''}</div>` : ''}
@@ -313,8 +408,8 @@ export function renderReview(q, s) {
   };
   const noteRow = f => {
     const canFix = f.options.some(o => o.value === 'fix');
-    return `<li class="ca-rv-note" data-code="${esc(code(f))}"><span>${esc(f.meta.message)}</span>
-      <input type="hidden" name="${esc(f.name)}" value="${esc(f.value ?? 'ack')}" data-rv>
+    return `<li class="ca-rv-note" data-code="${esc(code(f))}"><span>${esc(f.meta.message)}${canFix && f.meta.todo ? `<small class="ca-rv-todo" data-rv-when-fix="${esc(f.name)}" ${f.value === 'fix' ? '' : 'hidden'}>→ '${esc(f.meta.fix_step)}'에서: ${esc(f.meta.todo)}</small>` : ''}</span>
+      <input type="hidden" name="${esc(f.name)}" value="${esc(f.value ?? 'ack')}" data-rv data-fix-step="${esc(f.meta.fix_step || '')}">
       ${canFix ? `<button type="button" class="ca-btn ca-btn-text ca-rv-fix" data-rv-toggle="${esc(f.name)}" aria-pressed="${f.value === 'fix'}" title="'${esc(f.meta.fix_step)}' 단계로 돌아가 고쳐요">고치기 →</button>` : ''}</li>`;
   };
   return `<div class="ca-card ca-question ca-review" role="form" aria-label="${esc(q.title)}" data-qid="${esc(q.id)}">
@@ -324,7 +419,10 @@ export function renderReview(q, s) {
     ${blocks.length ? `<section class="ca-rv-section"><h4><i class="ca-rv-mark" data-kind="block" aria-hidden="true"></i>막는 것 <small>고칠지, 그대로 진행할지 골라 주세요</small></h4>${blocks.map(blockCard).join('')}</section>` : ''}
     ${notes.length ? `<section class="ca-rv-section"><h4><i class="ca-rv-mark" aria-hidden="true"></i>참고 <small>보고서에 단서로 들어가요 · 고칠 것만 고르세요</small></h4><ul class="ca-rv-notes">${notes.map(noteRow).join('')}</ul></section>` : ''}
     ${metaFields.length ? `<section class="ca-rv-section ca-rv-meta"><h4>보고서 표지 정보 <small>비우면 보고서에 기입 칸으로 남아요</small></h4><div class="ca-rv-fields">${metaFields.map(f => `<label class="ca-rv-field"><span>${esc(f.label)}</span><input type="${f.name.startsWith('schedule_') ? 'date' : 'text'}" class="ca-rv-text" name="${esc(f.name)}" value="${esc(f.value ?? '')}" placeholder="${esc(f.hint || '')}" maxlength="60" data-rv></label>`).join('')}</div></section>` : ''}
-    <div class="ca-actions ca-rv-foot"><span class="ca-rv-left" aria-live="polite">${left ? `막는 것 ${left}개 남음` : '모두 정했어요'}</span><button type="button" class="ca-btn ca-btn-primary" data-submit ${left ? 'disabled' : ''}>${esc(q.submit_label)}</button></div>
+    ${(() => {
+      const sub = reviewSubmit(findings.map(f => ({ value: f.value ?? (f.meta.kind === 'block' ? '' : 'ack'), step: f.meta.fix_step })), q.submit_label);
+      return `<div class="ca-actions ca-rv-foot"${sub.fix ? ' data-mode="fix"' : ''}>${backButton(s, q)}<span class="ca-rv-left" aria-live="polite">${left ? `막는 것 ${left}개 남음` : sub.fix ? esc(sub.note) : '모두 정했어요'}</span><button type="button" class="ca-btn ca-btn-primary" data-submit data-label="${esc(q.submit_label)}" ${left ? 'disabled' : ''}>${esc(sub.label)}</button></div>`;
+    })()}
     <div class="ca-error" role="alert"></div>
   </div>`;
 }
@@ -342,12 +440,23 @@ function syncReview(card) {
     item.querySelectorAll('[data-rv-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.value === hidden.value)));
     blocks.push({ value: hidden.value, chip, text: text?.value });
   });
+  card.querySelectorAll('[data-rv-when-fix]').forEach(el => {  // 고치기를 고른 항목만 '어디서 무엇을' 보인다
+    const input = [...card.querySelectorAll('input[type="hidden"][data-rv]')].find(x => x.name === el.dataset.rvWhenFix);
+    el.hidden = input?.value !== 'fix';
+  });
   const left = reviewRemaining(blocks);
   const btn = card.querySelector('[data-submit]');
-  if (btn) btn.disabled = left > 0;
+  const decisions = [...card.querySelectorAll('input[type="hidden"][data-fix-step]')].map(el => ({ value: el.value, step: el.dataset.fixStep }));
+  const sub = reviewSubmit(decisions, btn?.dataset.label || '');
+  if (btn) { btn.disabled = left > 0; btn.textContent = sub.label; }
+  card.querySelector('.ca-rv-foot')?.toggleAttribute('data-mode', false);
+  if (sub.fix) card.querySelector('.ca-rv-foot')?.setAttribute('data-mode', 'fix');
   const tag = card.querySelector('.ca-rv-left');
-  if (tag) tag.textContent = left ? `막는 것 ${left}개 남음` : '모두 정했어요';
+  if (tag) tag.textContent = left ? `막는 것 ${left}개 남음` : sub.fix ? sub.note : '모두 정했어요';
 }
+
+/** 가정값 확인처럼 근거가 붙은 칸이 여럿이면 표로 보인다 (칸마다 출처를 한 줄에 읽게). */
+const asTable = q => q.step === 'ASSUMPTIONS' && !q.options.length && q.fields.length >= 4;
 
 export function renderQuestion(q, s) {
   if (isReview(q)) return renderReview(q, s);
@@ -360,11 +469,14 @@ export function renderQuestion(q, s) {
     : q.options.length ? `<div class="ca-actions">${q.options.map((o, i) => `<button type="button" class="ca-btn ${i === 0 ? 'ca-btn-primary' : 'ca-btn-ghost'}" data-choice="${esc(o.value)}" data-submit><span>${esc(o.label)}</span>${o.description ? `<small>${esc(o.description)}</small>` : ''}</button>`).join('')}</div>` : '';
   return `<div class="ca-card ca-question" role="form" aria-label="${esc(q.title)}" data-qid="${esc(q.id)}">
     <p class="ca-step-label">STEP ${stepNo} · ${esc(stepTitle)} · 담당자 확인</p>
+    ${renderFixContext(s, q)}
     <h3>${esc(q.title)}</h3>
     <p class="ca-desc">${esc(q.text)}</p>
     ${opts}
-    ${q.fields.length ? `<div class="ca-fields">${q.fields.map(f => fieldInput(f, q.fields.find(field => field.name === 'acquisition_currency')?.value)).join('')}</div>` : ''}
-    ${q.fields.length ? `<div class="ca-actions"><button type="button" class="ca-btn ca-btn-primary" data-submit>${esc(q.submit_label)}</button></div>` : ''}
+    ${q.fields.length ? (asTable(q)
+      ? `<div class="ca-ftable" role="group" aria-label="${esc(q.title)}"><div class="ca-ftable-head" aria-hidden="true"><span>항목</span><span>값</span><span>근거 문서</span><span>교차 확인</span></div>${q.fields.map(f => fieldRow(f, q.fields.find(field => field.name === 'acquisition_currency')?.value)).join('')}</div>`
+      : `<div class="ca-fields">${q.fields.map(f => fieldInput(f, q.fields.find(field => field.name === 'acquisition_currency')?.value)).join('')}</div>`) : ''}
+    ${q.fields.length ? `<div class="ca-actions">${backButton(s, q)}<button type="button" class="ca-btn ca-btn-primary" data-submit>${esc(q.submit_label)}</button></div>` : backButton(s, q) ? `<div class="ca-actions">${backButton(s, q)}</div>` : ''}
     <div class="ca-error" role="alert"></div>
   </div>`;
 }
@@ -443,20 +555,54 @@ function cellValue(c) {
   return esc(c.value);
 }
 
-/** 원가 기준표: 칸마다 값 · 상태 · 출처 문서 · 등급 · 메모. 빈 비핵심 칸은 뺀다. */
+// 가정값 카드의 칸 → 기준표 칸. 담당자가 가정값을 고치면 기준표에도 고친 값이 보여야 한다.
+const ASSUMPTION_CELL = { gpu_count: 'gpu_count', depreciation_years: 'depreciation_years', utilization: 'utilization',
+  target_rate: 'target_rate', pricing_method: 'pricing_method', fx_krw_per_usd: 'fx_krw_per_usd', acquisition: 'acquisition_amount', gpu_model: 'model_name' };
+
+/** 담당자가 가정값 확인에서 문서 값과 다르게 정한 칸: { 칸 키: { from(문서 셀), to(새 값을 넣은 셀) } }. */
+export function sheetOverrides(s) {
+  const a = s?.assumptions, cells = s?.sheet?.cells;
+  if (!a?.confirmed || !cells) return {};
+  const out = {};
+  for (const [key, ak] of Object.entries(ASSUMPTION_CELL)) {
+    const c = cells[key], v = a[ak];
+    if (!c || v == null || v === '' || c.status === 'conflict') continue;
+    let changed;
+    if (key === 'gpu_model') changed = c.value != null && !String(c.value).toUpperCase().startsWith(String(v).toUpperCase());
+    else if (key === 'pricing_method') changed = String(c.value ?? '') !== String(v);
+    else changed = c.value == null || c.value === '' || Math.abs(Number(c.value) - Number(v)) > 1e-9 * Math.max(1, Math.abs(Number(v)));
+    if (key === 'acquisition' && (a.acquisition_currency || 'KRW') !== (c.currency || 'KRW')) changed = true;
+    if (!changed) continue;
+    const to = { ...c, value: key === 'gpu_model' ? String(v) : (key === 'pricing_method' ? v : Number(v)), status: 'filled' };
+    if (key === 'acquisition') { to.currency = a.acquisition_currency || 'KRW'; to.unit = to.currency === 'KRW' ? '원' : ''; }
+    out[key] = { from: c, to };
+  }
+  return out;
+}
+const plainValue = c => (c.unit === '원' || c.currency === 'KRW' || c.unit === '%' || c.unit === 'method' || typeof c.value === 'number' ? cellValue(c) : esc(c.value));
+const changedValue = o => (o.to.currency && o.to.currency !== 'KRW' && o.to.unit !== '원' ? esc(money(o.to.value, o.to.currency)) : plainValue(o.to));
+
+/** 원가 기준표: 칸마다 값 · 상태 · 출처 문서 · 등급 · 메모. 빈 비핵심 칸은 뺀다. 담당자가 고친 칸은 빨간 글씨로 문서 값 → 고친 값. */
 export function renderSheet(s) {
   const cells = s?.sheet?.cells;
   if (!cells) return '';
-  const rows = Object.values(cells).filter(c => c.status !== 'empty' || CORE_CELLS.includes(c.key)).map(c => {
+  const over = sheetOverrides(s);
+  const rows = Object.values(cells).filter(c => c.status !== 'empty' || CORE_CELLS.includes(c.key) || over[c.key]).map(c => {
     const docs = [...new Set((c.sources || []).map(x => x.doc))];
-    const fixed = s.sheet_answers?.[c.key] ? ' <span class="ca-tag">담당자 확인</span>' : '';
-    return `<tr data-status="${esc(c.status)}"><th scope="row">${esc(CELL_LABEL[c.key] || c.key)}${fixed}</th><td>${cellValue(c)}</td>
-      <td><span class="ca-cell-status">${esc(CELL_STATUS[c.status] || c.status)}</span></td>
+    const o = over[c.key];
+    const fixed = o ? '' : s.sheet_answers?.[c.key] ? ' <span class="ca-tag">담당자 확인</span>' : '';
+    const docValue = c.value == null || c.value === '' ? '빈칸' : cellValue(c);
+    const value = o ? `<b class="ca-changed">${changedValue(o)}</b><small>문서 값 <s>${docValue}</s></small>` : cellValue(c);
+    const note = o ? `가정값 확인에서 ${docValue} → ${changedValue(o)}로 수정. 원가 계산에는 고친 값을 썼습니다.${c.note ? `<small>${esc(c.note)}</small>` : ''}` : esc(c.note || '');
+    return `<tr data-status="${esc(c.status)}"${o ? ' data-changed' : ''}><th scope="row">${esc(CELL_LABEL[c.key] || c.key)}${fixed}</th><td>${value}</td>
+      <td><span class="ca-cell-status">${o ? '담당자 수정' : esc(CELL_STATUS[c.status] || c.status)}</span></td>
       <td>${docs.map(d => `<span class="ca-doc">${esc(d)}</span>`).join(' ') || '—'}${c.grade ? `<small>${esc(c.grade)}</small>` : ''}</td>
-      <td class="ca-muted">${esc(c.note || '')}</td></tr>`;
+      <td class="${o ? 'ca-changed-note' : 'ca-muted'}">${note}</td></tr>`;
   }).join('');
+  const changes = Object.entries(over).map(([k, o]) => `${esc(CELL_LABEL[k] || k)} ${o.from.value == null || o.from.value === '' ? '빈칸' : cellValue(o.from)} → ${changedValue(o)}`);
   const notices = (s.sheet.notices || []).map(n => `<li>${esc(n)}</li>`).join('');
-  return `<details class="ca-sheet" open><summary>원가 기준표</summary>
+  return `<details class="ca-sheet" open><summary>원가 기준표${changes.length ? ` <span class="ca-sheet-changed">담당자 수정 ${changes.length}칸</span>` : ''}</summary>
+    ${changes.length ? `<p class="ca-sheet-change-note" role="status">담당자가 문서 값을 고친 칸: ${changes.join(', ')}. 원가와 제안가는 고친 값으로 계산했습니다.</p>` : ''}
     ${notices ? `<ul class="ca-sheet-notices" role="alert">${notices}</ul>` : ''}
     <div class="ca-sheet-wrap"><table><thead><tr><th>칸</th><th>값</th><th>상태</th><th>출처</th><th>메모</th></tr></thead><tbody>${rows}</tbody></table></div>
   </details>`;
@@ -509,84 +655,183 @@ export function summaryTone(line, s) {
   return '';
 }
 
-/** 결과 맨 위: 권고와 확인할 점 (등급 색, 진행 사유, 고칠 단계). */
-export function renderChecks(s) {
+/** 담당자가 고른 진행 사유만 보인다 (조건부 항목에 자동으로 붙는 '참고 확인'은 숨김). */
+const shownReason = f => Boolean(f?.reason) && f.reason !== '참고 확인';
+
+/** 승인 판정 한 덩어리: 제안가와 같은 줄 오른쪽에 둔다. */
+function verdictOf(s) {
   const ap = s.approval;
-  if (!ap) return '';
+  if (!ap) return null;
   const fs = ap.findings?.length ? ap.findings
     : (ap.reasons || []).map(message => ({ level: ap.verdict === '재검토' ? '재검토' : '조건부', message }));
   const count = lv => fs.filter(f => f.level === lv).length;
   const tally = [['재검토', count('재검토')], ['조건부', count('조건부')]].filter(([, n]) => n).map(([lv, n]) => `${lv} ${n}`).join(' · ');
+  const tone = ap.verdict === '재검토' ? 'high' : ap.verdict === '조건부' ? 'mid' : 'ok';  // CSS 선택자에는 한글을 쓰지 않는다 (인코딩)
   const note = ap.verdict === '재검토' ? "재검토 사유는 사유를 적어도 판정이 바뀌지 않아요. 가정값이나 할인율을 고쳐 다시 계산해야 '승인 권고'가 됩니다."
     : ap.verdict === '조건부' ? '조건부 사유는 승인 보고서에 사유와 함께 남습니다.' : '';
-  const tone = ap.verdict === '재검토' ? 'high' : ap.verdict === '조건부' ? 'mid' : 'ok';  // CSS 선택자에는 한글을 쓰지 않는다 (인코딩)
-  return `<section class="ca-checks" data-level="${tone}" aria-label="승인 검토 결과">
-    <div class="ca-checks-head"><h4>승인 검토 사항</h4><span>${fs.length ? `확인할 점 ${fs.length}개${tally ? ` · ${tally}` : ''}` : '확인할 점 없음'}</span></div>
-    ${fs.length ? `<ol>${fs.map(f => `<li data-level="${levelOfFinding(f)}"><span class="ca-lv" data-level="${levelOfFinding(f)}">${esc(f.level)}</span>
-      <div><p>${esc(f.message)}</p>${f.reason || f.fix_step ? `<small>${f.reason ? `진행 사유: ${esc(f.reason)}` : ''}${f.reason && f.fix_step ? ' · ' : ''}${f.fix_step ? `관련 단계: ${esc(STEP_TITLES[f.fix_step] || f.fix_step)}` : ''}</small>` : ''}</div></li>`).join('')}</ol>` : ''}
-    ${note ? `<p class="ca-checks-note">${esc(note)}</p>` : ''}
+  return { ap, fs, tally, tone, note };
+}
+
+/** 결과 머리 오른쪽 위: 승인 판정 한 줄 (제안가와 같은 높이). */
+export function renderChecks(s) {
+  const v = verdictOf(s);
+  if (!v) return '';
+  return `<div class="ca-checks" data-level="${v.tone}" aria-label="승인 검토 판정">
+    <span class="ca-checks-k">승인 검토</span><b class="ca-verdict-word">${esc(v.ap.verdict)}</b>
+    <span class="ca-checks-count">${v.fs.length ? `확인할 점 ${v.fs.length}개${v.tally ? ` · ${v.tally}` : ''}` : '확인할 점 없음'}</span>
+  </div>`;
+}
+
+/** 확인할 점 표: 등급 · 내용(진행 사유) · 관련 단계. 숫자 줄 아래에 전체 폭으로 둔다. */
+export function renderFindings(s) {
+  const v = verdictOf(s);
+  if (!v || (!v.fs.length && !v.note)) return '';
+  const rows = v.fs.map(f => {
+    const lv = levelOfFinding(f);
+    return `<tr data-level="${lv}"><td><span class="ca-lv" data-level="${lv}">${esc(f.level)}</span></td>
+      <td>${esc(f.message)}${shownReason(f) ? `<small>진행 사유: ${esc(f.reason)}</small>` : ''}</td>
+      <td>${f.fix_step ? esc(STEP_TITLES[f.fix_step] || f.fix_step) : '—'}</td></tr>`;
+  }).join('');
+  return `<section class="ca-findings" aria-label="확인할 점">
+    ${v.fs.length ? `<table><thead><tr><th scope="col">등급</th><th scope="col">확인할 점</th><th scope="col">관련 단계</th></tr></thead><tbody>${rows}</tbody></table>` : ''}
+    ${v.note ? `<p class="ca-checks-note">${esc(v.note)}</p>` : ''}
   </section>`;
 }
 
-const VERDICT_TONE = { 재검토: 'high', 조건부: 'mid' };
 const num = v => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+/** 화면에 찍는 달러는 센트 단위로 먼저 반올림한다. 차이는 반올림한 값끼리 빼서, 찍힌 숫자끼리 항상 맞게 한다. */
+const cents = v => (v == null ? null : Math.round(v * 100) / 100);
+const wonOf = (v, fx) => (v == null || !fx ? null : Math.round(v * fx));
+const won = n => (n == null ? '' : `${n < 0 ? '−' : ''}${Math.abs(n).toLocaleString('ko-KR')}원`);
 const signedUsd = d => (d == null ? '—' : `${d < 0 ? '−' : '+'}${usd(Math.abs(d))}`);
+const signedWon = d => (d == null ? '' : `${d < 0 ? '−' : '+'}${Math.abs(d).toLocaleString('ko-KR')}원`);
 
-/** 가격 구성: 원가 + 마진 = 제안가, 그 아래 계약 기간별 가격과 원가 대비 차이. */
-function renderPricing(s) {
+/** 제안가가 시장 공개가격 범위의 어디쯤인지 한 문장 (범위 밖이면 몇 % 벗어났는지). */
+export function marketGap(m, price) {
+  if (!m?.count || m.min == null || price == null) return null;
+  if (price < m.min) {
+    const p = Math.round((1 - price / m.min) * 100);
+    return { tone: 'warn', text: `시장 최저가 ${usd(m.min)}보다 ${p}% 낮음`, value: `−${p}%`, note: `최저가 ${usd(m.min)}보다 낮음` };
+  }
+  if (price > m.max) {
+    const p = Math.round((price / m.max - 1) * 100);
+    return { tone: 'warn', text: `시장 최고가 ${usd(m.max)}보다 ${p}% 높음`, value: `+${p}%`, note: `최고가 ${usd(m.max)}보다 높음` };
+  }
+  return { tone: '', text: `시장 범위 안 (중앙값 ${usd(m.median)})`, value: '범위 안', note: `중앙값 ${usd(m.median)}` };
+}
+
+/** 가격 표의 숫자: 화면 반올림 기준 달러와 원화. 원가·마진·제안가와 기간별 가격이 서로 맞게 한 번에 계산한다. */
+export function priceFigures(s) {
   const r = s.simulation || {};
   const a = s.assumptions || {};
+  const fx = num(a.fx_krw_per_usd);
   const cost = num(r.hourlyCost), price = num(r.candidatePrice);
-  const margin = cost != null && price != null ? price - cost : null;
-  const marginRate = margin != null && price > 0 ? Math.round((margin / price) * 100) : null;
-  const target = a.target_rate != null ? Math.round(a.target_rate * 100) : null;
-  const marginNote = [marginRate != null ? `매출 대비 ${marginRate}%` : '', target != null ? `목표 ${target}%` : ''].filter(Boolean).join(' · ');
-  const rows = [{ label: '온디맨드 (제안가)', discount: null, price }, ...(s.terms || []).map(t => ({ label: `${t.years}년 계약가`, discount: t.discount_rate, price: num(t.price) }))];
-  const termRows = rows.map(t => {
-    const diff = cost != null && t.price != null ? t.price - cost : null;
-    const loss = diff != null && diff < 0;
-    return `<tr${loss ? ' data-loss' : ''}><th scope="row">${esc(t.label)}</th>
+  const costC = cents(cost), priceC = cents(price);
+  const costW = wonOf(cost, fx), priceW = wonOf(price, fx);
+  const rows = [{ label: '온디맨드 (제안가)', discount: null, price }, ...(s.terms || []).map(t => ({ label: `${t.years}년 계약가`, discount: t.discount_rate, price: num(t.price) }))]
+    .map(t => {
+      const pc = cents(t.price), pw = wonOf(t.price, fx);
+      return { ...t, usd: pc, won: pw, diff: costC != null && pc != null ? cents(pc - costC) : null, diffWon: costW != null && pw != null ? pw - costW : null };
+    });
+  return {
+    fx, cost: costC, price: priceC, costWon: costW, priceWon: priceW,
+    margin: costC != null && priceC != null ? cents(priceC - costC) : null,
+    marginWon: costW != null && priceW != null ? priceW - costW : null,
+    marginRate: cost != null && price > 0 ? Math.round(((price - cost) / price) * 100) : null,
+    rows
+  };
+}
+
+/** 계약 기간별 가격과 원가 대비 차이 (원화 환산 포함). 원가 + 마진 = 제안가는 머리글 제안가 아래에 한 줄로 둔다. */
+function renderPricing(s) {
+  const f = priceFigures(s);
+  const loss = f.rows.filter(t => t.diff != null && t.diff < 0);
+  const termRows = f.rows.map(t => {
+    const isLoss = t.diff != null && t.diff < 0;
+    return `<tr${isLoss ? ' data-loss' : ''}><th scope="row">${esc(t.label)}</th>
       <td>${t.discount != null ? `${Math.round(t.discount * 100)}%` : '—'}</td>
-      <td class="ca-num">${usd(t.price)}</td>
-      <td class="ca-num">${signedUsd(diff)}${loss ? '<small>원가 미달</small>' : ''}</td></tr>`;
+      <td class="ca-num">${usd(t.usd)}${t.won != null ? `<em>${won(t.won)}</em>` : ''}</td>
+      <td class="ca-num">${signedUsd(t.diff)}${isLoss ? '<small>원가 미달</small>' : ''}${t.diffWon != null ? `<em>${signedWon(t.diffWon)}</em>` : ''}</td></tr>`;
   }).join('');
-  return `<section class="ca-kpis" aria-label="가격 구성">
-      <div class="ca-build">
-        <div><span>GPU·시간당 원가</span><strong data-count="${esc(r.hourlyCost)}" data-fmt="usd">${usd(r.hourlyCost)}</strong></div>
-        <i aria-hidden="true">+</i>
-        <div><span>마진</span><strong>${usd(margin)}</strong>${marginNote ? `<small>${esc(marginNote)}</small>` : ''}</div>
-        <i aria-hidden="true">=</i>
-        <div class="ca-kpi-main"><span>제안가</span><strong data-count="${esc(r.candidatePrice)}" data-fmt="usd">${usd(r.candidatePrice)}</strong></div>
-      </div>
-    </section>
-    <h4>계약 기간별 가격</h4>
+  return `<h4>계약 기간별 가격</h4>
+    ${loss.length ? `<p class="ca-loss-note" role="alert">${loss.map(t => `${esc(t.label)}가 원가보다 ${usd(Math.abs(t.diff))}${t.diffWon != null ? `(${won(Math.abs(t.diffWon))})` : ''} 낮습니다`).join(', ')}. 이 가격으로 팔면 GPU·시간마다 손실이 납니다.</p>` : ''}
     <table class="ca-terms"><thead><tr><th scope="col">구분</th><th scope="col">할인</th><th scope="col" class="ca-num">GPU·시간당 가격</th><th scope="col" class="ca-num">원가 대비</th></tr></thead>
       <tbody>${termRows}</tbody></table>`;
 }
 
-export function renderResult(s) {
+/** 환율 기준 한 줄: 값 · 근거 문서 · 외부 고시 대비. 근거 문구가 없으면 값만. */
+export function fxBasis(a) {
+  const fx = num(a?.fx_krw_per_usd);
+  if (!fx) return null;
+  const h = parseHint(a?.sources?.fx_krw_per_usd || '');
+  const doc = h.docs.length ? docLabel(h.docs[0]) : null;
+  const ext = h.notes.map(n => {
+    const m = n.match(/^(.*?)\s+([\d,.]+)과\s*([+−-][\d.]+%)$/);  // '한국수출입은행 2026-11-23 1,337과 +3.2%'
+    return m ? `${m[1]} 고시 ${m[2]}원 대비 ${m[3]}` : n;
+  });
+  return { value: `${fx.toLocaleString('ko-KR')}원/달러`, source: doc ? `${doc.short} ${doc.title}` : (h.grade || ''), ext: ext.join(' · ') };
+}
+
+/** 제안가 아래 수식: 마진 방식에 맞는 제안가 식과 시간당 원가 식. 반올림 차이가 생기지 않게 숫자 대신 기준값만 넣는다. */
+function priceFormula(s) {
+  const a = s.assumptions || {};
   const r = s.simulation || {};
-  const ap = s.approval;
-  const tone = ap ? VERDICT_TONE[ap.verdict] || 'ok' : null;
-  const findings = ap ? (ap.findings?.length || ap.reasons?.length || 0) : 0;
+  const rate = num(a.target_rate);
+  const util = num(a.utilization) ?? num(r.appliedAssumptions?.utilization);
+  const gpus = a.gpu_count ?? r.appliedAssumptions?.gpuCount;
+  const markup = a.pricing_method === 'COST_MARKUP';
+  const pct = v => `${Math.round(v * 1000) / 10}%`;
+  const lines = [
+    rate != null ? (markup ? `제안가 = 시간당 원가 × (1 + 원가 가산율 ${pct(rate)})` : `제안가 = 시간당 원가 ÷ (1 − 목표 이익률 ${pct(rate)})`) : '',
+    `시간당 원가 = 연간 원가 ÷ (${gpus ? `GPU ${gpus}장` : 'GPU 수'} × 8,760시간 × ${util != null ? `가동률 ${pct(util)}` : '가동률'})`,
+    '연간 원가 = 감가상각비 + 시설비 + 운영비'
+  ].filter(Boolean);
+  const fx = fxBasis(a);
+  return `<dl class="ca-formula">
+    <dt>산식</dt>${lines.map(l => `<dd>${esc(l)}</dd>`).join('')}
+    ${fx ? `<dt>환율 기준</dt><dd><b>${esc(fx.value)}</b>${fx.source ? ` · ${esc(fx.source)}` : ''}${fx.ext ? `<small>${esc(fx.ext)}</small>` : ''}</dd>` : ''}
+  </dl>`;
+}
+
+/** 결과 머리 숫자 줄의 한 칸: 이름 · 값 · 보조값. */
+const figure = (k, v, sub, tone) => `<div${tone ? ` data-tone="${tone}"` : ''}><dt>${esc(k)}</dt><dd>${v}${sub ? `<small>${esc(sub)}</small>` : ''}</dd></div>`;
+
+export function renderResult(s) {
+  const a = s.assumptions || {};
+  const r = s.simulation || {};
+  const f = priceFigures(s);
+  const gap = marketGap(s.market, num(r.candidatePrice));
+  const util = num(a.utilization) ?? num(r.appliedAssumptions?.utilization);
+  const basis = [a.model_name ? `${a.model_name}${a.gpu_count ? ` ${a.gpu_count}장` : ''}` : '', util != null ? `가동률 ${Math.round(util * 100)}%` : '',
+  ].filter(Boolean).join(' · ');  // 환율은 아래 '환율 기준'에 출처와 함께 적는다
+  const summary = (s.summary || []).map(l => { const t = summaryTone(l, s); return `<li${t ? ` data-tone="${t}"` : ''}>${esc(l)}</li>`; }).join('');
   return `<div class="ca-card ca-result">
     <header class="ca-result-head">
-      <p class="ca-step-label">완료 · 견적 근거서 준비됨</p>
-      <div class="ca-headline">
-        <h3><span>GPU·시간당 제안가</span><strong>${usd(r.candidatePrice)}</strong></h3>
-        ${ap ? `<dl class="ca-verdict" data-level="${tone}"><dt>승인 검토</dt><dd>${esc(ap.verdict)}</dd><dd class="ca-verdict-sub">${findings ? `확인할 점 ${findings}개` : '확인할 점 없음'}</dd></dl>` : ''}
+      <div class="ca-head-top">
+        <div class="ca-price">
+          <h3><span>GPU·시간당 제안가</span><strong>${usd(f.price)}</strong>${f.priceWon != null ? `<em>${won(f.priceWon)}</em>` : ''}</h3>
+          ${basis ? `<p class="ca-price-basis">${esc(basis)} 기준</p>` : ''}
+        </div>
+        ${renderChecks(s)}
       </div>
+      <dl class="ca-figures">
+        ${figure('시간당 원가', usd(f.cost), won(f.costWon))}
+        ${figure('마진', usd(f.margin), won(f.marginWon))}
+        ${figure('매출 대비 마진율', f.marginRate != null ? `${f.marginRate}%` : '—', '')}
+        ${figure('시장 공개가격 대비', gap ? gap.value : '—', gap ? gap.note : '비교할 공개 가격 없음', gap?.tone)}
+      </dl>
+      ${renderFindings(s)}
+      ${priceFormula(s)}
     </header>
     ${renderPricing(s)}
-    ${renderChecks(s)}
     <h4>시장에서의 위치</h4>${renderMarket(s.market)}
     ${renderSheet(s)}
-    <h4>에이전트 판단 요약</h4><ul class="ca-summary-list">${(s.summary || []).map(l => { const t = summaryTone(l, s); return `<li${t ? ` data-tone="${t}"` : ''}>${esc(l)}</li>`; }).join('')}</ul>
+    ${summary ? `<details class="ca-summary"><summary>에이전트 판단 기록 <small>${(s.summary || []).length}줄</small></summary><ul class="ca-summary-list">${summary}</ul></details>` : ''}
     <div class="ca-actions">
       ${s.report_ready && s.approval ? `<a class="ca-btn ca-btn-primary" href="${reportPdfUrl(s.id)}" target="_blank" rel="noopener">승인 보고서 PDF 저장</a>` : ''}
       ${s.report_ready ? `<a class="ca-btn ${s.approval ? 'ca-btn-ghost' : 'ca-btn-primary'}" href="${reportUrl(s.id)}" download>견적 근거서 엑셀 다운로드</a>` : ''}
       ${reportBasis(s) ? '<button type="button" class="ca-btn ca-btn-ghost" data-ca-send>제안가 × 수익성 분석 보기</button>' : ''}
-      <button type="button" class="ca-btn ca-btn-text" data-ca-reset>새 청구서로 시작</button>
+      <button type="button" class="ca-btn ca-btn-text" data-ca-reset>${resetLabel(s)}</button>
     </div>
   </div>`;
 }
@@ -607,7 +852,7 @@ export function renderSummary(s) {
   return `<aside class="ca-card ca-side" aria-label="확인된 내용">
     <h4>확인된 내용</h4>
     ${!d?.reconciliation ? '<p class="ca-desc ca-side-empty">분석이 끝나면 청구서 대조 결과, 원가 항목, 가정값이 여기에 차례로 정리됩니다.</p>' : ''}
-    ${d?.reconciliation ? `<dl class="ca-group"><p>청구서</p>
+    ${d?.reconciliation ? `<dl class="ca-group"><p>${isDocs(s) ? '문서' : '청구서'}</p>
       ${row('분류', esc(MAPPER_LABEL[d.mapper] || d.mapper))}
       ${row('통화 · 기간', `${esc(d.currency || '확인 필요')} · ${d.period === 'YEAR' ? '연간' : '월'}`)}
       ${row('총액 대조', `<span class="${rec?.matched ? 'ca-ok' : 'ca-warn'}">${recText}</span>`)}
@@ -618,7 +863,7 @@ export function renderSummary(s) {
       ${row('취득비', esc(money(a.acquisition_amount, a.acquisition_currency)))}
       ${row('가동률 · 마진', `${Math.round(a.utilization * 100)}% · ${Math.round(a.target_rate * 100)}%`)}
     </dl>` : ''}
-    ${r ? `<dl class="ca-group"><p>결과</p>
+    ${r && s.step !== 'DONE' ? `<dl class="ca-group"><p>결과</p>
       ${row('원가', usd(r.hourlyCost))}${row('제안가', `<b>${usd(r.candidatePrice)}</b>`)}
       ${s.market?.count ? row('시장', `<span title="${esc(s.market.position)}">${esc(shortSummary(s.market.position))}</span>`) : ''}
     </dl>` : ''}
@@ -648,11 +893,11 @@ export function renderWorkspace(s, { busyLabel = '', models = [], live = null, e
     : busyLabel ? renderBusy(busyLabel)
     : s.question ? renderIssues(issues) + renderQuestion(s.question, s) + (s.question.step === 'MISSING' ? renderSheet(s) : '')
       : s.step === 'DONE' && s.simulation ? renderIssues(issues) + renderResult(s)
-        : renderIssues(issues) + `<div class="ca-card"><h3>에이전트가 멈췄습니다</h3><p class="ca-desc">단계 표시줄에서 중단된 이유를 확인하고 새 청구서로 다시 시작하세요.</p><div class="ca-actions"><button type="button" class="ca-btn ca-btn-primary" data-ca-reset>새 청구서로 시작</button></div></div>`;
+        : renderIssues(issues) + `<div class="ca-card"><h3>에이전트가 멈췄습니다</h3><p class="ca-desc">단계 표시줄에서 중단된 이유를 확인하고 ${isDocs(s) ? '새 문서로' : '새 청구서로'} 다시 시작하세요.</p><div class="ca-actions"><button type="button" class="ca-btn ca-btn-primary" data-ca-reset>${resetLabel(s)}</button></div></div>`;
   return `<section class="ca ca-run">
     <header class="ca-runhead"><div><p class="ca-eyebrow">원가 에이전트</p><h2>${esc(s.docs?.length ? `부서 문서 ${s.docs.length}개` : d?.file_name || '청구서 분석')}</h2>
       <div class="ca-chips">${chips.map(c => `<span>${esc(c)}</span>`).join('')}</div></div>
-      <button type="button" class="ca-btn ca-btn-ghost" data-ca-reset>새 청구서</button></header>
+      <button type="button" class="ca-btn ca-btn-ghost" data-ca-reset>${resetLabel(s)}</button></header>
     ${renderStepper(s, openFlag)}
     <div class="ca-grid"><div class="ca-main${enter ? ' ca-enter' : ''}">${main}${live ? '' : renderActivity(s)}</div>${renderSummary(s)}</div>
   </section>`;
@@ -758,9 +1003,9 @@ function updateStepper(root, s, open = null) {
   prog.querySelector('.ca-bar')?.setAttribute('aria-valuenow', String(p.pct));
   prog.toggleAttribute('data-finished', p.finished);
   const pct = prog.querySelector('.ca-pct');
-  if (pct) pct.textContent = `${p.done}/${p.total} 단계 · ${p.pct}%`;
+  if (pct) pct.textContent = p.finished ? `${p.done}/${p.total} 단계` : `${p.done}/${p.total} 단계 · ${p.pct}%`;
   const head = prog.querySelector('.ca-head');
-  if (head) head.innerHTML = stepHead(p);
+  if (head) head.innerHTML = stepHead(p, s);
   prog.querySelectorAll('.ca-steps > li').forEach((li, i) => {
     const b = s.board[i];
     if (!b) return;
@@ -784,21 +1029,6 @@ function updateStepper(root, s, open = null) {
   if (steps && cur && steps.scrollWidth > steps.clientWidth) {
     steps.scrollTo({ left: cur.offsetLeft - (steps.clientWidth - cur.offsetWidth) / 2, behavior: reducedMotion() ? 'auto' : 'smooth' });
   }
-}
-
-function countUp(root) {
-  root.querySelectorAll('[data-count]').forEach(el => {
-    const to = Number(el.dataset.count);
-    if (!Number.isFinite(to)) return;
-    const fmt = el.dataset.fmt === 'pct' ? v => `${Math.round(v)}%` : v => `$${v.toFixed(2)}`;
-    const t0 = performance.now();
-    const tick = now => {
-      const k = Math.min(1, (now - t0) / 800);
-      el.textContent = fmt(to * (1 - Math.pow(1 - k, 3)));
-      if (k < 1) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  });
 }
 
 export function mountAgentWorkspace({ host, models = [], onReviewSensitivity, onResult, onInvalidate, fetchImpl = fetch }) {
@@ -849,7 +1079,6 @@ export function mountAgentWorkspace({ host, models = [], onReviewSensitivity, on
       card.addEventListener('change', () => syncShowFor(card));  // select를 바꾸면 조건부 입력칸을 다시 맞춘다
     }
     if (!session) wireStart();
-    if (opts.enter && !reducedMotion()) countUp(host);
   };
 
   /** 서버 응답을 기다리는 동안: 현재 단계를 진행 중으로 두고 작업 문구를 순환한다. */
@@ -955,7 +1184,7 @@ export function mountAgentWorkspace({ host, models = [], onReviewSensitivity, on
     drop.addEventListener('drop', e => pick(e.dataTransfer?.files));
     start.addEventListener('click', async () => {
       if (!files.length) return;
-      const goal = { model_id: host.querySelector('[data-ca-model]').value || null, gpu_count: Number(host.querySelector('[data-ca-gpu]').value) || null };
+      const goal = { model_id: null, gpu_count: null };  // GPU 모델·수는 분석 중 질문이나 결과 화면의 직접 입력으로 정한다
       const requestId = ++run;
       onInvalidate?.();
       workMs = 0;
@@ -984,8 +1213,8 @@ export function mountAgentWorkspace({ host, models = [], onReviewSensitivity, on
     });
   }
 
-  async function submit(card, choice) {
-    const answer = readAnswer(card, choice);
+  async function submit(card, choice, back = false) {
+    const answer = back ? { question_id: card.dataset.qid, choice, values: {} } : readAnswer(card, choice);
     const prev = session;
     const requestId = ++run;
     showWaiting(prev);
@@ -1036,6 +1265,10 @@ export function mountAgentWorkspace({ host, models = [], onReviewSensitivity, on
     if (btn.classList.contains('ca-opt')) {
       card.querySelectorAll('.ca-opt').forEach(b => { const on = b === btn; b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-checked', String(on)); });
       syncShowFor(card);
+      return;
+    }
+    if (btn.hasAttribute('data-back')) {  // 이전 단계로: 입력값 검사 없이 돌아간다 (서버가 넣었던 값을 채워 다시 묻는다)
+      await submit(card, BACK, true);
       return;
     }
     if (btn.hasAttribute('data-submit')) {

@@ -75,6 +75,8 @@ html body.research-catalog .rw-page{--cp-red:#e5233c;--cp-ink:#20242d;--cp-muted
 #v-trend .rw-history-records .rw-history-table td>b{font-size:16px;font-weight:600}
 #v-trend .rw-history-records .rw-history-table td span{font-size:13px;color:#626f81;line-height:1.5;margin-top:3px}
 #v-trend .rw-history-records .rw-history-table td.rw-history-price{font-size:23px;font-weight:500;font-variant-numeric:tabular-nums;color:#25282c;white-space:nowrap}
+#v-trend .rw-history-records .rw-history-table td.rw-history-price .rw-history-krw{display:block;margin-top:3px;font-size:13px;font-weight:400;color:#686c73}
+#v-trend .rw-history-fx{margin:14px 0 8px;font-size:13px;line-height:1.5;color:#686c73}
 #v-trend .rw-history-records .rw-history-table .mv-btn{font-size:13px;border-radius:0;padding:10px 12px}
 .cp-page .rw-warning{padding:15px 20px;background:#fff7e9;color:#90692e;border-radius:8px;font-size:14px;margin-bottom:20px}
 .cp-page .mv-sourcebar{font-size:12px;line-height:1.7;color:#87909d;border-top:1px solid #e4e7ec;padding:22px 0;margin-top:30px}
@@ -193,3 +195,20 @@ html body.research-catalog .rw-page{--cp-red:#e5233c;--cp-ink:#20242d;--cp-muted
 @media(max-width:420px) {
  .rw-record-summary strong {font-size:22px}
 }
+/* GPU 모델 표: 숫자 크기를 본문 수준으로 낮추고, 단가 범위를 한 줄로, 줄바꿈을 정리한다.
+   다른 시트의 .mv-table .cp-price>strong 규칙(0,4,3)보다 우선하도록 .mv-table.rw-model-table를 함께 쓴다. */
+html body .cp-page .mv-table.rw-model-table td{padding-top:16px;padding-bottom:16px;font-size:14px;line-height:1.5}
+html body .cp-page .mv-table.rw-model-table .cp-product b{font-size:17px;font-weight:600;letter-spacing:-.2px}
+html body .cp-page .mv-table.rw-model-table .cp-product img{width:24px;height:24px}
+html body .cp-page .mv-table.rw-model-table td>b{font-size:14px;font-weight:500;color:#253044}
+html body .cp-page .mv-table.rw-model-table td>span{display:block;margin-top:2px;font-size:12px;color:#758296}
+html body .cp-page .mv-table.rw-model-table td.cp-price>strong{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 6px;font-size:17px;font-weight:600;line-height:1.4;letter-spacing:-.2px;color:#253044;font-variant-numeric:tabular-nums}
+html body .cp-page .mv-table.rw-model-table td.cp-price>strong .rw-range-sep{color:#9aa3b0;font-weight:400}
+html body .cp-page .mv-table.rw-model-table td.cp-price>span{display:block;margin-top:2px;font-size:12px;color:#758296}
+html body .cp-page .mv-table.rw-model-table .rw-provider-list{display:flex;flex-wrap:wrap;gap:0;margin:0;font-size:14px;color:#253044}
+html body .cp-page .mv-table.rw-model-table .rw-provider-list>span{display:inline;margin:0;white-space:nowrap;font-size:14px;line-height:1.55;color:#253044}
+html body .cp-page .mv-table.rw-model-table .rw-provider-list>span:not(:last-child)::after{content:",";margin-right:6px}
+html body .cp-page .mv-table.rw-model-table .rw-missing{font-size:14px;color:#9aa3b0}
+html body .cp-page .mv-table.rw-model-table .rw-nowrap{white-space:nowrap;display:inline;margin:0;font-size:inherit;color:inherit}
+html body .cp-page .mv-table.rw-model-table .rw-model-empty td>b{color:#9aa3b0;font-weight:400}
+html body .cp-page .mv-table.rw-model-table .rw-model-empty .cp-product b{color:#5f6b7c}
