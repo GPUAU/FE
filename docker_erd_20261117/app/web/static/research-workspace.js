@@ -282,17 +282,19 @@
   let latest=-Infinity;
   for(const row of rows){
    if(row.offer_id!=null && String(row.offer_id).trim())offers.add(String(row.offer_id));
-   if(row.provider_name)providers.add(row.provider_name);
+   const provider=String(row.provider_name??'').trim();
+   if(provider)providers.add(provider);
    const collected=Date.parse(row.collected_at);
    if(Number.isFinite(collected))latest=Math.max(latest,collected);
   }
   const clock=Number.isFinite(latest)?new Date(latest).toLocaleTimeString('ko-KR',{
    timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'
   })+' KST':'수집 시각 없음';
+  const providerNames=[...providers].sort((a,b)=>catalogProviderRank(a)-catalogProviderRank(b)||a.localeCompare(b,'ko'));
   return [
-   metric('관측 기록',rows.length.toLocaleString()+'건','조회 조건에 맞는 전체 행'),
-   metric('관측 오퍼',offers.size.toLocaleString()+'개','오퍼 ID 기준 · 중복 제외'),
-   metric('관측 사업자',providers.size.toLocaleString()+'곳','기록에 포함된 사업자'),
+   metric('가격 관측 기록',rows.length.toLocaleString()+'건','조회 조건에 맞는 전체 기록'),
+   metric('가격을 수집한 상품',offers.size.toLocaleString()+'개','같은 판매 조건의 반복 수집은 1개로 집계'),
+   metric('기록에 포함된 사업자',providerNames.length.toLocaleString()+'곳',providerNames.length?mh(providerNames.join(' · ')):'해당 사업자 없음'),
    metric('최근 수집 일시',Number.isFinite(latest)?sgDay(latest):'—',clock)
   ].join('');
  }
