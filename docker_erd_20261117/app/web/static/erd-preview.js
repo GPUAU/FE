@@ -234,14 +234,29 @@ function contractOriginalPrice(offer) {
   }).join('<br>');
 }
 
-const contractKrw = value => value == null ? '' : `<small class="v02-krw ct-krw" data-usd="${Number(value)}" data-krw-compact></small>`;
-/** GPU·시간당 가격 칸: 달러 · 원화 · (확정가가 아니면) 가격 구분 · (없으면) 이유. */
-function contractPriceCell(offer) {
-  const amount = contractAmount(offer), kind = offer?.effective?.kind;
-  if (amount == null) return `—<small>${mh(contractReason(offer?.effective?.reason))}</small>`;
-  return `${mp(amount)}${contractKrw(amount)}${kind && kind !== 'EXACT' ? `<small class="ct-kind">${mh(contractPriceKind[kind] || kind)}</small>` : ''}`;
+function contractPriceNote(offer) {
+  const effective = offer.effective ?? {};
+  const labels = [contractPriceKind[effective.kind], contractFreshness[offer.freshness]];
+  if (contractAmount(offer) == null) labels.push(contractReason(effective.reason));
+  labels.push(...(effective.assumptions ?? []));
+  return labels.filter(Boolean).map(mh).join(' · ');
 }
 
+function contractDiscount(offer, baseline) {
+  if (offer.contractType === 'ON_DEMAND') return offer === baseline ? '<b class="mv-saving is-base">비교 기준가</b>' : '온디맨드 관측가';
+  if (offer.contractType === 'SPOT') return '<b class="mv-saving is-missing">스팟 관측가</b><span>중단 가능</span>';
+  const rate = contractRate(offer);
+  if (rate == null) return `<b class="mv-saving is-missing">할인율 산출 불가</b><span>${mh(contractReason(offer.discount?.reason))}</span>`;
+  const percent = Number(rate)*100;
+  const label = percent < 0 ? '높음' : percent > 0 ? '할인' : '차이';
+  const baseAmount = contractAmount(baseline);
+  const amount = contractAmount(offer);
+  const difference = baseAmount == null || amount == null ? null : Number(baseAmount)-Number(amount);
+  return `<b class="mv-saving ${percent<0?'is-increase':''}">${Math.abs(percent).toFixed(1)}% ${label}</b>${difference == null?'':
+    ` <span>${difference<0?'추가':difference>0?'절감':'차액'} ${mp(Math.abs(difference))} / GPU·시간</span>`}`;
+}
+
+const contractKrw = value => value == null ? '' : `<small class="v02-krw ct-krw" data-usd="${Number(value)}" data-krw-compact></small>`;
 const CONTRACT_TERMS = [['spot','스팟'], ['12','1년 약정'], ['36','3년 약정']];
 /** 기간마다 고른 요금제 (없으면 첫 번째). */
 function contractPicks(rows) {
@@ -294,33 +309,21 @@ function contractResults(product, rows, comparison) {
   const baseline = comparison.baseline;
   const offerCount = rows.filter(offer => offer.contractType === 'SPOT' || offer.contractType === 'COMMITMENT').length;
   const calculated = rows.filter(offer => contractRate(offer) != null).length;
-  const times = [...new Set(rows.map(offer => offer.collectedAt).filter(Boolean))];
-  const sameTime = times.length === 1;
-  const termOrder = offer => offer.contractType === 'ON_DEMAND' ? 0 : offer.contractType === 'SPOT' ? 1 : 2;
-  const sorted = [...rows].sort((x, y) => termOrder(x)-termOrder(y) || (Number(x.months)||0)-(Number(y.months)||0) ||
-    (contractAmount(x) ?? Infinity)-(contractAmount(y) ?? Infinity));
-  let group = '';
-  const body = sorted.map(offer => {
-    const key = offer.contractType === 'COMMITMENT' ? contractTermName(offer.term) : contractTypeName[offer.contractType];
-    const head = key !== group ? `<tr class="ct-group"><th colspan="${sameTime ? 5 : 6}" scope="rowgroup">${mh(key)}</th></tr>` : '';
-    group = key;
-    return `${head}<tr${contractAmount(offer) == null ? ' class="is-missing"' : ''}>
-      <td>${mh(contractOfferName(offer))}<small>${offer.contractType === 'COMMITMENT' ? mh(contractPayName(offer)) : mh(contractTermName(offer.term))}</small></td>
-      <td class="ct-raw">${contractOriginalPrice(offer)}</td>
-      <td class="ct-num">${contractPriceCell(offer)}</td>
-      <td class="ct-num">${contractVsBase(offer, baseline)}</td>
-      ${sameTime ? '' : `<td>${mutc(offer.collectedAt)}</td>`}
-      <td class="ct-src">${contractEvidence(offer)}</td></tr>`;
-  }).join('');
-  return `<div class="ct">
-    <p class="ct-meta">${baseline ? `온디맨드 ${mp(contractAmount(baseline))} 기준 · ` : ''}${sameTime ? `수집 ${mutc(times[0])} · ` : ''}스팟·약정 ${offerCount}개 중 할인율 산출 ${calculated}개</p>
-    ${contractCards(rows,baseline)}
-    <h3 class="ct-title">요금제 전체 <small>${rows.length}개</small></h3>
-    <div class="mv-tablebox ct-tablebox" tabindex="0" role="region" aria-label="요금제별 가격 표"><table class="ct-table"><thead><tr>
-    <th scope="col">요금제 · 지불</th><th scope="col">원본 가격 구성</th><th scope="col" class="ct-num">GPU·시간당 가격</th><th scope="col" class="ct-num">온디맨드 대비</th>${sameTime ? '' : '<th scope="col">수집 (UTC)</th>'}<th scope="col" aria-label="근거"></th>
-    </tr></thead><tbody>${body}</tbody></table></div>
-    <p class="ct-foot">약정 할인율은 같은 상품의 단일 온디맨드 확정가와 비교합니다. 환산 규칙·최소 물량·기간·지불 조건이 다르면 산출하지 않습니다. 스팟은 중단될 수 있어 할인율에서 뺍니다. 원화는 상단 USD/KRW 환율로 다시 계산한 참고값입니다. ${mh(comparison.disclaimer || '')}</p>
-  </div>`;
+  return `<div class="ct">${contractCards(rows,baseline)}</div><div class="mv-note">
+    <b>스팟·약정 ${offerCount}개 · 약정 할인율 산출 ${calculated}건</b>
+    <p>약정 할인율은 같은 상품 ID의 단일 온디맨드 기준가를 사용합니다. 확인한 확정가, 환산 규칙, 최소 물량, 기간 및 지불 조건을 확인합니다.</p>
+    <p>공개 할인율을 적용한 추정 단가는 시나리오로 표시합니다. 스팟은 중단될 수 있으며 약정 할인율과 별개로 관측가를 표시합니다. ${mh(comparison.disclaimer)}</p></div>
+    <div class="mv-tablebox" tabindex="0" role="region" aria-label="계약별 가격 표"><table class="mv-table ct-orig"><thead><tr>
+    <th>사업자 / 모델 / 상품</th><th>리전 / GPU 수</th><th>요금제 / 약정 / 지불</th><th>원본 가격 구성</th>
+    <th>USD / GPU·시간</th><th>온디맨드 기준가</th><th>온디맨드 대비 차이 / 할인율</th><th>수집일 (UTC) / 출처</th>
+    </tr></thead><tbody>${rows.map(offer => `<tr>
+      <td>${mh(product.providerName)} · ${mh(product.modelName)}<span>${mv(product.originalProductName)}</span></td>
+      <td>${mv(product.regionCode)}<span>${product.gpuCount == null?'GPU 수 미확인':mh(product.gpuCount)+' GPU'}</span></td>
+      <td>${mh(contractOfferName(offer))}<span>${mh(contractTermName(offer.term))} · ${mh(contractPayName(offer))}</span></td>
+      <td>${contractOriginalPrice(offer)}</td><td>${fxPrice(contractAmount(offer))}<span>${contractPriceNote(offer)}</span></td>
+      <td>${baseline?fxPrice(contractAmount(baseline))+'<span>'+mutc(baseline.collectedAt)+'</span>':'기준가 미확정'}</td>
+      <td>${contractDiscount(offer,baseline)}</td><td>${mutc(offer.collectedAt)}${contractEvidence(offer)}</td>
+    </tr>`).join('')}</tbody></table></div>`;
 }
 
 function exportContracts(product, rows, comparison) {

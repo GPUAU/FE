@@ -85,26 +85,6 @@ html body.workspace-sidebar .cp-page.cq-page .cq-benchmark-table{width:100%;min-
 .mv .ct small{display:block;margin-top:2px;font-size:12px;font-weight:400;color:#6b7280;line-height:1.45}
 .mv .ct .ct-muted{color:#8a929c}
 .mv .ct small.ct-krw,.mv .ct .v02-krw{color:#6b7280!important;font-weight:400!important}
-.mv .ct-meta{margin:0 0 10px;font-size:12.5px;color:#6b7280}
-.mv .ct table{width:100%;border-collapse:collapse;border:0;background:none;box-shadow:none}
-.mv .ct th,.mv .ct td{padding:12px 14px 12px 0;border:0;border-bottom:1px solid #e3e6ea;background:none;text-align:left;vertical-align:top;font-size:14px;line-height:1.5;color:#202124}
-.mv .ct thead th{padding-top:0;padding-bottom:8px;border-bottom:1px solid #202124;font-size:12px;font-weight:400;color:#6b7280;white-space:nowrap}
-.mv .ct .ct-num{text-align:right}
-.mv .ct-rate{font-weight:500}
-.mv .ct-rate.is-up{color:#bd1933}
-.mv .ct-title{margin:36px 0 10px;font-size:16px;font-weight:600;color:#202124}
-.mv .ct-title small{display:inline;margin-left:6px;font-size:13px;color:#8a929c}
-.mv .ct-tablebox{border:0;border-radius:0;box-shadow:none;background:none}
-.mv .ct-table{min-width:760px}
-.mv .ct-table tr.ct-group th{padding:16px 0 6px;border-bottom:1px solid #c9ced4;font-size:12.5px;font-weight:600;color:#202124}
-.mv .ct-table td:first-child{width:30%}
-.mv .ct-table td.ct-raw{font-size:13px;color:#4b5563}
-.mv .ct-table td.ct-num{width:150px}
-.mv .ct-table td.ct-num:nth-child(3){font-size:15px;font-weight:500}
-.mv .ct-table td.ct-src{width:96px;padding-right:0;text-align:right}
-.mv .ct-table td.ct-src .mv-btn{min-height:30px;padding:3px 10px;font-size:12.5px;border-radius:0}
-.mv .ct-table tr.is-missing td{color:#8a929c}
-.mv .ct-foot{margin:14px 0 0;font-size:12px;line-height:1.6;color:#8a929c}
 /* 계약 기간별 요약 띠: 가격 관측 기록 요약처럼 네 칸을 세로선으로 잇는다. 가장 싼 계약만 빨간 윗선 */
 .mv .ct-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;border-top:1px solid #202124;border-bottom:1px solid #e3e6ea}
 .mv .ct-cell{position:relative;min-width:0;padding:16px 22px 18px;border-left:1px solid #e3e6ea}
@@ -118,10 +98,23 @@ html body.workspace-sidebar .cp-page.cq-page .cq-benchmark-table{width:100%;min-
 .mv .ct-cell strong.ct-none{color:#b5bbc3}
 .mv .ct-cell .ct-line{display:block;margin-top:10px;font-size:13px;color:#4b5563}
 .mv .ct-cell .ct-line .ct-rate{font-size:14px;font-weight:600;color:#202124}
-.mv .ct-cell.is-best .ct-line .ct-rate{color:#d91f3a}
+.mv .ct-cell .ct-line .ct-rate{color:#d91f3a}
 .mv .ct-cell .ct-line small{display:inline;margin-left:6px}
 .mv .ct-cell .ct-plan{display:block;margin-top:12px;font-size:12.5px;color:#6b7280;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mv .ct-cell select{display:block;width:100%;margin-top:12px;min-height:32px;padding:4px 24px 4px 0;border:0;border-bottom:1px solid #c9ced4;border-radius:0;background-color:transparent;background-position:right 2px center;font-size:12.5px;color:#4b5563;text-overflow:ellipsis}
 .mv .ct-cell select:hover,.mv .ct-cell select:focus{border-bottom-color:#202124;color:#202124}
 .mv .ct-cell.is-empty dt{color:#8a929c}
 @media(max-width:900px){.mv .ct-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.mv .ct-cell:nth-child(3){padding-left:0;border-left:0}.mv .ct-cell:nth-child(n+3){border-top:1px solid #e3e6ea}}
+/* 계약별 가격 표: 형식·값은 그대로, 줄바꿈과 정렬만 정리 */
+body .cp-page .mv table.ct-orig,body .cp-page.rw-contracts .mv table.ct-orig{table-layout:auto;min-width:1180px}
+body .cp-page .mv table.ct-orig :is(th,td){padding-left:14px;padding-right:14px}
+.mv table.ct-orig td{vertical-align:top}
+html body .cp-page .mv table.ct-orig th{width:auto;white-space:nowrap}
+.mv table.ct-orig td:nth-child(3),.mv table.ct-orig td:nth-child(4){word-break:keep-all}
+html body .cp-page .mv table.ct-orig th:nth-child(4){min-width:210px}
+.mv table.ct-orig td:nth-child(5),.mv table.ct-orig td:nth-child(6),.mv table.ct-orig td:nth-child(7){font-variant-numeric:tabular-nums}
+.mv table.ct-orig td:nth-child(6) span,.mv table.ct-orig td:nth-child(8){white-space:nowrap;font-variant-numeric:tabular-nums}
+.mv table.ct-orig td:nth-child(8) .mv-btn{display:block;width:max-content;margin:8px 0 0}
+html body .cp-page .mv table.ct-orig td>b.mv-saving{color:#d91f3a;font-weight:600}
+html body .cp-page .mv table.ct-orig td>b.mv-saving.is-base{color:#202124}
+html body .cp-page .mv table.ct-orig td>b.mv-saving.is-missing{color:#8a929c;font-weight:500}
