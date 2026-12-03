@@ -116,7 +116,7 @@ html body.workspace-sidebar:not(.is-home) .band-title #pageDesc{color:#e4e6e9;fo
 html body.workspace-sidebar:not(.is-home) .band-title :is(.page-data,.page-data>summary,.portal-guide-button){color:#e1e4e9;font-size:13px}
 html body.workspace-sidebar:not(.is-home) .band-title .band-meta{background:#fff;color:#354050;padding:15px;border-radius:0}
 html body.workspace-sidebar:not(.is-home) .crumbs{padding-left:var(--cw-gutter);font-size:12px}
-body[data-page="forecast"] #crumbs{display:none}
+body:is([data-page="forecast"],[data-page="agent"]) #crumbs{display:none}
 html body.workspace-sidebar:not(.is-home) :is(.card,.panel,.mv-controls,.mc-panel,.review-panel,.review-card,.fav-provider,.agent-panel,.kpis,.kpi,.mc-kpis,.display-settings,.mv-note,.v02-warning,.v02-fx){border-radius:0!important;box-shadow:none!important;border-color:#dfe2e7}
 html body.workspace-sidebar:not(.is-home) :is(.card,.panel,.mc-panel,.fav-provider){border-top:2px solid #313943;background:#fff}
 html body.workspace-sidebar:not(.is-home) :is(.mv-controls,.review-flow a){background:#fff;border:1px solid #dfe2e7;border-radius:0;box-shadow:none;padding:24px}
