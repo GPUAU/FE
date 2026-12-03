@@ -235,6 +235,21 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
   if(price>hi[1])return {k:'warn',t:'최고가보다 비쌈',s:`${where} · 최고가 ${hi[0]} ${money(hi[1])}보다 높아 고객 설득 근거가 필요합니다`};
   if(price<lo[1])return {k:'warn',t:'최저가보다 저렴',s:`${where} · 최저가 ${lo[0]} ${money(lo[1])}보다 낮아 과도한 할인인지 확인하세요`};
   return {k:'ok',t:'견적 범위 안',s:`${where} · ${vsMd}`};}
+ // 산출 근거: 약정 기간 환산 비율과 그 근거(사업자 공개가)
+ const convF=ot=>M===60?(ot===60?1:TERM[ot]*F60):TERM[ot];
+ function convRows(){const r36=[['12개월','12',TERM[12],'Avian B300 36개월 $4.65 ÷ 12개월 $5.45'],['24개월','24',TERM[24],'Avian B300 36개월 $4.65 ÷ 24개월 $5.05'],['48개월','48',TERM[48],'STN 베라루빈 36개월 $7.45 ÷ 48개월 $7.00'],['60개월','60',TERM[60],'STN 베라루빈 36개월 $7.45 ÷ 60개월 $6.50']];
+  if(M!==60)return r36.map(([a,,f,why])=>[`${a} → 36개월`,f,why]);
+  return [...r36.filter(x=>x[1]!=='60').map(([a,,f,why])=>[`${a} → 60개월`,f*F60,`${why}, 이어서 × ${F60.toFixed(3)}(STN 베라루빈 60개월 $6.50 ÷ 36개월 $7.45)`]),['36개월 → 60개월',F60,'STN 베라루빈 60개월 $6.50 ÷ 36개월 $7.45']];}
+ // 환산 타당성 점검(B300): GetDeploying 2026-11-30 RESERVATION 행의 provider_median_price로 구한 시장 전체 기간 비율과 비교
+ const MKT_B300={asOf:'2026-11-30',p:{12:[6.875,9],24:[6.9,6],36:[5.7,9],48:[5.36,4],60:[5.31,3]}};
+ function convCheck(){if(MODEL!=='B300')return `<li><b>환산 타당성 점검</b> ${MODEL}은 공개 데이터에서 약정 기간마다 가격을 낸 사업자 구성이 달라(예: H100은 12개월 중앙값보다 36개월 중앙값이 오히려 높음) 시장 전체 비율로 점검할 수 없습니다. B300·베라루빈에서 구한 비율은 <b>검증 전 가정</b>이며, 실제 약정 이력이 쌓이면 보정합니다.</li>`;
+  const P=MKT_B300.p,mk=t=>P[36][0]/P[t][0];
+  const rows=[12,24,48,60].map(t=>{const a=TERM[t],b=mk(t),d=Math.abs(a/b-1);return `<tr><td>${t} → 36개월</td><td>× ${a.toFixed(3)}</td><td>× ${b.toFixed(3)}</td><td>${d<0.02?'거의 같음':d<0.05?'비슷함':a>b?'지금 값이 더 높게 환산':'지금 값이 더 낮게 환산'}</td></tr>`;}).join('');
+  const now=termPts(TIERS[0].pts).map(q=>q[1]),alt=TIERS[0].pts.map(([n,v36,,op,ot])=>{const v=ot===36?op:op*mk(ot);return M===60?(ot===60?op:v*F60):v;}),m0=med(now.map(v=>['',v])),m1=med(alt.map(v=>['',v]));
+  return `<li><b>환산 타당성 점검</b> 지금 비율을 시장 전체 비율과 비교했습니다. 시장 전체 비율은 GetDeploying B300 약정가의 사업자 중앙값(${MKT_B300.asOf}: 12개월 $${P[12][0]} ${P[12][1]}곳 · 24개월 $${P[24][0]} ${P[24][1]}곳 · 36개월 $${P[36][0]} ${P[36][1]}곳 · 48개월 $${P[48][0]} ${P[48][1]}곳 · 60개월 $${P[60][0]} ${P[60][1]}곳)으로 구했습니다.
+   <table class="mfs-conv-tbl"><thead><tr><th>환산</th><th>지금 쓰는 비율</th><th>시장 전체 비율</th><th>판단</th></tr></thead><tbody>${rows}</tbody></table>
+   시장 전체 비율로 다시 환산하면 ${TIERS[0].name} 기준가가 <b>${money(m0)} → ${money(m1)}</b>(${Math.abs(m1/m0-1)<0.005?'차이 없음':`약 ${Math.round(Math.abs(m1/m0-1)*100)}% ${m1<m0?'낮음':'높음'}`})이 됩니다. 환산 방식을 바꿔도 기준가가 이 정도만 움직이므로 판정에 주는 영향은 제한적입니다.<br><small>한계: 시장 전체 중앙값도 기간마다 가격을 낸 사업자 구성이 달라 완전한 비교는 아닙니다.</small></li>`;}
+ function convExample(){for(const t of TIERS)for(const q of t.pts){const [n,v36,,op,ot]=q,v=M===60?(ot===60?op:+(v36*F60).toFixed(2)):v36;if(ot!==M)return `예: ${n} ${ot}개월 $${op.toFixed(2)} × ${convF(ot).toFixed(3)} ≈ <b>${money(v)}</b> (${YR}년 기준)`;}return '';}
  function marketSection(){const pts=MD.tiers.flatMap(t=>t.pts),vs=pts.map(p=>p[3]),h=MD.hist.at(-1);
   return `<section><h4>지금 시장 상황 <small>GetDeploying 집계 · ${MD.asOf}</small></h4>
      <div class="mfs-signal">
@@ -361,10 +376,13 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
     <section><h4>비교 사업자 견적 <small>${MODEL} 장기 예약가 · GPU 1장당 시간 요금 · ${YR}년 기준</small></h4>
      <div class="mf-table-wrap mfs-src-table"><table><thead><tr><th class="c-txt">사업자 유형</th><th class="c-name">사업자</th><th class="c-num">${YR}년 기준가</th><th class="c-num">원 견적</th><th class="c-txt">상품 형태</th></tr></thead><tbody>
      ${TIERS.filter(t=>t.id!=='all').map(t=>t.pts.map((q,i)=>{const [n,v36,,op,ot,note]=q,v=M===60?(ot===60?op:+(v36*F60).toFixed(2)):v36,conv=ot!==M;
-      return `<tr>${i?'':`<td class="c-txt" rowspan="${t.pts.length}"><b>${t.name}</b><small>${t.id==='gpuaas'?'우리와 같은 유형':t.desc}</small></td>`}<td class="c-name">${n}</td><td class="c-num"><b>${money(v)}</b>${conv?' <small class="mfs-conv">환산</small>':''}</td><td class="c-num">${ot===M?`${ot}개월 공개가`:`${ot}개월 $${op.toFixed(2)}`}</td><td class="c-txt">${PEER_FORM[n]||note||'—'}</td></tr>`;}).join('')).join('')}
+      return `<tr>${i?'':`<td class="c-txt" rowspan="${t.pts.length}"><b>${t.name}</b><small>${t.id==='gpuaas'?'우리와 같은 유형':t.desc}</small></td>`}<td class="c-name">${n}</td><td class="c-num"><b>${money(v)}</b>${conv?' <small class="mfs-conv">환산</small>':''}</td><td class="c-num">${ot===M?`${ot}개월 공개가`:`${ot}개월 $${op.toFixed(2)} <small class="mfs-conv-f">× ${convF(ot).toFixed(3)}</small>`}</td><td class="c-txt">${PEER_FORM[n]||note||'—'}</td></tr>`;}).join('')).join('')}
      </tbody></table></div>
      <ul class="mfs-src-notes">
-      <li><b>환산 기준</b> ${M}개월 요금이 없는 견적은 기간별 요금을 모두 공개한 기준 사업자의 약정 할인율로 ${YR}년 기준으로 환산했습니다(12·24개월은 Avian 비율, 36·48·60개월 사이는 STN 비율${MODEL==='B300'?'':` · 두 비율 모두 B300·베라루빈 공개가에서 구한 값을 ${MODEL}에도 그대로 씀`}).</li>
+      <li><b>환산 방법</b> 약정을 길게 할수록 단가가 내려가므로, 약정 기간이 다른 견적은 ${YR}년 약정 기준으로 맞춘 뒤 비교합니다. 여러 기간의 가격을 함께 공개한 사업자의 가격 비율을 다른 사업자에도 적용합니다.
+       <table class="mfs-conv-tbl"><thead><tr><th>원 견적 기간</th><th>곱하는 값</th><th>근거</th></tr></thead><tbody>${convRows().map(r=>`<tr><td>${r[0]}</td><td>× ${r[1].toFixed(3)}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table>
+       ${convExample()}<br><small>한계: 한 사업자의 기간별 할인 구조를 다른 사업자에도 그대로 적용한 근사치입니다. 48·60개월 비율은 B300이 아니라 STN의 베라루빈 가격에서 구했습니다.${MODEL==='B300'?'':` ${MODEL}에도 B300·베라루빈에서 구한 같은 비율을 씁니다.`}</small></li>
+      ${convCheck()}
       ${MODEL==='B300'?`<li><b>제외 항목</b> 공개 시세 중 최저가인 Deep Infra(3년 $2.99)는 고객이 장비를 별도로 구매·소유하는 구조라 시간당 요금에 하드웨어 비용이 빠져 있어 비교에서 제외했습니다.</li>`:'<li><b>제외 항목</b> 약정 기간이 12개월 미만이거나 공개되지 않은 예약가는 뺐습니다.</li>'}
      </ul></section>
     ${MODEL==='B300'?`    <section><h4>하락 폭 근거 · 성능당 가격 <small>같은 사업자 · 같은 약정 · FP4 dense</small></h4>
