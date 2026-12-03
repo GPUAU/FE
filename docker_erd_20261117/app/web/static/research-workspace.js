@@ -63,15 +63,6 @@
  const search=(id,value,placeholder='모델, 상품, 리전 검색')=>`<label class="cp-search"><span>검색</span><div>${sgSearch}<input id="${id}" type="search" placeholder="${placeholder}" value="${mh(value)}"></div></label>`;
  const pager=(prefix,page,pages)=>`<div class="cp-pager"><button class="mv-btn" id="${prefix}Prev" ${page===0?'disabled':''}>이전</button><span>${page+1} / ${pages}</span><button class="mv-btn" id="${prefix}Next" ${page+1>=pages?'disabled':''}>다음</button></div>`;
  const termOptions=Object.entries(cpTerm);
- function pairCatalogUrl(pair,picked){
-  const params=new URLSearchParams({term:pair.term});
-  pair.providers.forEach((name,i)=>{
-   params.append('side',name);
-   params.append('region',pair.regions[i]);
-   params.append('offer',String(picked[i]?.offer_id??''));
-  });
-  return catalogModelListUrl(pair.model,params);
- }
  function destroyCharts(prefix=''){for(const [id,chart] of RW.charts)if(id.startsWith(prefix)){chart.destroy();RW.charts.delete(id);}}
  function researchRoute(event){
   const previous=event?.oldURL && new URL(event.oldURL).hash.slice(1).split('/')[0];
@@ -264,7 +255,7 @@
     <div class="rw-pair-grid">${[0,1].map(i=>`<section class="rw-pair-card"><div class="cp-results-head"><h2>${mh(P.providers[i]||'사업자')}</h2><span class="rw-muted">${pools[i].length}개 오퍼</span></div><div class="rw-pair-selects">${cpSelect('rwPairProvider'+i,'사업자',providers.map(p=>[p,p]),P.providers[i])}${cpSelect('rwPairRegion'+i,'리전',regionOptions(pools[i]),P.regions[i])}</div>${cpSelect('rwPairOffer'+i,'비교 상품',choices[i].length?choices[i].map(r=>[String(r.observation_id),`${r.original_product_name} · ${r.commitment_months?r.commitment_months+'개월 · ':''}${r.contract_type==='commitment'&&!['해당 없음','NOT_APPLICABLE'].includes(r.payment_option)?(r.payment_option||r.contract_product_type)+' · ':''}${mp(r.display_price)}`]):[['','확보된 상품 없음']],P.picks[i])}<div class="rw-pair-price">${picked[i]?`<strong>${fxPrice(picked[i].display_price)}</strong><span>USD / GPU·시간</span><p>${mh(picked[i].original_product_name)} · ${cpVal(picked[i].gpu_count)} GPU</p>`:empty('선택 조건의 가격 미확보')}</div>${picked[i]?`<button class="mv-btn" ${picked[i].spring?`data-market-offer="${mh(picked[i].offer_id)}"`:`data-observation="${mh(picked[i].observation_id)}"`}>상세·근거</button>`:''}</section>`).join('')}</div>
     ${notice('GPU 수·리전·CPU·RAM·연결망과 계약 조건이 다를 수 있습니다. 두 상품의 단가 차이를 동일 조건 할인율로 해석하지 마세요.')}
     ${chartCard('rwPairChart','선택 상품의 가격 비교','두 상품의 저장된 실효 단가 · 각 막대에서 상품과 지역 확인')}
-    <div class="cp-results-head"><h2>상품 구성 나란히 보기</h2><button class="mv-btn" id="rwPairCSV">선택 자료 CSV</button></div><div class="mv-tablebox" tabindex="0" role="region" aria-label="두 상품의 구성 비교"><table class="mv-table rw-spec-table"><thead><tr><th>비교 항목</th><th>${mh(P.providers[0])}</th><th>${mh(P.providers[1])}</th></tr></thead><tbody>${fields.map(([label,get])=>`<tr><th scope="row">${label}</th>${picked.map(r=>`<td>${r?mh(get(r)):'자료 미확보'}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="rw-next"><a class="mv-btn" href="${mh(pairCatalogUrl(P,picked))}">동일 조건으로 가격 비교</a><a class="mv-btn" href="#discounts">계약기간별 할인</a></div></div>`;
+    <div class="cp-results-head"><h2>상품 구성 나란히 보기</h2><button class="mv-btn" id="rwPairCSV">선택 자료 CSV</button></div><div class="mv-tablebox" tabindex="0" role="region" aria-label="두 상품의 구성 비교"><table class="mv-table rw-spec-table"><thead><tr><th>비교 항목</th><th>${mh(P.providers[0])}</th><th>${mh(P.providers[1])}</th></tr></thead><tbody>${fields.map(([label,get])=>`<tr><th scope="row">${label}</th>${picked.map(r=>`<td>${r?mh(get(r)):'자료 미확보'}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
    root.querySelectorAll('[data-rw-pair-model]').forEach(b=>b.onclick=()=>{P.model=b.dataset.rwPairModel;P.picks=['',''];draw();root.querySelector(`[data-rw-pair-model="${P.model}"]`).focus({preventScroll:true});});
    $('#rwPairTerm').onchange=e=>{P.term=e.target.value;P.picks=['',''];draw();};
    [0,1].forEach(i=>{for(const [id,key] of [['rwPairProvider','providers'],['rwPairRegion','regions'],['rwPairOffer','picks']])$('#'+id+i).onchange=e=>{if(key==='providers'&&!providers.includes(e.target.value))return;P[key][i]=e.target.value;if(key==='providers')P.regions[i]='ALL';if(key!=='picks')P.picks[i]='';draw();};});

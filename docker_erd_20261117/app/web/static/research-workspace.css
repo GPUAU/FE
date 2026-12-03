@@ -53,7 +53,6 @@ html body.research-catalog .rw-page{--cp-red:#e5233c;--cp-ink:#20242d;--cp-muted
 .cp-page .rw-spec-table th:nth-child(1){width:22%}.cp-page .rw-spec-table th:nth-child(2),.cp-page .rw-spec-table th:nth-child(3){width:39%}
 .cp-page .rw-spec-table tbody th{background:#fafbfc;border-bottom:1px solid #e9ecf1;padding:17px;font-size:13px;vertical-align:top}
 .cp-page .rw-spec-table td{padding:17px;font-size:14px}
-.cp-page .rw-next{display:flex;justify-content:flex-end;gap:12px;margin:24px 0 30px}
 .cp-page .rw-history-table{min-width:900px}
 .cp-page .rw-history-table th:nth-child(1){width:20%}.cp-page .rw-history-table th:nth-child(2){width:27%}.cp-page .rw-history-table th:nth-child(3){width:22%}.cp-page .rw-history-table th:nth-child(4){width:18%}.cp-page .rw-history-table th:nth-child(5){width:13%}
 .cp-page .rw-history-table td{padding-top:19px;padding-bottom:19px}
@@ -84,7 +83,6 @@ html body.research-catalog .rw-page{--cp-red:#e5233c;--cp-ink:#20242d;--cp-muted
  .cp-page .rw-chart-card h2{font-size:19px}
  .cp-page .rw-chart{height:290px}
  .cp-page .rw-pair-price>strong{font-size:35px}
- .cp-page .rw-next{flex-wrap:wrap;justify-content:flex-start}
  .cp-page.rw-contracts .mv-filterline{grid-template-columns:1fr}
  .cp-page .cp-explorer-head .rw-muted{font-size:11px;text-align:right;max-width:130px}
 }
