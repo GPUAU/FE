@@ -32,8 +32,16 @@ export function mountQuote({host, saved, getSource, loadMarket, request}) {
       <p>24시간 전체 예약은 GPU당 연 8,760시간(365일), 월평균 730시간입니다. 월 과금 시간을 직접 입력하면 입력값 × 12개월을 연간 과금 시간으로 사용합니다.</p>
       <p data-applied-hours hidden></p>
     </details></section></div>
-    <section class="cq-benchmark" data-benchmark tabindex="-1"><div class="cp-results-head cq-section-head"><div><h2>경쟁사 장기약정 가격 비교</h2><p>같은 GPU의 3년·5년 공개 관측가와 온디맨드 대비 할인율을 확인합니다.</p></div></div><div data-benchmark-body></div></section>
-    <details class="cq-market"><summary><strong>경쟁사 공개 가격 참고</strong><small>온디맨드 · 스팟 · 1년·3년 약정 관측가와 비교 가능한 할인율</small></summary><div class="cq-market-note">아래는 수집된 경쟁사 가격입니다. 위의 우리 판매단가·할인율에 자동 적용하지 않습니다. 동일 상품·리전의 온디맨드 기준가가 없으면 약정 할인율을 산출하지 않습니다.</div><div data-market></div></details>
+    <section class="cq-benchmark" data-benchmark tabindex="-1">
+      <div class="cp-results-head cq-section-head"><h2>경쟁사 장기약정 가격 비교</h2>
+        <div class="cp-modes" role="group" aria-label="경쟁사 가격 보기 방식">
+          <button type="button" class="mv-btn primary" data-price-view="quote" aria-pressed="true">3년·5년 견적 비교</button>
+          <button type="button" class="mv-btn" data-price-view="market" aria-pressed="false">요금제별 가격 조회</button>
+        </div>
+      </div>
+      <div data-benchmark-body></div>
+      <div data-market hidden></div>
+    </section>
   </div>`;
   const form = host.querySelector('[data-quote-form]');
   const resultHost = host.querySelector('[data-result]');
@@ -62,10 +70,29 @@ export function mountQuote({host, saved, getSource, loadMarket, request}) {
   function invalidate(message='조건이 변경되었습니다. 예상 견적을 다시 계산하세요.') {
     saved.result = null; errorHost.textContent = ''; paint(message);
   }
+  const benchmark = host.querySelector('[data-benchmark]');
+  const benchmarkBody = benchmark.querySelector('[data-benchmark-body]');
+  const marketBody = benchmark.querySelector('[data-market]');
+  const viewButtons = benchmark.querySelectorAll('[data-price-view]');
+  let marketLoaded = false;
+  function selectPriceView(view) {
+    benchmarkBody.hidden = view !== 'quote';
+    marketBody.hidden = view !== 'market';
+    for (const button of viewButtons) {
+      const active = button.dataset.priceView === view;
+      button.setAttribute('aria-pressed', String(active));
+      button.classList.toggle('primary', active);
+    }
+    if (view === 'market' && !marketLoaded) {
+      marketLoaded = true;
+      loadMarket(marketBody);
+    }
+  }
+  for (const button of viewButtons) {
+    button.onclick = () => selectPriceView(button.dataset.priceView);
+  }
   function paint(message) {
-    const benchmark=host.querySelector('[data-benchmark]');
-    const benchmarkBody=host.querySelector('[data-benchmark-body]');
-    benchmarkBody.replaceChildren();benchmark.hidden=false;
+    benchmarkBody.replaceChildren();
     if (stale()) {saved.result=null;message='원가·제안가의 가정이 변경되었습니다. 다시 계산한 결과를 가져오거나 기준 판매단가를 직접 입력하세요.';}
     const appliedHours = host.querySelector('[data-applied-hours]');
     appliedHours.hidden = !saved.result;
@@ -75,7 +102,7 @@ export function mountQuote({host, saved, getSource, loadMarket, request}) {
       resultHost.innerHTML=`<div class="cq-empty"><span class="cq-eyebrow">예상 견적</span><h2>계약 조건을 먼저 확인하세요</h2><p>${esc(message || '판매단가·수량·할인율을 입력하면 3년과 5년 견적을 나란히 보여드립니다.')}</p><ul><li>할인율을 임의로 추천하지 않습니다.</li><li>월평균과 계약기간 전체의 예상 GPU 이용료를 함께 확인합니다.</li><li>참고 원가가 있으면 원가 미달 여부를 점검합니다.</li></ul></div>`;return;
     }
     const r=saved.result, i=r.input;
-    if(request){benchmark.hidden=false;const target=document.createElement('div');benchmarkBody.append(target);mountQuoteMarket({host:target,quote:r,request});}
+    if(request){const target=document.createElement('div');benchmarkBody.append(target);mountQuoteMarket({host:target,quote:r,request});}
     const amount = cents => money(cents, i.currency) + krw(cents / 100, i.currency);
     const comparisonRow = (label, cell, className = '') => `
       <tr class="${className}"><th scope="row">${label}</th>${r.rows.map(row => `<td>${cell(row)}</td>`).join('')}</tr>`;
@@ -103,7 +130,7 @@ export function mountQuote({host, saved, getSource, loadMarket, request}) {
       <p class="cq-fee-note">세금·네트워크·스토리지 등 부가 비용 별도</p>
       ${i.currency==='USD'?'<p class="cq-fx-note">원화는 상단 표시 환율로 환산한 참고금액입니다.</p>':''}
       <div class="cq-actions cq-result-actions"><button type="button" class="mv-btn" data-copy>견적 요약 복사</button><button type="button" class="mv-btn" data-download>견적 TXT 저장</button><button type="button" class="mv-btn" data-show-benchmark>경쟁사 약정 가격 보기</button></div><p data-export-status role="status"></p>`;
-    resultHost.querySelector('[data-show-benchmark]').onclick=()=>{benchmark.scrollIntoView({behavior:'smooth',block:'start'});benchmark.focus({preventScroll:true});};
+    resultHost.querySelector('[data-show-benchmark]').onclick=()=>{selectPriceView('quote');benchmark.scrollIntoView({behavior:'smooth',block:'start'});benchmark.focus({preventScroll:true});};
     resultHost.querySelector('[data-copy]').onclick=async()=>{
       const status=resultHost.querySelector('[data-export-status]');
       try {await navigator.clipboard.writeText(quoteText(r));status.textContent='견적 요약을 복사했습니다.';}
@@ -138,7 +165,7 @@ export function mountQuote({host, saved, getSource, loadMarket, request}) {
   form.onsubmit=event=>{
     event.preventDefault();read();saved.result=null;
     if(stale()){paint();errorHost.textContent='변경된 원가·제안가 결과를 다시 가져오세요.';return;}
-    try {saved.result=calculateContractQuote(d);errorHost.textContent='';paint();}
+    try {saved.result=calculateContractQuote(d);errorHost.textContent='';selectPriceView('quote');paint();}
     catch(error){paint('입력값을 확인해 주세요.');errorHost.textContent=error.message;}
   };
   host.querySelector('[data-example]').onclick=()=>{
@@ -146,8 +173,6 @@ export function mountQuote({host, saved, getSource, loadMarket, request}) {
     saved.sourceId=null;saved.result=null;mountQuote({host,saved,getSource,loadMarket,request});
   };
   host.querySelector('[data-clear]').onclick=()=>{saved.draft=defaults();saved.sourceId=null;saved.result=null;mountQuote({host,saved,getSource,loadMarket,request});};
-  const market=host.querySelector('.cq-market');let loaded=false;
-  market.addEventListener('toggle',()=>{if(market.open&&!loaded){loaded=true;loadMarket(host.querySelector('[data-market]'));}});
   paint();
   if(saved.autoImport){saved.autoImport=false;importCost();}
 }
