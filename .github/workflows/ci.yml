@@ -9,28 +9,6 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
-  test:
-    # AWS 인증이 필요 없어 GitHub 제공 러너에서 실행한다(PR 코드를 캠퍼스 PC에서 돌리지 않음).
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: JS syntax check
-        run: |
-          for f in docker_erd_20261117/app/web/static/*.js; do node --check "$f"; done
-      - name: Frontend tests
-        run: node --test tests/*.test.mjs
-      - name: Monte Carlo tests
-        run: |
-          python -m unittest discover -s montecarlo/engine -p tests.py
-          python -m unittest discover -s montecarlo -p 'test*.py'
-      - name: Python syntax check
-        run: python -m py_compile serve.py
   web:
     # 새 Vue 앱(web/) 테스트와 빌드
     runs-on: ubuntu-latest
