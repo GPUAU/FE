@@ -16,6 +16,9 @@ const { chromium } = require('playwright');
       else if (kind === 'press') await p.keyboard.press(sel);
       else if (kind === 'top') await p.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); });
       else if (kind === 'type') { await p.focus(sel); await p.keyboard.type(value); }
+      else if (kind === 'eval') await p.evaluate(sel);
+      else if (kind === 'reload') await p.reload({ waitUntil: 'networkidle' }).catch(()=>{});
+      else if (kind === 'upload') await p.setInputFiles(sel, value);
       await p.waitForTimeout(value && kind==='wait' ? +value : 1200);
     }
     await p.screenshot({ path: `/srv/shots/${prefix}-${name}.png`, fullPage: steps.at(-1)?.[0] !== 'viewport' });

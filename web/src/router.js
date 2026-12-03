@@ -9,6 +9,10 @@ export const routes = [
   { path: '/dashboard/:rest(.*)*', name: 'dashboard', component: () => import('./views/DashboardView.vue'), meta: { body: ['research-catalog'] } },
   { path: '/trend', name: 'trend', component: () => import('./views/TrendView.vue'), meta: { body: ['research-catalog', 'research-trend'] } },
   { path: '/cost', name: 'cost', component: () => import('./views/CostView.vue'), meta: { body: ['cost-workbench', 'invoice-analysis'] } },
+  { path: '/cost/simulation', name: 'cost-simulation', component: () => import('./views/CostView.vue'), meta: { body: ['cost-workbench', 'lease-simulation'] } },
+  // 예전 원가 탭 주소 (#cost/manual, #cost/datacenter) 는 같은 검토 화면으로 연결한다
+  { path: '/cost/:old(manual|datacenter)', redirect: '/cost/simulation' },
+  { path: '/cost/:rest(.*)*', redirect: '/cost' },
   { path: '/discounts', name: 'discounts', component: () => import('./views/DiscountsView.vue'), meta: { body: ['research-catalog'], market: false } },
   { path: '/forecast', name: 'forecast', component: () => import('./views/ForecastView.vue'), meta: { band: ['장기계약 가격 검토', '장기계약 가격 변동 시뮬레이션', '계약 기간 중 시장 단가 변동 범위에서 제안가가 어느 수준인지 확인합니다.'] } },
   { path: '/agent', name: 'agent', component: () => import('./views/AgentView.vue'), meta: { market: false, band: ['AI 질의', 'Pricing Copilot', 'GPU 가격과 상품 조건을 질문하고 출처를 확인합니다.'] } },
