@@ -67,14 +67,14 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
  const pp=v=>`${Math.round(v*100)}%`;
  // 판정이 뒤집히는 조건: 민감도 표와 같은 계단식 계산(월별 변동·선상승 제외)으로 경계 시점·폭을 구한다
  function flipCond(){const iv=Number($('mfsPrice')?.value),B=BASE,C=iv>0?iv:CONTRACT,s=SIZE_TRI[1],T=TIME_TRI[1],r=1-C/B,nm=MODEL;
-  if(r<=0)return {k:'safe',t:'시세만 안 오르면 유리',d:`제안가가 지금 ${tierOf(TIER).name} 시세 ${money(B)} 이상이라, ${nm} 가격이 언제·얼마나 내리든 시장 평균보다 높습니다. 위험은 가격이 먼저 오르는 경우뿐입니다(오른쪽 칸).`};
+  if(r<=0)return {k:'safe',t:'시세만 안 오르면 유리',d:`제안가가 지금 ${tierOf(TIER).name} 시세 ${money(B)} 이상이라, ${nm} 가격이 언제·얼마나 내리든 시장 평균보다 높습니다. 위험은 가격이 먼저 오르는 경우입니다.`};
   const tS=M*(1-r/s);if(tS<=0)return {k:'warn',t:'바로 내려도 불리',d:`${nm} 가격이 지금 당장 ${pct(s)} 내려도 시장 평균이 제안가보다 높습니다. 제안가가 시세보다 많이 낮습니다.`};
   const tm=Math.floor(tS),sS=T<M?r*M/(M-T):null;
   const by=sS==null||sS>0.95?'':` · ${T}개월 뒤에 내려도 <b>${pct(sS)} 미만</b>이면 불리`;
   return {k:tm<T?'warn':'ok',t:`${tm}개월 넘게 안 내리면 불리`,tm,sS,d:`${nm} 가격이 <b>${tm}개월(${ym(tm)}) 안에 ${pct(s)}</b> 내리지 않으면 고정가가 불리해집니다${by}.`};}
  function flipLine(){const f=flipCond();return `${f.t.replace(/<[^>]+>/g,'')} — ${f.d.replace(/<[^>]+>/g,'')}`;}
  function renderFlip(){const el=$('mfsFlip');if(!el)return;const f=flipCond();el.dataset.k=f.k;el.innerHTML=`<b>판정이 뒤집히는 조건</b><span>${f.d}</span><small>"이 기간 안에 이만큼 내릴까?"만 판단하면 됩니다 · 인하 폭 ${pct(SIZE_TRI[1])}·시점 ${TIME_TRI[1]}개월은 '가격 인하 상황' 기본값 · 월별 변동·선상승 제외</small>`;}
- function renderStress(){renderFlip();const box=$('mfsStress');if(!box)return;const f=flipPoint(),rs=riseStats();
+ function renderStress(){if(!$('reviewFixed'))return;renderFlip();$('reviewFlipTitle').textContent=flipCond().t;$('reviewFixed').textContent=irrOn()?pctIrr(irrFixed()):'—';$('reviewTarget').textContent=irrOn()?'목표 '+pctIrr(IRR_IN.tgt)+(IRR_EX?' · 예시 원가 기준':' · 입력 원가 기준'):'원가 가정 입력 필요';const box=$('mfsStress');if(!box)return;const f=flipPoint(),rs=riseStats();
   const flipTxt=!SIM?'<strong>—</strong><em>시뮬레이션 실행 후 표시됩니다</em>':f==null?'<strong>—</strong><em>이 조건에서는 계산할 수 없습니다</em>':f.flip===0?`<strong>이미 불리</strong><em>가격이 내려가는 시나리오에서도 제안가가 시장 중앙값보다 낮습니다</em>`:f.flip==null?`<strong>뒤집히지 않음</strong><em>가격이 계약 내내 안 내려가도 제안가가 시장 중앙값 이상입니다</em>`:`<strong>${pp(f.flip)} 초과 시 불리</strong><em>계약 끝까지 인하가 없는 경우가 ${pp(f.flip)}보다 많다고 보면 고정가 불리로 바뀝니다 · 지금 모델은 ${pp(P_NONE)}로 섞었습니다${f.strong!=null&&f.strong>0?` (${pp(f.strong)}까지는 매우 유리)`:''}</em>`;
   box.innerHTML=`<div class="mfs-irr-head"><b>반대 상황 점검</b><span>가격이 안 떨어지거나 오히려 오르면 어떻게 되는지</span></div>
    <div class="mfs-irr-grid mfs-stress-grid">
@@ -97,18 +97,6 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
  // RESERVATION 36개월 행의 provider_median_price(사업자마다 한 표씩 센 주간 중앙값). 팀 수집 이력이 쌓이면 그쪽을 우선한다. 값은 아래 MODELS에 모델별로 둔다.
  let PUBLIC_HIST=[],PUBLIC_N={};
  function usePublicHistory(){const f=M===60?F60:1;HIST.pts=PUBLIC_HIST.map(([d,v])=>({label:d.replaceAll('-','.'),v:+(v*f).toFixed(4),n:PUBLIC_N[d]}));Object.assign(HIST,{offers:PUBLIC_HIST.length?PUBLIC_N[PUBLIC_HIST.at(-1)[0]]:0,providers:[],status:'public'});}
- // ── 결과 확인 순서 가이드: 항목을 누르면 해당 영역으로 이동, 스크롤 위치에 따라 '지금 볼 곳'을 표시 ──
- const GUIDE=[['제안가의 시장 위치','시나리오 5,000개의 향후 시장 단가 중 제안가가 상위 몇 %인지와 고정가 유불리 판정','.mfs-verdict','맨 위 판정 카드'],
-  ['반대 상황 점검','가격이 안 떨어지거나 오르면 생기는 기회손실과 판정이 뒤집히는 기준','#mfsStress','판정 카드 아래 "반대 상황 점검"'],
-  ['수익성(IRR)','원가를 넣으면 고정가 IRR과 목표 IRR을 맞추는 최저 제안가','#mfsIrr','"수익성(IRR)" 상자'],
-  ['계약 기간·사업자 유형 비교','3년·5년, 사업자 유형별로 같은 기준 비교','.mfs-detail','아래 "조건별 비교" 탭']];
- let GUIDE_ON=0,guideObs=null;
- function guideSet(k){GUIDE_ON=k;document.querySelectorAll('#mfsGuide li').forEach((li,i)=>{li.classList.toggle('on',i===k);li.classList.toggle('done',!!SIM&&i<k);li.querySelector('em').textContent=i!==k?'':SIM?`지금 볼 곳 · ${GUIDE[i][3]}`:'시뮬레이션을 실행하면 여기부터 확인하세요';});}
- function guideInit(){const root=document.getElementById('v-forecast');if(!root)return;guideObs?.disconnect();
-  root.querySelectorAll('#mfsGuide li').forEach(li=>li.onclick=()=>{const k=+li.dataset.gd,t=root.querySelector(GUIDE[k][2]);if(k===3)tab('cmp');t?.scrollIntoView({behavior:'smooth',block:'start'});guideSet(k);});
-  const foot=$('mfsGuideFoot');if(foot)foot.onclick=()=>drawer(true);
-  const seen=new Map();guideObs=new IntersectionObserver(es=>{if(!SIM)return;es.forEach(e=>seen.set(e.target,e.isIntersecting));const k=GUIDE.findIndex(g=>{const t=root.querySelector(g[2]);return t&&seen.get(t);});if(k>=0&&k!==GUIDE_ON)guideSet(k);},{rootMargin:'-35% 0px -55% 0px'});
-  GUIDE.forEach(g=>{const t=root.querySelector(g[2]);if(t)guideObs.observe(t);});guideSet(SIM?GUIDE_ON:0);}
  function histNote(){const el=$('mfsHistNote'),lg=$('mfsHistLegend');if(lg){lg.hidden=!HIST.pts.length;lg.textContent=HIST.status==='public'?`공개 시세 이력 (GetDeploying · 3년 약정${M===60?' → 5년 환산':''})`:`수집 시세 중앙값 (약정가 · ${YR}년 환산)`;}if(!el)return;
   el.innerHTML=HIST.status==='ok'?`수집 이력 <b>${HIST.pts.length}주</b> · 약정 상품 ${HIST.offers}개 (${HIST.providers.map(esc2).join(', ')})`:HIST.status==='public'?`<span class="mfs-demo-tag">공개 이력</span> GetDeploying ${MODEL} 3년 약정 주간 중앙값${M===60?' (5년 환산)':''} · CC BY 4.0 · ${HIST.reason==='thin'?`팀 수집 이력은 ${HIST.teamProviders.map(esc2).join(', ')} ${HIST.teamProviders.length}곳뿐이라 네오클라우드 ${TIERS[0].pts.length}곳 기준 출발점과 비교할 수 없어 공개 이력으로 표시 · 수집 사업자가 ${HIST_MIN_PROVIDERS}곳 이상이 되면 수집 시세로 자동 전환`:'팀 수집 이력이 쌓이면 수집 시세로 자동 전환'}`:'';}
  let T=6,S=0.42;
@@ -245,73 +233,23 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
      <p>인하 시점(${TIME_TRI[0]}~${TIME_TRI[2]}개월)·폭(${pct(SIZE_TRI[0])}~${pct(SIZE_TRI[2])})·선상승 기본값은 B300→베라루빈 근거(같은 연산량 기준 베라루빈이 35~49% 저렴)로 잡은 값입니다. ${MODEL}의 후속 모델 공급 상황에 맞춰 '세부 시나리오 설정'에서 바꿔 돌려 보세요.${MODEL==='H100'?' 참고로 AWS는 B200 인스턴스 출시(2025.05.15) 17일 뒤 H100(P5) 온디맨드 가격을 최대 44% 내린 적이 있습니다.':''}</p></section>`;}
  function page(){
   const tn=esc2(tierOf(TIER).name);
-  return `<div class="mfc mfs">
-  <div class="mf-heading mfc-heading"><div><h2>${MODEL} 장기 고정가 검토 (3년 · 5년)</h2><p>${MD.lead} 지금 제안가로 묶으면 향후 시장 단가 대비 어느 수준인지 판정합니다</p></div></div>
-  <div class="mf-layout"><div class="mf-main mfc-main">
-   <section class="mfs-verdict">
-    <div class="mfs-v-head"><span class="mfs-v-badge" id="mfsBadge" data-k="idle">실행 전</span><div class="mfs-v-titles"><h3 id="mfsPosTitle">실행하면 ${YR}년 제안가 ${money(CONTRACT)}을 판정합니다</h3><p id="mfsNext" hidden></p><p id="mfsWin">인하 시점·폭·인하 없음·선상승을 함께 뽑은 시나리오 ${N.toLocaleString()}개로 판정합니다</p></div>
-     <div class="mfs-v-actions"><button type="button" id="mfsCopy" disabled>요약 복사</button><button type="button" id="mfsEvidence">산출 근거 · 출처</button></div></div>
-    <div class="mfs-v-grid">
-     <div class="mfs-v-cell is-main"><div class="mfs-v-label">향후 ${M}개월 시장 단가 대비<i>판정 기준</i></div><strong id="mfsRank">—</strong><div class="mfs-v-sub" id="mfsRankSub"><span>상위 50% 이내면 고정가 유리</span><span>상위 25% 이내면 매우 유리</span></div></div>
-     <div class="mfs-v-cell" id="mfsGuardCell"><div class="mfs-v-label">다른 사업자 견적과 비교<i>참고</i></div><strong id="mfsGuard">—</strong><div class="mfs-v-sub" id="mfsGuardSub">—</div></div>
-     <div class="mfs-v-cell"><div class="mfs-v-label">시장가 판매 대비 추가 매출<i>중앙값</i></div><strong id="mfsG50">—</strong><div class="mfs-v-sub"><span class="mfs-krw" id="mfsK50" hidden></span><span id="mfsGRange">매달 시장가로 팔 때보다 더 받는 매출</span><span id="mfsGMeta">${M}개월 누적 · 총매출·이익 아님</span><span class="mfs-fx" id="mfsFxNote" hidden></span></div></div>
-    </div>
-    <p class="mfs-flip" id="mfsFlip"></p>
-    <div class="mfs-posbar" id="mfsPosBar" hidden><div class="mfs-posbar-track"><span class="mfs-pb-band"></span><span class="mfs-pb-mid"></span><span class="mfs-pb-me"></span></div><div class="mfs-posbar-scale"><span id="mfsPosLo">하위 10% —</span><span id="mfsPosMid">중앙값 —</span><span id="mfsPosHi">상위 10% —</span></div></div>
-    
-   </section>
-   <section class="mfs-irr mfs-stress" id="mfsStress"></section>
-   <section class="mfs-irr" id="mfsIrr"></section>
-   <section class="mf-chart-panel">
-    <div class="mf-chart-heading"><div><span class="mf-eyebrow">${MODEL} · ${GPUS}장 · 비교 기준 ${tn} ${NOW.length}곳 · 시나리오 ${N.toLocaleString()}개</span><h3>향후 ${M}개월 ${MODEL} 시장 단가 범위와 제안가</h3></div><span class="mf-unit">USD / GPU·시간</span></div>
-    <p class="mfs-market">지금 시장 · ${MD.market} <small>GetDeploying ${MD.asOf}</small></p><p class="mfs-hist-note" id="mfsHistNote"></p>
-    <div class="mf-chart-tools"><div class="mf-legend"><span class="actual" id="mfsHistLegend" ${HIST.pts.length?'':'hidden'}>${HIST.status==='public'?'공개 시세 이력 (GetDeploying)':`수집 시세 중앙값 (약정가 · ${YR}년 환산)`}</span><span class="median">시장가 중앙값</span><span class="range">시나리오 중앙 80% 범위</span><span class="contract">제안가</span><span class="rise">최악의 경우 (시장가 +${Math.round(riseG()*100)}% 유지)</span></div></div>
-    <div class="mf-canvas-wrap"><canvas id="mfsMain"></canvas><div class="mf-chart-overlay mfs-overlay" id="mfsOverlay"><strong>시뮬레이션을 실행해 보세요</strong><span>시나리오가 쌓이면서 시장 단가 범위가 그려집니다.</span></div></div>
-    <div class="mfs-prog" id="mfsProg"><div class="mfs-bar"><i id="mfsBar"></i></div><div class="mfs-prog-text"><b id="mfsProgN">0 / ${N.toLocaleString()}</b><span id="mfsProgMsg">아직 실행 전입니다</span></div></div>
-   </section>
-   <section class="mfs-detail">
-    <div class="mfs-tabs" role="tablist"><button type="button" role="tab" data-tab="cmp" aria-selected="true">조건별 비교 <small>3년 vs 5년 · 사업자 유형별</small></button><button type="button" role="tab" data-tab="risk" aria-selected="false">리스크 · 민감도 <small>연차별 · 분포 · 가정별</small></button></div>
-    <div class="mfs-panel" data-panel="cmp"><div class="mfs-empty" ${SIM?'hidden':''}><span>시뮬레이션 실행 후 기간별·사업자 유형별 비교 결과가 표시됩니다.</span><button type="button" data-run>시뮬레이션 실행</button></div>
-     <div class="mfc-table-heading"><h3>계약 기간 비교 · 3년 vs 5년</h3><small>네오클라우드 기준 · 계약 기간별 개별 산출</small></div>
-     <div class="mf-table-wrap"><table><thead><tr><th>계약 기간</th><th>제안가 (네오클라우드 시세 중앙값)</th><th>시장 단가 대비 (비싼 순)</th><th>추가 매출 중앙값</th><th>연평균</th><th>하위 10%</th><th>유리한 시나리오</th></tr></thead><tbody id="mfsTermRows">
-     ${[36,60].map(m=>{const r=TERMCMP[m];return `<tr data-term="${m}"${m===M?' class="is-selected"':''}><td><b>${m/12}년</b> <small>${m}개월 · ${ym(m)} 만료</small></td><td>${r?money(r.c):'—'}</td><td>${r?rank(r.pos):'—'}</td><td>${r?smil(r.g50):'—'}</td><td>${r?smil(r.g50/(m/12)):'—'}</td><td>${r?smil(r.g10):'—'}</td><td>${r?pct(r.win):'—'}</td></tr>`;}).join('')}
-     </tbody></table></div>
-     <p class="mfc-table-foot">5년 제안가는 36개월 네오클라우드 시세 중앙값에 60개월 할인율(STN 기준, −13%)을 반영한 환산값입니다.${MODEL==='B300'?' 2027년 AI 팩토리 가동 후 베라루빈 전환이 가능해진 뒤에도 B300 약정이 유지되는 기간을 함께 검토하세요.':''}</p>
-     <div class="mfc-table-heading mfs-gap"><h3>사업자 유형별 비교</h3><small>모두 GPUaaS 사업자 · 운영 형태별로 나눔 · 제안가 ${money(CONTRACT)} 동일 적용 · 행 클릭 시 해당 유형 기준으로 전환</small></div>
-     <div class="mf-table-wrap"><table><thead><tr><th>사업자 유형</th><th>사례</th><th>시세 중앙값</th><th>제안가 − 시세</th><th>시장 단가 대비 (비싼 순)</th><th>추가 매출 중앙값</th><th>유리한 시나리오</th></tr></thead><tbody id="mfsTierRows">
-     ${TIERS.map(t=>{const b=med(termPts(t.pts)),r=RES[t.id];return `<tr data-tier="${t.id}"${t.id===TIER?' class="is-selected"':''}><td><b>${t.name}</b> <small>${t.desc}</small></td><td>${t.pts.length}곳</td><td>${money(b)}</td><td>${CONTRACT-b>=0?'+':'−'}${money(Math.abs(CONTRACT-b))}</td><td>${r?rank(r.SIM.pos):'—'}</td><td>${r?smil(r.SIM.g50):'—'}</td><td>${r?pct(r.SIM.win):'—'}</td></tr>`;}).join('')}
-     </tbody></table></div>
-    </div>
-    <div class="mfs-panel" data-panel="risk" hidden><div class="mfs-empty" ${SIM?'hidden':''}><span>시뮬레이션 실행 후 연차별 위치와 추가 매출 분포가 표시됩니다. 하단 민감도 표는 입력값에 따라 즉시 반영됩니다.</span><button type="button" data-run>시뮬레이션 실행</button></div>
-     <div class="mfc-table-heading"><h3>연차별 위치</h3><small>각 연도 12개월 평균 시장 단가 대비 제안가</small></div>
-     <div class="mfs-years" id="mfsYears">${[...Array(YR).keys()].map(y=>`<div><span>${y+1}년차 <small>${ym(y*12+1)}~${ym(y*12+12)}</small></span><strong>—</strong><em>—</em><small>시장 단가 하위 10%~상위 10% · 중앙값</small></div>`).join('')}</div>
-     <div class="mfc-table-heading mfs-gap"><h3>추가 매출 분포</h3><small>시나리오 ${N.toLocaleString()}개 · 0 초과 시 시장가 대비 매출 증가 <button type="button" id="mfsCsv" class="mfs-link" ${SIM?'':'disabled'}>시나리오별 CSV ↓</button></small></div>
-     <div class="mf-canvas-wrap mfs-hist"><canvas id="mfsHist"></canvas><div class="mfs-hist-empty" ${SIM?'hidden':''}>시뮬레이션 실행 후 표시됩니다</div></div>
-     <div class="mfc-table-heading mfs-gap"><h3>가정별 민감도</h3><small>인하 시점·폭 조합별 ${M}개월 평균 단가 대비 제안가 (월별 변동 제외)</small></div>
-     <div class="mf-table-wrap"><table><thead><tr><th>${MD.whenCol}</th>${SIZES.map(s=>`<th>${MODEL} ${pct(s)} 하락</th>`).join('')}</tr></thead><tbody>
-     ${TIMES.map(t=>`<tr${t===T?' class="is-selected"':''}><td><b>${t}개월 뒤</b> <small>${ym(t)}</small></td>${SIZES.map(s=>{const av=(Math.min(t,M)*BASE+Math.max(0,M-t)*BASE*(1-s))/M,d=CONTRACT/av-1;return `<td class="${t===T&&s===S?'mfs-cell-pick':''}"><b>${d>=0?'+':'−'}${Math.abs(Math.round(d*100))}%</b> <small>시장 평균 ${money(av)} · ${smil(kept(t,s))}</small></td>`;}).join('')}</tr>`).join('')}
-     </tbody></table></div>
-     <p class="mfc-table-foot">굵은 %는 제안가가 그 가정의 시장 평균 단가보다 얼마나 높은지, 옆 금액은 시장가 판매 대비 추가 매출입니다. 결론을 가장 크게 바꾸는 가정은 계약 끝까지 인하가 없는 경우의 비중이며, 위 '판정이 뒤집히는 기준'에서 확인할 수 있습니다.</p>
-    </div>
-   </section>
-  </div>
-  <aside class="mf-sidebar">
-   <section class="mfs-guide" id="mfsGuide"><h3>결과 확인 순서</h3><ol>${GUIDE.map((g,k)=>`<li data-gd="${k}"><i>${pad(k+1)}</i><b>${g[0]}</b><span>${g[1]}</span><em></em></li>`).join('')}</ol>
-    <button type="button" class="mfs-guide-foot" id="mfsGuideFoot"><span>요약 복사 · 산출 근거 보기</span><span aria-hidden="true">↗</span></button></section>
-   <div class="mf-side-title"><span class="mf-eyebrow">CONTRACT REVIEW</span><h3>계약 조건</h3></div>
-   <div class="mfc-controls">
+
+  return `<div class="mfc mfs contract-review" data-results="${SIM?'ready':'idle'}">
+   <section class="review-controls" aria-labelledby="review-conditions">
+    <div class="review-controls-head"><h2 id="review-conditions">계약 조건</h2><span>USD / GPU·시간</span></div>
+    <div class="review-fields">
     <fieldset class="mfc-group"><legend>GPU 모델</legend><div class="mfc-seg mfs-seg3">${MODEL_IDS.map(id=>`<button type="button" data-model="${id}" aria-pressed="${id===MODEL}">${id}</button>`).join('')}</div></fieldset>
     <fieldset class="mfc-group"><legend>계약 기간</legend><div class="mfc-seg">${[36,60].map(m=>`<button type="button" data-term="${m}" aria-pressed="${m===M}">${m/12}년</button>`).join('')}</div></fieldset>
-    <dl class="mf-dataset-facts"><div><dt>네오클라우드 ${YR}년 시세</dt><dd>${money(med(termPts(TIERS[0].pts)))} <small>중앙값</small></dd></div><div><dt>기준</dt><dd>사업자 ${TIERS[0].pts.length}곳 · ${MD.asOf}</dd></div></dl>
-    <div class="mfc-fields">
-     <label>${YR}년 제안가 (USD / GPU·시간)<input id="mfsPrice" inputmode="decimal" value="${CONTRACT.toFixed(2)}"><small>기본값은 네오클라우드(우리와 같은 GPU 전문 클라우드) 시세 중앙값입니다.</small></label>
+     <label class="review-price">시간당 제안가 ($)<input id="mfsPrice" inputmode="decimal" value="${CONTRACT.toFixed(2)}"></label>
+    <fieldset class="mfc-group"><legend>가격 인하 상황</legend><div class="mfc-seg mfs-seg3">${Object.entries(PRESETS).map(([k,v])=>`<button type="button" data-preset="${k}" aria-pressed="${k===PRESET}">${v.label}</button>`).join('')}</div></fieldset>
+    <button type="button" class="mfc-run" id="mfsRun">시뮬레이션 실행 <span aria-hidden="true">→</span></button>
     </div>
-    <fieldset class="mfc-group"><legend>가격 인하 상황 <small class="mfs-legend-note">판단값 · 고르기만 하면 됩니다</small></legend><div class="mfc-seg mfs-seg3">${Object.entries(PRESETS).map(([k,v])=>`<button type="button" data-preset="${k}" aria-pressed="${k===PRESET}">${v.label}</button>`).join('')}</div><small class="mfs-help" id="mfsPresetHelp">${presetHelp()}</small></fieldset>
+    <div class="review-extras">
     <details class="mf-settings"><summary>세부 설정 <span>수량 · 가동률 · 시나리오 수</span></summary><div class="mfc-fields mfs-tri">
      <div class="mfc-pair"><label>수량 (장)<input id="mfsGpus" type="number" min="1" step="1" value="${GPUS}"></label><label>가동률 (%)<input id="mfsUtil" type="number" min="1" max="100" step="any" value="${Math.round(UTIL*100)}"></label></div>
      <div class="mf-setting-fields"><label>계산할 시나리오 수<select id="mfsPaths">${[1000,2000,5000].map(n=>`<option value="${n}"${n===N?' selected':''}>${n.toLocaleString()}개</option>`).join('')}</select><small>시나리오가 적으면 빨리 끝나지만 결과가 조금씩 흔들립니다. 보고용 수치는 5,000개 기준으로 쓰세요.</small></label></div>
     </div></details>
-    <details class="mf-settings mfs-adv"><summary>고급 설정 · 분석 담당자용 <span>인하 시점·폭·없음 · 선상승 직접 입력</span></summary><div class="mfc-fields mfs-tri">
+    <details class="mf-settings mfs-adv"><summary>가격 변동 가정 <span>인하 시점·폭·없음 · 선상승 직접 입력</span></summary><p class="mfs-help" id="mfsPresetHelp">${presetHelp()}</p><div class="mfc-fields mfs-tri">
      <span class="mfs-lab"><b>언제 내려가나</b> · 지금부터 몇 개월 뒤</span>
      <small class="mfs-help">${MD.when}</small>
      <div class="mfs-tri3"><label>빠르면<input id="mfsT0" type="number" value="${TIME_TRI[0]}"></label><label>가장 유력<input id="mfsT1" type="number" value="${TIME_TRI[1]}"></label><label>늦으면<input id="mfsT2" type="number" value="${TIME_TRI[2]}"></label></div>
@@ -325,18 +263,73 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
 
      <small class="mfs-help mfs-help-box">선상승 확률·인하 없는 시나리오 비중의 기본값은 근거가 있는 값이 아니라 시작값입니다. 팀 판단에 맞게 바꿔서 돌려 보세요.</small>
     </div></details>
-    <details class="mf-settings" id="mfsIrrBox" ${irrOn()?'open':''}><summary>수익성(IRR) 가정 <span>선택 · 원가를 넣으면 IRR 비교</span></summary><div class="mfc-fields">
+    <details class="mf-settings" id="mfsIrrBox" ><summary>수익성(IRR) 가정 <span>선택 · 원가를 넣으면 IRR 비교</span></summary><div class="mfc-fields">
      <label>초기 투자금 (USD · ${GPUS}장 전체)<input id="mfsInv" type="number" min="0" step="any" value="${IRR_IN.inv??''}"></label>
      <label>연간 현금 운영비 (USD)<input id="mfsOpex" type="number" min="0" step="any" value="${IRR_IN.opex??''}"><small>전력·상면·인건비 등 매년 나가는 현금 비용입니다.</small></label>
      <div class="mfc-pair"><label>말기 잔존가치 (USD)<input id="mfsSalv" type="number" min="0" step="any" value="${IRR_IN.salv||0}"></label><label>목표 IRR (%)<input id="mfsTgt" type="number" step="any" value="${IRR_IN.tgt==null?'':+(IRR_IN.tgt*100).toFixed(4)}"></label></div>
      ${typeof V02!=='undefined'&&V02.irrInput?.initial?'<button type="button" class="mfs-link mfs-irr-load" id="mfsIrrLoad">원가·IRR 화면에서 입력한 값 불러오기</button>':''}
-     <small class="mfs-help mfs-help-box" id="mfsIrrEx" ${IRR_EX?'':'hidden'}><b>예시값</b> 원가·제안가 시뮬레이션 기본 가정을 GPU <span id="mfsIrrExN">${GPUS}</span>장으로 환산했습니다. 투자금 = 장비 구매비 $${LEASE.gpuPrice.toLocaleString()}/장 · 운영비 = 상면 이용료·전기료·기타 운영비 GPU 1장당 연 ${Math.round(EX_PER_GPU.opex*LEASE.fx/1e4).toLocaleString()}만 원 ÷ ${LEASE.fx.toLocaleString()}원 = $${Math.round(EX_PER_GPU.opex).toLocaleString()}/장 · 잔존가치 0원(같은 앱 가정). 목표 IRR ${Math.round(EX_TGT*100)}%는 원가 화면에 대응값이 없는 예시라 사내 기준으로 바꾸세요. 가동률은 이 화면 값(${Math.round(UTIL*100)}%)을 씁니다(원가 화면 예시는 80%).</small>
+     <small class="mfs-help mfs-help-box" id="mfsIrrEx" ${IRR_EX?'':'hidden'}><b>예시값</b> 원가·제안가 시뮬레이션 기본 가정을 GPU <span id="mfsIrrExN">${GPUS}</span>장으로 환산했습니다. 투자금 = 장비 구매비 ${LEASE.gpuPrice.toLocaleString()}/장 · 운영비 = 상면 이용료·전기료·기타 운영비 GPU 1장당 연 ${Math.round(EX_PER_GPU.opex*LEASE.fx/1e4).toLocaleString()}만 원 ÷ ${LEASE.fx.toLocaleString()}원 = ${Math.round(EX_PER_GPU.opex).toLocaleString()}/장 · 잔존가치 0원(같은 앱 가정). 목표 IRR ${Math.round(EX_TGT*100)}%는 원가 화면에 대응값이 없는 예시라 사내 기준으로 바꾸세요. 가동률은 이 화면 값(${Math.round(UTIL*100)}%)을 씁니다(원가 화면 예시는 80%).</small>
      <small class="mfs-help mfs-help-box">분석 기간은 계약 기간(${YR}년)과 같고, 원가·IRR 화면과 같은 연 단위 현금흐름으로 계산합니다. 비워 두면 IRR은 계산하지 않습니다.</small>
     </div></details>
-    <button type="button" class="mfc-run" id="mfsRun">시뮬레이션 실행 <span aria-hidden="true">→</span></button>
-    <p class="mf-run-help">시나리오 ${N.toLocaleString()}개를 만들어 제안가와 비교합니다.</p>
+    </div>
+    
+    <div class="review-progress" id="mfsProg" role="status"><div class="mfs-bar"><i id="mfsBar"></i></div><span id="mfsProgN"></span><span id="mfsProgMsg"></span></div>
+   </section>
+   <section class="review-baseline"><h2>실행 전 비교 기준</h2><div class="baseline-grid">
+   <div><span>비교 사업자</span><strong>${tn} ${NOW.length}곳</strong><small>공개 견적 기준 · ${MD.asOf}</small></div>
+   <div><span>${YR}년 약정 기준 단가</span><strong>${money(BASE)}</strong><small>비교군 중앙값 · USD / GPU·시간</small></div>
+   <div><span>계약 만료</span><strong>${ym(M)}</strong><small>${M}개월 고정 계약</small></div>
+   </div></section>
+   <div class="review-results">
+   <section class="mfs-verdict">
+    <div class="review-result-head"><h2>판매자 관점의 계약 판단</h2><div class="mfs-v-actions"><button type="button" id="mfsCopy" disabled>요약 복사</button><button type="button" id="mfsEvidence">산출 근거 · 출처</button></div></div>
+    <div class="mfs-v-head"><span class="mfs-v-badge" id="mfsBadge" data-k="idle">계산 중</span><div class="mfs-v-titles"><h3 id="mfsPosTitle">제안가를 검토하고 있습니다</h3><p id="mfsWin"></p><p id="mfsNext" hidden></p></div></div>
+    <div class="mfs-v-grid">
+     <div class="mfs-v-cell"><div class="mfs-v-label">시장가 판매 대비 추가 매출<i>중앙값</i></div><strong id="mfsG50">—</strong><div class="mfs-v-sub"><span class="mfs-krw" id="mfsK50" hidden></span><span id="mfsGRange">매달 시장가로 팔 때보다 더 받는 매출</span><span id="mfsGMeta">${M}개월 누적 · 총매출·이익 아님</span><span class="mfs-fx" id="mfsFxNote" hidden></span></div></div>
+     <div class="mfs-v-cell"><div class="mfs-v-label">고정계약 IRR</div><strong id="reviewFixed">—</strong><div class="mfs-v-sub" id="reviewTarget"></div></div>
+     <div class="mfs-v-cell is-main"><div class="mfs-v-label">향후 ${M}개월 시장 단가 대비<i>판정 기준</i></div><strong id="mfsRank">—</strong><div class="mfs-v-sub" id="mfsRankSub"><span>상위 50% 이내면 고정가 유리</span><span>상위 25% 이내면 매우 유리</span></div></div>
+    </div>
+    <details class="review-flip"><summary>판정이 바뀌는 조건 <b id="reviewFlipTitle"></b></summary><div class="mfs-flip" id="mfsFlip"></div></details>
+    <details class="review-rank"><summary>시장 단가 분포에서 제안가 위치 보기</summary>
+    <div class="mfs-posbar" id="mfsPosBar" hidden><div class="mfs-posbar-track"><span class="mfs-pb-band"></span><span class="mfs-pb-mid"></span><span class="mfs-pb-me"></span></div><div class="mfs-posbar-scale"><span id="mfsPosLo">하위 10% —</span><span id="mfsPosMid">중앙값 —</span><span id="mfsPosHi">상위 10% —</span></div></div></details>
+   </section>
+   <section class="mf-chart-panel">
+    <div class="mf-chart-heading"><div><span class="mf-eyebrow">${MODEL} · ${GPUS}장 · 비교 기준 ${tn} ${NOW.length}곳 · 시나리오 ${N.toLocaleString()}개</span><h3>향후 ${M}개월 ${MODEL} 시장 단가 범위와 제안가</h3></div><span class="mf-unit">USD / GPU·시간</span></div>
+    <p class="mfs-market">지금 시장 · ${MD.market} <small>GetDeploying ${MD.asOf}</small></p><p class="mfs-hist-note" id="mfsHistNote"></p>
+    <div class="mf-chart-tools"><div class="mf-legend"><span class="actual" id="mfsHistLegend" ${HIST.pts.length?'':'hidden'}>${HIST.status==='public'?'공개 시세 이력 (GetDeploying)':`수집 시세 중앙값 (약정가 · ${YR}년 환산)`}</span><span class="median">시장가 중앙값</span><span class="range">시나리오 중앙 80% 범위</span><span class="contract">제안가</span><span class="rise">최악의 경우 (시장가 +${Math.round(riseG()*100)}% 유지)</span></div></div>
+    <div class="mf-canvas-wrap"><canvas id="mfsMain"></canvas><div class="mf-chart-overlay mfs-overlay" id="mfsOverlay"><strong>시뮬레이션을 실행해 보세요</strong><span>시나리오가 쌓이면서 시장 단가 범위가 그려집니다.</span></div></div>
+   </section>
+   <section class="mfs-detail"><div class="mfs-tabs" role="tablist" aria-label="상세 분석">
+   <button type="button" role="tab" data-tab="cmp" aria-selected="true">3년·5년 비교</button><button type="button" role="tab" data-tab="tier" aria-selected="false">사업자 유형별 비교</button><button type="button" role="tab" data-tab="risk" aria-selected="false">리스크·수익성</button></div>
+   <div class="mfs-panel" data-panel="cmp">
+     <div class="mfc-table-heading"><h3>계약 기간 비교 · 3년 vs 5년</h3><small>네오클라우드 기준 · 계약 기간별 개별 산출</small></div>
+     <div class="mf-table-wrap"><table><thead><tr><th>계약 기간</th><th>제안가 (네오클라우드 시세 중앙값)</th><th>시장 단가 대비 (비싼 순)</th><th>추가 매출 중앙값</th><th>연평균</th><th>하위 10%</th><th>유리한 시나리오</th></tr></thead><tbody id="mfsTermRows">
+     ${[36,60].map(m=>{const r=TERMCMP[m];return `<tr data-term="${m}"${m===M?' class="is-selected"':''}><td><b>${m/12}년</b> <small>${m}개월 · ${ym(m)} 만료</small></td><td>${r?money(r.c):'—'}</td><td>${r?rank(r.pos):'—'}</td><td>${r?smil(r.g50):'—'}</td><td>${r?smil(r.g50/(m/12)):'—'}</td><td>${r?smil(r.g10):'—'}</td><td>${r?pct(r.win):'—'}</td></tr>`;}).join('')}
+     </tbody></table></div>
+     <p class="mfc-table-foot">5년 제안가는 36개월 네오클라우드 시세 중앙값에 60개월 할인율(STN 기준, −13%)을 반영한 환산값입니다.${MODEL==='B300'?' 2027년 AI 팩토리 가동 후 베라루빈 전환이 가능해진 뒤에도 B300 약정이 유지되는 기간을 함께 검토하세요.':''}</p>
+   </div><div class="mfs-panel" data-panel="tier" hidden>
+     <div class="mfs-v-cell" id="mfsGuardCell"><div class="mfs-v-label">다른 사업자 견적과 비교<i>참고</i></div><strong id="mfsGuard">—</strong><div class="mfs-v-sub" id="mfsGuardSub">—</div></div>
+     <div class="mfc-table-heading mfs-gap"><h3>사업자 유형별 비교</h3><small>모두 GPUaaS 사업자 · 운영 형태별로 나눔 · 제안가 ${money(CONTRACT)} 동일 적용 · 행 클릭 시 해당 유형 기준으로 전환</small></div>
+     <div class="mf-table-wrap"><table><thead><tr><th>사업자 유형</th><th>사례</th><th>시세 중앙값</th><th>제안가 − 시세</th><th>시장 단가 대비 (비싼 순)</th><th>추가 매출 중앙값</th><th>유리한 시나리오</th></tr></thead><tbody id="mfsTierRows">
+     ${TIERS.map(t=>{const b=med(termPts(t.pts)),r=RES[t.id];return `<tr data-tier="${t.id}"${t.id===TIER?' class="is-selected"':''}><td><b>${t.name}</b> <small>${t.desc}</small></td><td>${t.pts.length}곳</td><td>${money(b)}</td><td>${CONTRACT-b>=0?'+':'−'}${money(Math.abs(CONTRACT-b))}</td><td>${r?rank(r.SIM.pos):'—'}</td><td>${r?smil(r.SIM.g50):'—'}</td><td>${r?pct(r.SIM.win):'—'}</td></tr>`;}).join('')}
+     </tbody></table></div>
+    </div>
+   <div class="mfs-panel" data-panel="risk" hidden>
+   <section class="mfs-irr mfs-stress" id="mfsStress"></section>
+   <section class="mfs-irr" id="mfsIrr"></section>
+     <div class="mfc-table-heading"><h3>연차별 위치</h3><small>각 연도 12개월 평균 시장 단가 대비 제안가</small></div>
+     <div class="mfs-years" id="mfsYears">${[...Array(YR).keys()].map(y=>`<div><span>${y+1}년차 <small>${ym(y*12+1)}~${ym(y*12+12)}</small></span><strong>—</strong><em>—</em><small>시장 단가 하위 10%~상위 10% · 중앙값</small></div>`).join('')}</div>
+     <div class="mfc-table-heading mfs-gap"><h3>추가 매출 분포</h3><small>시나리오 ${N.toLocaleString()}개 · 0 초과 시 시장가 대비 매출 증가 <button type="button" id="mfsCsv" class="mfs-link" ${SIM?'':'disabled'}>시나리오별 CSV ↓</button></small></div>
+     <div class="mf-canvas-wrap mfs-hist"><canvas id="mfsHist"></canvas><div class="mfs-hist-empty" ${SIM?'hidden':''}>시뮬레이션 실행 후 표시됩니다</div></div>
+     <div class="mfc-table-heading mfs-gap"><h3>가정별 민감도</h3><small>인하 시점·폭 조합별 ${M}개월 평균 단가 대비 제안가 (월별 변동 제외)</small></div>
+     <div class="mf-table-wrap"><table><thead><tr><th>${MD.whenCol}</th>${SIZES.map(s=>`<th>${MODEL} ${pct(s)} 하락</th>`).join('')}</tr></thead><tbody>
+     ${TIMES.map(t=>`<tr${t===T?' class="is-selected"':''}><td><b>${t}개월 뒤</b> <small>${ym(t)}</small></td>${SIZES.map(s=>{const av=(Math.min(t,M)*BASE+Math.max(0,M-t)*BASE*(1-s))/M,d=CONTRACT/av-1;return `<td class="${t===T&&s===S?'mfs-cell-pick':''}"><b>${d>=0?'+':'−'}${Math.abs(Math.round(d*100))}%</b> <small>시장 평균 ${money(av)} · ${smil(kept(t,s))}</small></td>`;}).join('')}</tr>`).join('')}
+     </tbody></table></div>
+     <p class="mfc-table-foot">굵은 %는 제안가가 그 가정의 시장 평균 단가보다 얼마나 높은지, 옆 금액은 시장가 판매 대비 추가 매출입니다. 결론을 가장 크게 바꾸는 가정은 계약 끝까지 인하가 없는 경우의 비중이며, 위 '판정이 뒤집히는 기준'에서 확인할 수 있습니다.</p>
+    </div>
+   </section>
    </div>
-  </aside></div>
+
   <div class="mfs-drawer" id="mfsDrawer" hidden><div class="mfs-drawer-bg" data-close></div>
    <aside class="mfs-drawer-panel" role="dialog" aria-label="산출 근거 · 출처">
     <header><h3>산출 근거 · 출처</h3><button type="button" data-close>닫기 ✕</button></header>
@@ -442,8 +435,8 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
    $('mfsYears').querySelectorAll(':scope>div').forEach((el,i)=>{const y=SIM.years[i];if(!y)return;el.querySelector('strong').textContent=rank(y.pos);el.querySelector('em').textContent=`${money(y.p10)}~${money(y.p90)} · ${money(y.p50)}`;el.classList.toggle('is-low',y.pos<0.5);});}
   $('mfsG50').textContent=smil(SIM.g50);$('mfsWin').innerHTML=`시나리오 ${n.toLocaleString()}개 중 <b>${pct(SIM.win)}</b>에서 시장가 판매보다 유리 · <span class="mfs-nw">불리한 경우(하위 10%) <b>${smil(SIM.g10)}</b></span>`;$('mfsGRange').textContent=`범위 ${smil(SIM.g10)} ~ ${smil(SIM.g90)}`;$('mfsGMeta').textContent=`하위~상위 10% · ${GPUS}장 · 가동률 ${Math.round(UTIL*100)}%`;krwRefresh();
  }
- async function run(){if(running)return;if(!readInputs())return;running=true;for(const k in RES)delete RES[k];for(const k in TERMCMP)delete TERMCMP[k];tierRows();termRows();resetAcc();SIM=null;
-  const btn=$('mfsRun');$('mfsOverlay').hidden=true;$('mfsProg').classList.add('is-on');btn.innerHTML='시나리오 계산 중…';btn.disabled=true;
+ async function run(){if(running)return;if(!readInputs())return;$('v-forecast').querySelector('.mfs').dataset.results='ready';running=true;for(const k in RES)delete RES[k];for(const k in TERMCMP)delete TERMCMP[k];tierRows();termRows();resetAcc();SIM=null;
+  const btn=$('mfsRun');$('mfsOverlay').hidden=true;$('mfsProg').classList.add('is-on');$('v-forecast').querySelector('.review-fields').inert=true;$('v-forecast').querySelector('.review-extras').inert=true;btn.innerHTML='계산 중…';btn.disabled=true;
   try{
    let seed=SEED;for(const k of chunkPlan(N)){const r=await fetchChunk(k,seed++);META=r.metadata;absorb(r.paths);update();}
    RES[TIER]={ACC:{paths:ACC.paths,gains:ACC.gains,times:ACC.times},SIM};
@@ -451,7 +444,7 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
    await runOthers();await runTermCmp();
    $('mfsProgMsg').textContent=`완료 · 시나리오 ${SIM.n.toLocaleString()}개 · 시드 ${SEED}`;
   }catch(error){$('mfsProgMsg').textContent=error.message;$('mfsProg').classList.add('is-error');}
-  finally{running=false;btn.disabled=false;$('mfsCopy').disabled=!SIM;guideSet(0);if(SIM)document.querySelector('#v-forecast .mf-sidebar')?.scrollTo({top:0,behavior:'smooth'});renderIrr();renderStress();btn.innerHTML='다시 실행 <span aria-hidden="true">↻</span>';$('mfsProg').classList.remove('is-on');charts[0]?.update('none');}
+  finally{running=false;$('v-forecast').querySelector('.review-fields').inert=false;$('v-forecast').querySelector('.review-extras').inert=false;btn.disabled=false;if(!SIM)$('v-forecast').querySelector('.mfs').dataset.results='idle';$('mfsCopy').disabled=!SIM;renderIrr();renderStress();btn.innerHTML='다시 실행 <span aria-hidden="true">↻</span>';$('mfsProg').classList.remove('is-on');charts[0]?.update('none');}
  }
  let META=null;
  function exportCsv(){if(!SIM)return;const rows=ACC.paths.map((p,i)=>{let a=0;for(let m=1;m<=M;m++)a+=p[m];const nd=ACC.times[i]>M;return [i+1,nd?'계약 내 인하 없음':'인하',nd?'':ACC.times[i],(a/M).toFixed(4),ACC.gains[i].toFixed(0)].join(',');});
@@ -487,12 +480,14 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
  async function copySummary(){if(!SIM)return;const t=summary(),btn=$('mfsCopy');try{await navigator.clipboard.writeText(t);}catch{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();}btn.textContent='복사했습니다 ✓';setTimeout(()=>{if(btn.isConnected)btn.textContent='요약 복사';},1600);}
  function drawer(open){const d=$('mfsDrawer');d.hidden=!open;document.body.classList.toggle('mfs-noscroll',open);}
  function tab(id){document.querySelectorAll('#v-forecast [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===id));document.querySelectorAll('#v-forecast [data-panel]').forEach(p=>p.hidden=p.dataset.panel!==id);charts[1]?.resize();}
- function mount(){const root=document.getElementById('v-forecast');root.innerHTML=`<div class="mf">${page()}</div>`;draw();histNote();guideInit();$('mfsRun').onclick=run;
-  root.querySelectorAll('[data-tier]').forEach(el=>el.onclick=()=>switchTier(el.dataset.tier));
+ function mount(){const root=document.getElementById('v-forecast');root.innerHTML=`<div class="mf">${page()}</div>`;draw();histNote();$('mfsRun').onclick=run;
+  root.querySelectorAll('tr[data-tier]').forEach(el=>el.onclick=()=>switchTier(el.dataset.tier));
   root.querySelectorAll('[data-term]').forEach(el=>el.onclick=()=>switchTerm(+el.dataset.term));
   root.querySelectorAll('[data-model]').forEach(el=>el.onclick=()=>switchModel(el.dataset.model));
   $('mfsPrice').addEventListener('input',()=>{if(!running)renderStress();});
-  root.querySelectorAll('[data-preset]').forEach(el=>el.onclick=()=>setPreset(el.dataset.preset));
+  root.querySelectorAll('[data-preset]').forEach(el=>el.onclick=()=>{setPreset(el.dataset.preset);markChanged();});
+  function markChanged(){if(!running&&SIM){root.querySelector('.mfs').dataset.results='idle';$('mfsProgMsg').textContent='조건이 변경되었습니다. 다시 실행해 결과를 확인하세요.';}}
+  root.querySelector('.review-controls').addEventListener('input',markChanged);
   ['mfsT0','mfsT1','mfsT2','mfsNone'].forEach(id=>$(id)?.addEventListener('input',()=>{const v=x=>Number($(x).value);const t=[v('mfsT0'),v('mfsT1'),v('mfsT2')];if(t.every(Number.isFinite))TIME_TRI=t;PRESET=Object.keys(PRESETS).find(k=>PRESETS[k].t.join()===t.join()&&Math.round(PRESETS[k].none*100)===v('mfsNone'))||null;document.querySelectorAll('#v-forecast [data-preset]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.preset===PRESET));const h=$('mfsPresetHelp');if(h)h.textContent=presetHelp();renderStress();}));
   ['mfsS1'].forEach(id=>$(id)?.addEventListener('input',()=>{const z=Number($(id).value)/100;if(z>0&&z<=0.95){SIZE_TRI=[SIZE_TRI[0],z,SIZE_TRI[2]];renderStress();}}));
   renderStress();

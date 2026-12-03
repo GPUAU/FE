@@ -344,3 +344,59 @@
 #v-forecast .mfs-flip small{font-size:11px;color:#8a94a3}
 #v-forecast .mfs-legend-note{font-weight:400;color:#8a94a3;font-size:11px;margin-left:4px}
 #v-forecast .mfs-adv summary{color:#5b6573}
+/* Contract review inherits the calculator frame, navigation, type and market colours. */
+#v-forecast .contract-review { container: contract / inline-size; }
+#v-forecast .review-controls,
+#v-forecast .review-baseline { padding: 24px clamp(16px, 2.4vw, 34px); background: white; }
+#v-forecast .review-controls { border: 1px solid var(--mf-line); border-top: 2px solid var(--mf-ink); }
+#v-forecast .review-controls-head,
+#v-forecast .review-result-head { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+#v-forecast .contract-review h2 { margin: 0; color: var(--mf-ink); font-size: 21px; line-height: 1.4; letter-spacing: -.045em; font-weight: 620; }
+#v-forecast .review-controls-head > span { font-size: 13px; color: #667385; }
+#v-forecast .review-fields { display: grid; grid-template-columns: 1fr .72fr .9fr 1.2fr auto; align-items: end; gap: 18px; margin: 23px 0; }
+#v-forecast .review-fields fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+#v-forecast .review-fields legend,
+#v-forecast .review-price { padding: 0; margin: 0; font-size: 14px; color: var(--mf-ink); font-weight: 550; }
+#v-forecast .review-fields .mfc-seg { display: flex; margin-top: 8px; }
+#v-forecast .review-fields .mfc-seg button { flex: 1; white-space: nowrap; height: 42px; padding: 0 8px; font-size: 14px; }
+#v-forecast .review-price input { display: block; width: 100%; height: 42px; box-sizing: border-box; margin-top: 8px; padding: 0 12px; border: 1px solid #c5ccd6; border-radius: 0; font: inherit; font-variant-numeric: tabular-nums; }
+#v-forecast .review-fields #mfsRun { margin: 0; width: auto; min-height: 42px; height: 42px; padding: 0 18px; white-space: nowrap; font-size: 14px; }
+#v-forecast .review-extras { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 24px; padding-top: 13px; border-top: 1px solid var(--mf-line); }
+#v-forecast .review-extras details { margin: 0; min-width: 0; border: 0; background: white; }
+#v-forecast .review-extras details[open] { flex-basis: 100%; }
+#v-forecast .review-extras summary { padding: 3px 0; font-size: 14px; color: #465468; cursor: pointer; }
+#v-forecast .review-extras summary span { display: none; }
+#v-forecast .review-extras .mfc-fields { max-width: 740px; }
+#v-forecast .review-progress { font-size: 13px; color: #556273; }
+#v-forecast .review-progress span:not(:empty) { display: inline-block; margin: 10px 10px 0 0; }
+#v-forecast .review-progress .mfs-bar { display: none; }
+#v-forecast .review-progress.is-on .mfs-bar { display: block; margin-top: 14px; }
+#v-forecast .review-progress.is-error { color: #af1230; }
+#v-forecast .review-baseline { margin-top: 26px; border-block: 1px solid var(--mf-line); }
+#v-forecast .baseline-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 20px; gap: 16px; }
+#v-forecast .baseline-grid > div + div { border-left: 1px solid var(--mf-line); padding-left: clamp(12px, 2vw, 32px); }
+#v-forecast .baseline-grid span, #v-forecast .baseline-grid small { display: block; color: #606e80; font-size: 13px; }
+#v-forecast .baseline-grid strong { display: block; font-size: clamp(21px, 2vw, 30px); line-height: 1.6; font-weight: 510; letter-spacing: -.04em; }
+#v-forecast .review-results { display: grid; gap: 24px; margin-top: 26px; }
+#v-forecast .contract-review[data-results=idle] .review-results,
+#v-forecast .contract-review[data-results=ready] .review-baseline,
+#v-forecast .contract-review [hidden] { display: none !important; }
+#v-forecast .review-result-head { margin-bottom: 19px; }
+#v-forecast .review-result-head .mfs-v-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+#v-forecast .review-results > section { min-width: 0; }
+#v-forecast .review-flip, #v-forecast .review-rank { border-top: 1px solid var(--mf-line); padding-top: 10px; margin-top: 12px; font-size: 14px; }
+#v-forecast .review-flip summary, #v-forecast .review-rank summary { cursor: pointer; color: #475366; }
+#v-forecast .review-flip summary b { margin-left: 8px; color: var(--mf-ink); }
+#v-forecast .contract-review .mfs-tabs { grid-template-columns: repeat(3,minmax(0,1fr)); }
+#v-forecast .contract-review .mfs-tabs button { align-items: center; }
+#v-forecast .contract-review .mfs-panel .mfs-irr { margin-bottom: 18px; }
+@container contract (max-width: 920px) {
+  #v-forecast .review-fields { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+  #v-forecast .review-fields #mfsRun { grid-column: 1/-1; justify-content: center; }
+}
+@container contract (max-width: 540px) {
+  #v-forecast .review-fields { grid-template-columns: minmax(0,1fr); }
+  #v-forecast .baseline-grid { grid-template-columns: minmax(0,1fr); }
+  #v-forecast .baseline-grid > div + div { border: 0; border-top: 1px solid var(--mf-line); padding: 12px 0 0; }
+  #v-forecast .review-extras { flex-direction: column; }
+}
