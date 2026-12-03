@@ -1,9 +1,21 @@
 /* Shared research UI. Uses stored prices and existing evidence endpoints only. */
 (() => {
  'use strict';
+ const providerGroups = {
+  general: {label: 'GPU 인스턴스 클라우드', providers: ['AWS', 'Azure', 'Oracle'], defaultPair: ['AWS', 'Azure']},
+  specialist: {label: 'GPU 전문 클라우드', providers: ['Nebius', 'Verda', 'Scaleway', 'Hyperstack'], defaultPair: ['Hyperstack', 'Nebius']}
+ };
+ const catalogProviderOrder = Object.values(providerGroups).flatMap(group => group.providers);
+ function catalogProviderRank(name) {
+  const index = catalogProviderOrder.indexOf(name);
+  return index < 0 ? catalogProviderOrder.length : index;
+ }
+ function providerGroupLabel(name) {
+  return Object.values(providerGroups).find(group => group.providers.includes(name))?.label || '분류 미확인';
+ }
  const defaultChipModel='B300';
  const chipModelOrder=['VR200','B300','GB300','B200','GB200','H200','H100'];
- const RW={promise:null,data:null,seq:0,charts:new Map(),catalog:{tab:'models',q:'',status:'all',term:'on_demand',provider:'ALL',sort:'name',page:0},pair:{model:defaultChipModel,term:'on_demand',group:'general',providers:['AWS','Oracle'],regions:['ALL','ALL'],picks:['','']},history:{model:defaultChipModel,term:'ON_DEMAND',provider:'ALL',region:'ALL',offer:'ALL',period:'ALL',q:'',page:0}};
+ const RW={promise:null,data:null,seq:0,charts:new Map(),catalog:{tab:'models',q:'',term:'on_demand',provider:'ALL',sort:'name',page:0},pair:{model:defaultChipModel,term:'on_demand',group:'general',providers:['AWS','Oracle'],regions:['ALL','ALL'],picks:['','']},history:{model:defaultChipModel,term:'ON_DEMAND',provider:'ALL',region:'ALL',offer:'ALL',period:'ALL',q:'',page:0}};
  const route=()=>location.hash.slice(1).split('/')[0];
  const valid=x=>x!=null&&String(x).trim()!==''&&Number.isFinite(Number(x));
  const count=(rows,key)=>new Set(rows.map(r=>r[key]).filter(x=>x!=null)).size;
@@ -25,7 +37,7 @@
  }
  const heading=(title,accent,description)=>`<header class="cp-hero"><p class="cp-eyebrow">GPU 시세 인덱스</p><h1>${title} <em>${accent}</em></h1><p>${description}</p></header>`;
  const metric=(label,value,note)=>`<div><span>${label}</span><strong>${value}</strong><p>${note}</p></div>`;
- const overview=rows=>`<section class="cp-overview" aria-label="전체 수집 현황">${metric('조사 대상 GPU',RW.meta.models.length+'<small>개 모델</small>',count(rows,'model_name')+'개 모델 가격 확보')}${metric('가격 확보 사업자',count(rows,'provider_id')+'<small>개 사업자</small>',[...new Set(rows.map(r=>r.provider_name))].map(mh).join(' · ')||'자료 없음')}${metric('수집된 가격 오퍼',count(rows,'offer_id').toLocaleString()+'<small>개</small>','온디맨드 · 스팟 · 장기약정')}${cpCollectionCard(rows)}</section>`;
+ const overview=rows=>`<section class="cp-overview" aria-label="전체 수집 현황">${metric('조사 대상 GPU',RW.meta.models.length+'<small>개 모델</small>',count(rows,'model_name')+'개 모델 가격 확보')}${metric('가격 확보 사업자',count(rows,'provider_id')+'<small>개 사업자</small>',[...new Set(rows.map(r=>r.provider_name))].sort((a,b)=>catalogProviderRank(a)-catalogProviderRank(b)).map(mh).join(' · ')||'자료 없음')}${metric('수집된 가격 오퍼',count(rows,'offer_id').toLocaleString()+'<small>개</small>','온디맨드 · 스팟 · 장기약정')}${cpCollectionCard(rows)}</section>`;
  function pairOverview(pair, choices){
   const cheapest = choices.map(rows => rows.find(row => valid(row.display_price)));
   const prices = cheapest.map(row => row ? Number(row.display_price) : null);
@@ -34,7 +46,7 @@
   const cheaperSide = prices[0] < prices[1] ? 0 : 1;
   const priceLines = cheapest.map((row, index) => `<p class="rw-kpi-price"><b>${row ? mp(prices[index]) : '미확보'}</b> ${mh(pair.providers[index])} · ${mh(row?.region_code || (pair.regions[index] === 'ALL' ? '전체 리전' : pair.regions[index]))}</p>`).join('');
   return `<section class="cp-overview rw-kpis" aria-label="선택한 사업자 비교 요약">
-   ${metric('비교 중인 사업자',pair.providers.map(mh).join(' · '),pair.group === 'specialist' ? 'GPU 전문 클라우드' : 'GPU 인스턴스 클라우드')}
+   ${metric('비교 중인 사업자',pair.providers.map(mh).join(' · '),providerGroups[pair.group].label)}
    ${metric('선택한 GPU',mh(pair.model),mh(cpTerm[pair.term]))}
    <div><span>사업자별 최저 단가</span>${priceLines}<p>USD / GPU·시간</p></div>
    ${metric('최저 단가 차이',comparable ? mp(difference) : '—',!comparable ? '양쪽 가격이 있어야 계산 가능' : difference === 0 ? '두 최저 단가가 같습니다' : mh(pair.providers[cheaperSide])+' 쪽이 낮음 · USD / GPU·시간')}
@@ -189,7 +201,7 @@
   const pairFilter='selected-pair';
   if(shortcutModel){
    const term=params.get('term'),provider=params.get('provider');
-   Object.assign(C,{tab:'models',q:shortcutModel,status:'all',term:Object.hasOwn(cpTerm,term)?term:'on_demand',provider:sides.length?pairFilter:knownProviders.includes(provider)?provider:'ALL',page:0});
+   Object.assign(C,{tab:'models',q:shortcutModel,term:Object.hasOwn(cpTerm,term)?term:'on_demand',provider:sides.length?pairFilter:knownProviders.includes(provider)?provider:'ALL',page:0});
   }
   const providerShortcut=parts[1]==='providers' && RW.meta.providers[id];
   if(typeof providerShortcut==='string')Object.assign(C,{tab:'providers',q:providerShortcut,provider:providerShortcut,term:'on_demand',page:0});
@@ -206,9 +218,10 @@
    const pool=d.candidates.filter(r=>r.contract_type===C.term&&(!detailModel||r.model_name===detailModel)&&(!detailProvider||r.provider_name===detailProvider)&&matchesProvider(r)&&(C.country==='ALL'||r.country_code===C.country)&&(C.region==='ALL'||r.region_code===C.region));
    let rows=pool.filter(r=>!q||`${r.model_name} ${r.provider_name} ${r.original_product_name} ${r.region_code}`.toLowerCase().includes(q));
    rows.sort((a,b)=>C.sort==='price'?cpPriceOrder(a.display_price,b.display_price,false):a.model_name.localeCompare(b.model_name)||a.provider_name.localeCompare(b.provider_name));
-   let modelRows=chipModels().map(model=>{const r=pool.filter(x=>x.model_name===model),prices=r.map(x=>x.display_price).filter(valid).map(Number);return {model,rows:r,prices,lowest:prices.length?Math.min(...prices):null};}).filter(m=>!(shortcutModel && q===shortcutModel.toLowerCase() && m.model!==shortcutModel)).filter(m=>(!q||('NVIDIA 엔비디아 '+m.model+' '+m.rows.map(r=>r.generation).join(' ')).toLowerCase().includes(q))&&(C.status==='all'||(C.status==='priced')===Boolean(m.prices.length)));
+   let modelRows=chipModels().map(model=>{const r=pool.filter(x=>x.model_name===model),prices=r.map(x=>x.display_price).filter(valid).map(Number);return {model,rows:r,prices,lowest:prices.length?Math.min(...prices):null};}).filter(m=>!(shortcutModel && q===shortcutModel.toLowerCase() && m.model!==shortcutModel)).filter(m=>(!q||('NVIDIA 엔비디아 '+m.model+' '+m.rows.map(r=>r.generation).join(' ')).toLowerCase().includes(q)));
    if(C.sort==='price')modelRows.sort((a,b)=>cpPriceOrder(a.lowest,b.lowest,false));
    const providerRows=Object.entries(RW.meta.providers).map(([id,name])=>({id,name,rows:pool.filter(r=>r.provider_name===name)})).filter(p=>!q||(p.name+' '+p.rows.map(r=>r.model_name).join(' ')).toLowerCase().includes(q));
+   providerRows.sort((a,b) => catalogProviderRank(a.name) - catalogProviderRank(b.name));
    if(C.sort==='price')providerRows.sort((a,b)=>{const low=p=>{const v=p.rows.map(r=>r.display_price).filter(valid).map(Number);return v.length?Math.min(...v):null;};return cpPriceOrder(low(a),low(b),false);});
    const pages=Math.max(1,Math.ceil(rows.length/20));C.page=Math.min(C.page,pages-1);
    destroyCharts('rwCatalogTrend');
@@ -216,15 +229,13 @@
    root.innerHTML=`<div class="mv cp-page rw-page">${detailModel?`<div class="rw-catalog-top">${title}${catalogTrendCard(detailModel,C.term)}</div>`:title}${overview(d.candidates)}
     ${detail?'<a class="rw-back" href="#catalog">전체 GPU 카탈로그</a>':`<div class="cp-explorer-head"><h2>모델과 사업자</h2><div class="cp-modes" role="group" aria-label="카탈로그 종류"><button class="mv-btn ${C.tab==='models'?'primary':''}" data-rw-cat="models" aria-pressed="${C.tab==='models'}">GPU 모델</button><button class="mv-btn ${C.tab==='providers'?'primary':''}" data-rw-cat="providers" aria-pressed="${C.tab==='providers'}">사업자</button></div></div>`}
     <div class="cp-filterbar rw-catalog-filters">${search('rwCatSearch',C.q,detail?'상품, GPU, 리전 검색':'GPU 모델 또는 사업자 검색')}${cpSelect('rwCatTerm','계약 유형',termOptions,C.term)}${cpSelect('rwCatProvider','사업자',providerChoices,C.provider)}${detailProvider?cpSelect('rwCatCountry','국가',options(d.candidates.filter(r=>r.provider_name===detailProvider),'country_code'),C.country)+cpSelect('rwCatRegion','리전',options(d.candidates.filter(r=>r.provider_name===detailProvider&&(C.country==='ALL'||r.country_code===C.country)),'region_code'),C.region):''}${cpSelect('rwCatSort','정렬',[['name','기본 순서'],['price','낮은 수집 단가순']],C.sort)}</div>
-    ${!detail&&C.tab==='models'?`<div class="rw-filter-actions"><div class="cp-modes" role="group" aria-label="가격 확보 상태">${[['all','전체 모델'],['priced','가격 확보'],['unpriced','가격 미확보']].map(([k,v])=>`<button class="mv-btn ${C.status===k?'primary':''}" data-rw-status="${k}" aria-pressed="${C.status===k}">${v}</button>`).join('')}</div></div>`:''}
     ${notice('선택한 계약 유형의 수집 단가 범위입니다. 상품 구성·지역·약정 조건이 다르므로 동일 조건 시장 대표가격을 뜻하지 않습니다.')}
-    ${detail?`<div class="cp-results-head"><h2>수집 상품 <small>${rows.length}</small></h2><button class="mv-btn" id="rwCatCSV">CSV 다운로드</button></div>${offerTable(rows.slice(C.page*20,(C.page+1)*20))}${pager('rwCat',C.page,pages)}`:C.tab==='models'?`<div class="mv-tablebox" tabindex="0" role="region" aria-label="GPU 모델 카탈로그 표"><table class="mv-table rw-model-table"><thead><tr>${['GPU 모델','세대 / 상품 메모리','수집 단가 범위 · 참고','가격 확보 사업자','수집 오퍼','상세 보기'].map(x=>`<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${modelRows.map(m=>{const gens=[...new Set(m.rows.map(r=>r.generation).filter(Boolean))],vram=[...new Set(m.rows.map(r=>r.vram_gb_per_gpu).filter(valid).map(Number))].sort((a,b)=>a-b);return `<tr><td><a class="cp-product rw-model-link" href="#catalog/gpu/${encodeURIComponent(m.model)}"><img src="/static/icons/nvidia.svg" alt="NVIDIA"><div><b>${mh(m.model)}</b><span>NVIDIA GPU</span></div></a></td><td><b>${mh(gens.join(' · ')||'사양 미확보')}</b>${vram.length?'<span>'+vram.map(x=>x.toLocaleString()).join(' / ')+' GB/GPU · 수집 상품 기준</span>':''}</td><td class="cp-price"><strong>${m.prices.length?mp(Math.min(...m.prices)):'가격 미확보'}</strong>${m.prices.length?`<span>${Math.max(...m.prices)!==Math.min(...m.prices)?'~ '+mp(Math.max(...m.prices))+' · ':''}USD / GPU·시간</span>`:''}</td><td><b>${[...new Set(m.rows.map(r=>r.provider_name))].map(mh).join(' · ')||'미확보'}</b></td><td><b>${count(m.rows,'offer_id')}개</b></td><td><a class="mv-btn" href="#catalog/gpu/${encodeURIComponent(m.model)}">상품·가격 보기</a></td></tr>`;}).join('')||`<tr><td colspan="6">${empty('검색 조건에 맞는 모델이 없습니다.')}</td></tr>`}</tbody></table></div>`:`<div class="mv-tablebox" tabindex="0" role="region" aria-label="사업자 카탈로그 표"><table class="mv-table rw-provider-table"><thead><tr><th>사업자</th><th>가격 확보 GPU</th><th>수집 오퍼</th><th>수집 국가</th><th>상품 보기</th></tr></thead><tbody>${providerRows.map(p=>`<tr><td><b class="rw-provider-name">${mh(p.name)}</b><span>종합 클라우드</span></td><td><b>${[...new Set(p.rows.map(r=>r.model_name))].map(mh).join(' · ')||'미확보'}</b></td><td><b>${count(p.rows,'offer_id')}개</b></td><td>${count(p.rows,'country_code')}개 국가</td><td><a class="mv-btn" href="#catalog/provider/${encodeURIComponent(p.id)}">상품 보기</a></td></tr>`).join('')||`<tr><td colspan="5">${empty('일치하는 사업자가 없습니다.')}</td></tr>`}</tbody></table></div>`}
+    ${detail?`<div class="cp-results-head"><h2>수집 상품 <small>${rows.length}</small></h2><button class="mv-btn" id="rwCatCSV">CSV 다운로드</button></div>${offerTable(rows.slice(C.page*20,(C.page+1)*20))}${pager('rwCat',C.page,pages)}`:C.tab==='models'?`<div class="mv-tablebox" tabindex="0" role="region" aria-label="GPU 모델 카탈로그 표"><table class="mv-table rw-model-table"><thead><tr>${['GPU 모델','세대 / 상품 메모리','수집 단가 범위 · 참고','가격 확보 사업자','수집 오퍼','상세 보기'].map(x=>`<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${modelRows.map(m=>{const gens=[...new Set(m.rows.map(r=>r.generation).filter(Boolean))],vram=[...new Set(m.rows.map(r=>r.vram_gb_per_gpu).filter(valid).map(Number))].sort((a,b)=>a-b);return `<tr><td><a class="cp-product rw-model-link" href="#catalog/gpu/${encodeURIComponent(m.model)}"><img src="/static/icons/nvidia.svg" alt="NVIDIA"><div><b>${mh(m.model)}</b><span>NVIDIA GPU</span></div></a></td><td><b>${mh(gens.join(' · ')||'사양 미확보')}</b>${vram.length?'<span>'+vram.map(x=>x.toLocaleString()).join(' / ')+' GB/GPU · 수집 상품 기준</span>':''}</td><td class="cp-price"><strong>${m.prices.length?mp(Math.min(...m.prices)):'가격 미확보'}</strong>${m.prices.length?`<span>${Math.max(...m.prices)!==Math.min(...m.prices)?'~ '+mp(Math.max(...m.prices))+' · ':''}USD / GPU·시간</span>`:''}</td><td><b>${[...new Set(m.rows.map(r=>r.provider_name))].map(mh).join(' · ')||'미확보'}</b></td><td><b>${count(m.rows,'offer_id')}개</b></td><td><a class="mv-btn" href="#catalog/gpu/${encodeURIComponent(m.model)}">상품·가격 보기</a></td></tr>`;}).join('')||`<tr><td colspan="6">${empty('검색 조건에 맞는 모델이 없습니다.')}</td></tr>`}</tbody></table></div>`:`<div class="mv-tablebox" tabindex="0" role="region" aria-label="사업자 카탈로그 표"><table class="mv-table rw-provider-table"><thead><tr><th>사업자</th><th>가격 확보 GPU</th><th>수집 오퍼</th><th>수집 국가</th><th>상품 보기</th></tr></thead><tbody>${providerRows.map(p=>`<tr><td><b class="rw-provider-name">${mh(p.name)}</b><span>${providerGroupLabel(p.name)}</span></td><td><b>${[...new Set(p.rows.map(r=>r.model_name))].map(mh).join(' · ')||'미확보'}</b></td><td><b>${count(p.rows,'offer_id')}개</b></td><td>${count(p.rows,'country_code')}개 국가</td><td><a class="mv-btn" href="#catalog/provider/${encodeURIComponent(p.id)}">상품 보기</a></td></tr>`).join('')||`<tr><td colspan="5">${empty('일치하는 사업자가 없습니다.')}</td></tr>`}</tbody></table></div>`}
     </div>`;
    $('#rwCatSearch').oninput=e=>{C.q=e.target.value;C.page=0;draw();};
    for(const [id,key] of [['rwCatTerm','term'],['rwCatProvider','provider'],['rwCatSort','sort']])$('#'+id).onchange=e=>{C[key]=e.target.value;C.page=0;draw();};
    for(const [id,key] of [['rwCatCountry','country'],['rwCatRegion','region']]){const input=root.querySelector('#'+id);if(input)input.onchange=e=>{C[key]=e.target.value;if(key==='country')C.region='ALL';C.page=0;draw();};}
    root.querySelectorAll('[data-rw-cat]').forEach(b=>b.onclick=()=>{C.tab=b.dataset.rwCat;C.q='';draw();});
-   root.querySelectorAll('[data-rw-status]').forEach(b=>b.onclick=()=>{C.status=b.dataset.rwStatus;draw();});
    if(detail){$('#rwCatPrev').onclick=()=>{C.page--;draw();};$('#rwCatNext').onclick=()=>{C.page++;draw();};$('#rwCatCSV').onclick=()=>exportOffers(rows,'GPU_catalog.csv');}
    if(detailModel){root.querySelectorAll('[data-rw-trend-term]').forEach(button=>button.onclick=()=>{C.term=button.dataset.rwTrendTerm;C.page=0;draw();root.querySelector(`[data-rw-trend-term="${C.term}"]`).focus({preventScroll:true});});renderCatalogTrend(detailModel,C.term,C.provider);}
    refreshKrw();restoreFocus(focus);
@@ -242,8 +253,8 @@
   }
   if(group&&group!==P.group){P.group=group==='specialist'?'specialist':'general';P.regions=['ALL','ALL'];P.picks=['',''];}
   function draw(){
-   const focus=focusState(root),providers=P.group==='specialist'?['Hyperstack','Nebius','Verda','Scaleway']:['AWS','Azure','Oracle'];
-   P.providers=P.providers.map((p,i)=>providers.includes(p)?p:providers[i]);
+   const focus=focusState(root),providers=providerGroups[P.group].providers;
+   P.providers=P.providers.map((p,i)=>providers.includes(p)?p:providerGroups[P.group].defaultPair[i]);
    const pools=P.providers.map(p=>d.candidates.filter(r=>r.model_name===P.model&&r.contract_type===P.term&&r.provider_name===p));
    const choices=pools.map((rows,i)=>{if(P.regions[i]!=='ALL'&&!rows.some(r=>r.region_code===P.regions[i]))P.regions[i]='ALL';return rows.filter(r=>P.regions[i]==='ALL'||r.region_code===P.regions[i]).sort((a,b)=>cpPriceOrder(a.display_price,b.display_price,false));});
    const picked=choices.map((rows,i)=>rows.find(r=>String(r.observation_id)===P.picks[i])||rows[0]);P.picks=picked.map(r=>r?String(r.observation_id):'');
