@@ -382,13 +382,12 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
      <p>온디맨드 상품이 처음 잡히는 날이 가격 인하의 기준점(0개월)입니다.</p></section>`:assumeSection()}
     <section><h4>계산 방법</h4>
      <ol class="mfs-steps">
-      <li><b>월별 등락</b> ${volModel()} 온디맨드 공개 가격 이력(GetDeploying, 2025.12~2026.11 월별 중앙값)의 월별 변동 폭에서 추세를 빼고 무작위로 다시 뽑아 매달 가격이 흔들리게 합니다. 모델마다 실제로 출렁인 정도가 달라(추세를 뺀 월 변화율 표준편차 H100 3.7% · B300 5.4% · B200 6.1%) 예측 범위 폭도 달라집니다.${volModel()!==MODEL?` 연결된 백엔드가 모델 선택을 지원하지 않아 이번 계산은 B300 이력을 썼습니다.`:''}</li>
-      <li><b>오를지·내릴지</b> 시나리오마다 인하 전 상승 여부(${pct(P_UP)})와 계약 기간 안에 인하 없음(${pct(P_NONE)})을 뽑고, 인하가 있으면 시점을 ${TIME_TRI[0]}~${TIME_TRI[2]}개월 사이에서 뽑습니다.</li>
-      <li><b>하락 폭</b> 성능당 가격 차이(${pct(SIZE_TRI[0])}~${pct(SIZE_TRI[2])})에서 시나리오마다 뽑습니다.</li>
-      <li><b>판정</b> 시나리오마다 ${M}개월 평균 시장 단가를 구하고, 제안가가 비싼 순으로 상위 몇 %인지(제안가보다 비싼 시나리오 비율) 정합니다. 중앙값 이상이면 고정가 유리, 상위 25% 이내면 매우 유리, 중앙값 미만이면 고정가 불리입니다.</li>
-      <li><b>시장가 판매 대비 매출 차이</b> 같은 GPU를 같은 시간만큼 판매한다고 가정해, 고정가 계약 매출에서 매월 시장가로 판매했을 때의 매출을 뺀 값입니다. 원가는 반영하지 않습니다. 계산: (제안가 − 그달 시장가) × 과금 시간(가동률 반영) × ${GPUS}장을 ${M}개월 누적(현재가치 할인 미적용).</li>
-      <li><b>가격 이력 출처</b> 차트 왼쪽 이력과 월별 등락 폭은 GetDeploying GPU rental price history(<a href="https://getdeploying.com/gpus" target="_blank" rel="noopener">getdeploying.com/gpus</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>)의 ${MODEL} 공개 데이터(3년 약정 주간 중앙값)입니다. 팀 수집 API에 ${MODEL} 약정가 이력이 쌓이면 차트 왼쪽은 수집 시세로 바뀝니다.</li>
-      <li><b>재현성</b> 난수 시드를 ${SEED}로 고정해, 같은 조건·같은 시나리오 수(지금 ${N.toLocaleString()}개)면 누가 언제 돌려도 같은 결과가 나옵니다. 시나리오 수와 시드는 요약 복사 문단에 자동으로 기록됩니다. 계산 엔진: 백엔드 몬테카를로 <span id="mfsEngine">${esc2(META?.algorithmVersion||'—')}</span>.</li>
+      <li><b>월별 시장가 변동</b> ${volModel()} 온디맨드 공개 가격의 월별 중앙값(2025년 12월~2026년 11월)을 사용합니다. 과거 월간 변화율에서 평균 추세를 빼고, 남은 등락을 다시 뽑아 각 시나리오의 월별 가격에 반영합니다(등락 크기는 과거의 ${Math.round(VOL*100)}%로 반영). 과거 등락 폭이 큰 모델일수록 같은 조건에서 시뮬레이션 범위도 넓어집니다(추세를 뺀 월 변화율 표준편차 H100 3.7% · B300 5.4% · B200 6.1%).${volModel()!==MODEL?` 연결된 백엔드가 모델 선택을 지원하지 않아 이번 계산은 B300 이력을 썼습니다.`:''}</li>
+      <li><b>가격 인하 시점과 폭</b> 시나리오마다 인하 전에 가격이 오르는 경우(기본 확률 ${pct(P_UP)}, 상승 폭 ${Math.round(UP_TRI[0]*100)}~${pct(UP_TRI[2])}, 3개월에 걸쳐 오른 뒤 인하 전까지 유지)와 계약 기간 중 가격이 내려가지 않는 경우(${pct(P_NONE)})를 반영합니다. 인하가 있는 시나리오에서는 ${TIME_TRI[0]}~${TIME_TRI[2]}개월 사이에서 인하 시점을, ${Math.round(SIZE_TRI[0]*100)}~${pct(SIZE_TRI[2])} 범위에서 인하 폭을 뽑습니다.</li>
+      <li><b>고정가 계약 판정</b> 시나리오마다 ${M}개월 평균 시장 단가를 구해 제안가와 비교합니다. 예를 들어 제안가가 시나리오의 89%에서 평균 시장 단가보다 높았다면, 같은 수량과 시간으로 판매할 때 그 89%에서 고정가 계약의 매출이 더 높습니다. 제안가가 평균 시장 단가 분포의 상위 25%에 들면 '매우 유리', 그 아래에서 중앙값 이상이면 '유리', <b>중앙값 미만이면 '불리'</b>로 표시합니다.</li>
+      <li><b>시장가 판매 대비 매출 차이</b> 매달 <b>(고정 계약 단가 − 해당 월 시장 단가) × 월 판매 GPU·시간</b>을 계산해 ${M}개월간 더합니다. GPU ${GPUS}장, 월 730시간, 가동률 ${Math.round(UTIL*100)}%라면 월 판매량은 ${Math.round(GPUS*730*UTIL).toLocaleString()} GPU·시간입니다. 양수는 고정가 계약의 매출이 더 높았다는 뜻이고, 음수는 시장가 판매의 매출이 더 높았다는 뜻입니다. 원가와 현재가치 할인은 반영하지 않습니다.</li>
+      <li><b>가격 데이터 출처</b> 차트 왼쪽은 팀이 수집한 ${MODEL} 약정가 이력을 보여줍니다. 팀 수집 이력이 부족하면 GetDeploying의 ${MODEL} 3년 약정 주간 중앙값을 사용합니다. 시뮬레이션의 월별 등락은 GetDeploying의 ${volModel()} 온디맨드 월별 중앙값으로 계산합니다. <a href="https://getdeploying.com/gpus" target="_blank" rel="noopener">GetDeploying GPU 가격 이력</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></li>
+      <li><b>결과 재현</b> 같은 가격 데이터, 계산 엔진 버전, 입력 조건, 시나리오 수, 난수 시드를 사용하면 같은 결과를 얻습니다. 현재 설정은 ${N.toLocaleString()}개 시나리오, 시드 <code>${SEED}</code>, <b>엔진 <code id="mfsEngine">${esc2(META?.algorithmVersion||'실행 후 표시')}</code></b>입니다. 시나리오 수와 시드는 요약을 복사할 때 함께 기록됩니다.</li>
      </ol></section>
    </aside></div>
   </div>`;
