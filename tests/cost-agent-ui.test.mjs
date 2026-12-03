@@ -44,9 +44,11 @@ test('progress counts finished steps and finds the current step', () => {
   assert.equal(progressOf({ ...session, step: 'DONE', board: board.map(b => ({ ...b, status: 'DONE' })) }).pct, 100);
 });
 
-test('start screen has a drop zone, optional GPU inputs and disabled start until a file is chosen', () => {
+test('start screen has a drop zone, no GPU inputs and disabled start until a file is chosen', () => {
   const html = renderStart([{ id: '29', name: 'H200' }]);
-  assert.ok(html.includes('data-ca-drop') && html.includes('data-ca-start disabled') && html.includes('H200'));
+  assert.ok(html.includes('data-ca-drop') && html.includes('data-ca-start disabled'));
+  // GPU 모델·수는 분석 중 질문이나 결과 화면의 직접 입력으로 정한다
+  assert.ok(!html.includes('data-ca-model') && !html.includes('data-ca-gpu') && !html.includes('GPU 정보'));
   assert.ok(html.includes('항목명만 AI에 보냅니다'));
 });
 

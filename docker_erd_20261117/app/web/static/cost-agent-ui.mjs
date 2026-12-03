@@ -138,12 +138,6 @@ export function renderStart(models = []) {
         <small>XLSX, CSV, PDF (스캔본은 서버 안에서 OCR) · 파일당 최대 5MB · 여러 개를 함께 올리면 원가 기준표로 합칩니다</small>
         <span class="ca-file" data-ca-filename aria-live="polite"></span>
       </label>
-      <div class="ca-context-head"><h3>GPU 정보</h3><span>선택 입력</span></div>
-      <div class="ca-row">
-        <label>GPU 모델<select data-ca-model><option value="">분석 중에 확인</option>${models.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select></label>
-        <label>GPU 수<span class="ca-number-wrap"><input type="number" min="1" inputmode="numeric" data-ca-gpu placeholder="수량 입력"><span aria-hidden="true">장</span></span></label>
-      </div>
-      <p class="ca-hint">아직 정해지지 않았다면 비워 두세요. 분석 과정에서 확인할 수 있습니다.</p>
       <div class="ca-start-footer"><span>파일 등록 후 분석을 시작할 수 있습니다.</span><button type="button" class="ca-btn ca-btn-primary" data-ca-start disabled>청구서 분석 시작 <span aria-hidden="true">→</span></button></div>
       <div class="ca-error" data-ca-error role="alert"></div>
     </div>
@@ -955,7 +949,7 @@ export function mountAgentWorkspace({ host, models = [], onReviewSensitivity, on
     drop.addEventListener('drop', e => pick(e.dataTransfer?.files));
     start.addEventListener('click', async () => {
       if (!files.length) return;
-      const goal = { model_id: host.querySelector('[data-ca-model]').value || null, gpu_count: Number(host.querySelector('[data-ca-gpu]').value) || null };
+      const goal = { model_id: null, gpu_count: null };  // GPU 모델·수는 분석 중 질문이나 결과 화면의 직접 입력으로 정한다
       const requestId = ++run;
       onInvalidate?.();
       workMs = 0;
