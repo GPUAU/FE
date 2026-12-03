@@ -373,7 +373,7 @@ window.renderContractMarket = async ({root, embedded = false} = {}) => {
       ['contractModel','GPU 모델','modelId',[all,...catalog.models.map(model => [model.id,model.name])]],
       ['contractProvider','사업자','providerId',[all,...catalog.providers.map(provider => [provider.id,provider.name])]],
       ['contractType','요금제','type',[all,...[...new Set(offerIndex.map(offer => offer.contractProductType).filter(Boolean))].sort().map(type => [type,type])]],
-      ['contractTerm','약정기간','term',[all,...[...new Set(offerIndex.map(client.contractTerm))].map(term => [term,contractTermName(term)])]],
+      ['contractTerm','약정기간','term',[all,['12','1년'],['36','3년'],['NONE','기간약정 없음']]],
     ];
     for (const [,,key,options] of filters) {
       if (!options.some(([value]) => value === contractFilters[key])) contractFilters[key] = 'ALL';
