@@ -400,3 +400,6 @@
   #v-forecast .baseline-grid > div + div { border: 0; border-top: 1px solid var(--mf-line); padding: 12px 0 0; }
   #v-forecast .review-extras { flex-direction: column; }
 }
+/* 가격 인하 상황 안내: 신모델 출시로 구모델 가격이 내려가는 상황임을 연회색으로 설명 */
+#v-forecast .mfs-preset-note{margin:10px 0 6px;font-size:12px;line-height:1.5;color:#8a94a3;font-weight:400}
+#v-forecast .mfs-preset-note b{font-weight:600;color:#8a94a3;margin-right:4px}

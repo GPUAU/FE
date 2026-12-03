@@ -158,6 +158,9 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
  // 가격 인하 상황: 시점·인하 없음 비중만 바꾼다(폭은 성능당 가격 근거 유지). 모두 판단값
  const PRESETS={fast:{label:'빨리 내림',t:[1,3,9],none:0.05},base:{label:'기본',t:[2,6,18],none:0.15},slow:{label:'늦게 내림',t:[6,12,30],none:0.30}};
  let PRESET='base';
+ // 가격 인하 상황이 무엇을 뜻하는지: 신모델이 나오면서 지금 고른(구) 모델 가격이 내려가는 상황
+ const SUCCESSOR={H100:'B200·B300',B200:'B300·베라루빈',B300:'베라루빈'};
+ function presetNote(){return `신모델(${SUCCESSOR[MODEL]||'후속 모델'})이 출시·공급되면서 ${MODEL} 가격이 내려가는 상황입니다. 그 인하가 언제쯤 올지 골라 주세요.`;}
  function presetHelp(){const p=PRESETS[PRESET];if(!p)return '고급 설정에서 직접 넣은 값으로 계산합니다.';const succ=MODEL==='B300'?'베라루빈':'후속 모델';
   const why={fast:`${succ} 선주문 물량이 예정대로 풀리는 경우`,base:MODEL==='B300'?'베라루빈 온디맨드 0개·선주문 10개인 지금 판매 단계 기준':'B300·베라루빈 근거로 잡은 기본값',slow:`${succ} 공급이 밀리는 경우`}[PRESET];
   return `${why} · 인하 시점 ${p.t[0]}~${p.t[2]}개월(유력 ${p.t[1]}개월) · 계약 끝까지 인하 없음 ${pct(p.none)}`;}
@@ -244,6 +247,7 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
     <fieldset class="mfc-group"><legend>가격 인하 상황</legend><div class="mfc-seg mfs-seg3">${Object.entries(PRESETS).map(([k,v])=>`<button type="button" data-preset="${k}" aria-pressed="${k===PRESET}">${v.label}</button>`).join('')}</div></fieldset>
     <button type="button" class="mfc-run" id="mfsRun">시뮬레이션 실행 <span aria-hidden="true">→</span></button>
     </div>
+    <p class="mfs-preset-note"><b>가격 인하 상황이란?</b> ${presetNote()}</p>
     <div class="review-extras">
     <details class="mf-settings"><summary>세부 설정 <span>수량 · 가동률 · 시나리오 수</span></summary><div class="mfc-fields mfs-tri">
      <div class="mfc-pair"><label>수량 (장)<input id="mfsGpus" type="number" min="1" step="1" value="${GPUS}"></label><label>가동률 (%)<input id="mfsUtil" type="number" min="1" max="100" step="any" value="${Math.round(UTIL*100)}"></label></div>
