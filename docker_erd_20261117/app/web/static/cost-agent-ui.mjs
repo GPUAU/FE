@@ -603,22 +603,43 @@ export function summaryTone(line, s) {
 /** 담당자가 고른 진행 사유만 보인다 (조건부 항목에 자동으로 붙는 '참고 확인'은 숨김). */
 const shownReason = f => Boolean(f?.reason) && f.reason !== '참고 확인';
 
-/** 결과 머리 오른쪽: 판정과 확인할 점 (등급 색, 진행 사유, 관련 단계). 제안가 바로 옆에 둔다. */
-export function renderChecks(s) {
+/** 승인 판정 한 덩어리: 제안가와 같은 줄 오른쪽에 둔다. */
+function verdictOf(s) {
   const ap = s.approval;
-  if (!ap) return '';
+  if (!ap) return null;
   const fs = ap.findings?.length ? ap.findings
     : (ap.reasons || []).map(message => ({ level: ap.verdict === '재검토' ? '재검토' : '조건부', message }));
   const count = lv => fs.filter(f => f.level === lv).length;
   const tally = [['재검토', count('재검토')], ['조건부', count('조건부')]].filter(([, n]) => n).map(([lv, n]) => `${lv} ${n}`).join(' · ');
+  const tone = ap.verdict === '재검토' ? 'high' : ap.verdict === '조건부' ? 'mid' : 'ok';  // CSS 선택자에는 한글을 쓰지 않는다 (인코딩)
   const note = ap.verdict === '재검토' ? "재검토 사유는 사유를 적어도 판정이 바뀌지 않아요. 가정값이나 할인율을 고쳐 다시 계산해야 '승인 권고'가 됩니다."
     : ap.verdict === '조건부' ? '조건부 사유는 승인 보고서에 사유와 함께 남습니다.' : '';
-  const tone = ap.verdict === '재검토' ? 'high' : ap.verdict === '조건부' ? 'mid' : 'ok';  // CSS 선택자에는 한글을 쓰지 않는다 (인코딩)
-  return `<section class="ca-checks" data-level="${tone}" aria-label="승인 검토 결과">
-    <div class="ca-checks-head"><span class="ca-checks-k">승인 검토</span><b class="ca-verdict-word">${esc(ap.verdict)}</b><span>${fs.length ? `확인할 점 ${fs.length}개${tally ? ` · ${tally}` : ''}` : '확인할 점 없음'}</span></div>
-    ${fs.length ? `<ol>${fs.map(f => `<li data-level="${levelOfFinding(f)}"><span class="ca-lv" data-level="${levelOfFinding(f)}">${esc(f.level)}</span>
-      <div><p>${esc(f.message)}</p>${shownReason(f) || f.fix_step ? `<small>${shownReason(f) ? `진행 사유: ${esc(f.reason)}` : ''}${shownReason(f) && f.fix_step ? ' · ' : ''}${f.fix_step ? `관련 단계: ${esc(STEP_TITLES[f.fix_step] || f.fix_step)}` : ''}</small>` : ''}</div></li>`).join('')}</ol>` : ''}
-    ${note ? `<p class="ca-checks-note">${esc(note)}</p>` : ''}
+  return { ap, fs, tally, tone, note };
+}
+
+/** 결과 머리 오른쪽 위: 승인 판정 한 줄 (제안가와 같은 높이). */
+export function renderChecks(s) {
+  const v = verdictOf(s);
+  if (!v) return '';
+  return `<div class="ca-checks" data-level="${v.tone}" aria-label="승인 검토 판정">
+    <span class="ca-checks-k">승인 검토</span><b class="ca-verdict-word">${esc(v.ap.verdict)}</b>
+    <span class="ca-checks-count">${v.fs.length ? `확인할 점 ${v.fs.length}개${v.tally ? ` · ${v.tally}` : ''}` : '확인할 점 없음'}</span>
+  </div>`;
+}
+
+/** 확인할 점 표: 등급 · 내용(진행 사유) · 관련 단계. 숫자 줄 아래에 전체 폭으로 둔다. */
+export function renderFindings(s) {
+  const v = verdictOf(s);
+  if (!v || (!v.fs.length && !v.note)) return '';
+  const rows = v.fs.map(f => {
+    const lv = levelOfFinding(f);
+    return `<tr data-level="${lv}"><td><span class="ca-lv" data-level="${lv}">${esc(f.level)}</span></td>
+      <td>${esc(f.message)}${shownReason(f) ? `<small>진행 사유: ${esc(f.reason)}</small>` : ''}</td>
+      <td>${f.fix_step ? esc(STEP_TITLES[f.fix_step] || f.fix_step) : '—'}</td></tr>`;
+  }).join('');
+  return `<section class="ca-findings" aria-label="확인할 점">
+    ${v.fs.length ? `<table><thead><tr><th scope="col">등급</th><th scope="col">확인할 점</th><th scope="col">관련 단계</th></tr></thead><tbody>${rows}</tbody></table>` : ''}
+    ${v.note ? `<p class="ca-checks-note">${esc(v.note)}</p>` : ''}
   </section>`;
 }
 
@@ -633,9 +654,15 @@ const signedWon = d => (d == null ? '' : `${d < 0 ? '−' : '+'}${Math.abs(d).to
 /** 제안가가 시장 공개가격 범위의 어디쯤인지 한 문장 (범위 밖이면 몇 % 벗어났는지). */
 export function marketGap(m, price) {
   if (!m?.count || m.min == null || price == null) return null;
-  if (price < m.min) return { tone: 'warn', text: `시장 최저가 ${usd(m.min)}보다 ${Math.round((1 - price / m.min) * 100)}% 낮음` };
-  if (price > m.max) return { tone: 'warn', text: `시장 최고가 ${usd(m.max)}보다 ${Math.round((price / m.max - 1) * 100)}% 높음` };
-  return { tone: '', text: `시장 범위 안 (중앙값 ${usd(m.median)})` };
+  if (price < m.min) {
+    const p = Math.round((1 - price / m.min) * 100);
+    return { tone: 'warn', text: `시장 최저가 ${usd(m.min)}보다 ${p}% 낮음`, value: `−${p}%`, note: `최저가 ${usd(m.min)}보다 낮음` };
+  }
+  if (price > m.max) {
+    const p = Math.round((price / m.max - 1) * 100);
+    return { tone: 'warn', text: `시장 최고가 ${usd(m.max)}보다 ${p}% 높음`, value: `+${p}%`, note: `최고가 ${usd(m.max)}보다 높음` };
+  }
+  return { tone: '', text: `시장 범위 안 (중앙값 ${usd(m.median)})`, value: '범위 안', note: `중앙값 ${usd(m.median)}` };
 }
 
 /** 가격 표의 숫자: 화면 반올림 기준 달러와 원화. 원가·마진·제안가와 기간별 가격이 서로 맞게 한 번에 계산한다. */
@@ -711,6 +738,9 @@ function priceFormula(s) {
   </dl>`;
 }
 
+/** 결과 머리 숫자 줄의 한 칸: 이름 · 값 · 보조값. */
+const figure = (k, v, sub, tone) => `<div${tone ? ` data-tone="${tone}"` : ''}><dt>${esc(k)}</dt><dd>${v}${sub ? `<small>${esc(sub)}</small>` : ''}</dd></div>`;
+
 export function renderResult(s) {
   const a = s.assumptions || {};
   const r = s.simulation || {};
@@ -721,14 +751,22 @@ export function renderResult(s) {
   ].filter(Boolean).join(' · ');  // 환율은 아래 '환율 기준'에 출처와 함께 적는다
   const summary = (s.summary || []).map(l => { const t = summaryTone(l, s); return `<li${t ? ` data-tone="${t}"` : ''}>${esc(l)}</li>`; }).join('');
   return `<div class="ca-card ca-result">
-    <header class="ca-result-head${s.approval ? ' has-checks' : ''}">
-      <div class="ca-price">
-        <h3><span>GPU·시간당 제안가</span><strong>${usd(f.price)}</strong>${f.priceWon != null ? `<em>${won(f.priceWon)}</em>` : ''}</h3>
-        <p class="ca-price-basis"><span class="ca-price-sum">원가 ${usd(f.cost)}${f.costWon != null ? ` (${won(f.costWon)})` : ''} + 마진 ${usd(f.margin)}${f.marginWon != null ? ` (${won(f.marginWon)})` : ''}${f.marginRate != null ? ` · 매출 대비 ${f.marginRate}%` : ''}</span>${basis ? `<br>${esc(basis)} 기준` : ''}</p>
-        ${gap ? `<p class="ca-price-gap"${gap.tone ? ` data-tone="${gap.tone}"` : ''}>${esc(gap.text)}</p>` : ''}
-        ${priceFormula(s)}
+    <header class="ca-result-head">
+      <div class="ca-head-top">
+        <div class="ca-price">
+          <h3><span>GPU·시간당 제안가</span><strong>${usd(f.price)}</strong>${f.priceWon != null ? `<em>${won(f.priceWon)}</em>` : ''}</h3>
+          ${basis ? `<p class="ca-price-basis">${esc(basis)} 기준</p>` : ''}
+        </div>
+        ${renderChecks(s)}
       </div>
-      ${renderChecks(s)}
+      <dl class="ca-figures">
+        ${figure('시간당 원가', usd(f.cost), won(f.costWon))}
+        ${figure('마진', usd(f.margin), won(f.marginWon))}
+        ${figure('매출 대비 마진율', f.marginRate != null ? `${f.marginRate}%` : '—', '')}
+        ${figure('시장 공개가격 대비', gap ? gap.value : '—', gap ? gap.note : '비교할 공개 가격 없음', gap?.tone)}
+      </dl>
+      ${renderFindings(s)}
+      ${priceFormula(s)}
     </header>
     ${renderPricing(s)}
     <h4>시장에서의 위치</h4>${renderMarket(s.market)}

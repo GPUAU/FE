@@ -197,38 +197,47 @@
 .ca-verdict dd.ca-verdict-sub{font-size:13px;font-weight:400;color:var(--ca-ink2)}
 .ca-verdict dd.ca-verdict-sub::before{display:none}
 
-/* 결과 머리: 왼쪽 제안가(원화·근거·시장 위치), 오른쪽 승인 판정과 확인할 점 */
-.ca-result-head.has-checks{display:grid;grid-template-columns:minmax(280px,1fr) minmax(0,1fr);gap:28px 40px;align-items:start}
-.ca-price h3{margin:0;display:flex;flex-direction:column;gap:2px;font-weight:400}
-.ca-price h3 span{font-size:13px;color:var(--ca-muted)}
+/* 결과 머리: 보고서 첫 장처럼 위에서 아래로 읽는다.
+   1) 제안가 | 승인 판정  2) 숫자 네 칸  3) 확인할 점 표  4) 산식·환율 각주 */
+.ca-head-top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 40px;padding-bottom:18px}
+.ca-price h3{margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;font-weight:400}
+.ca-price h3 span{flex-basis:100%;font-size:13px;color:var(--ca-muted)}
 .ca-price h3 strong{font-size:52px;line-height:1.05;font-weight:300;letter-spacing:-.04em;color:var(--ca-ink);font-variant-numeric:tabular-nums}
-.ca-price h3 em{font-style:normal;font-size:17px;font-weight:300;color:var(--ca-ink2);font-variant-numeric:tabular-nums}
-.ca-price-basis{margin:14px 0 0;font-size:13px;line-height:1.6;color:var(--ca-ink2);font-variant-numeric:tabular-nums}
-.ca-formula{display:grid;grid-template-columns:64px minmax(0,1fr);column-gap:12px;margin:18px 0 0;padding:12px 0 0;border-top:1px solid var(--ca-line);font-size:13px;line-height:1.65;color:var(--ca-ink2)}
-.ca-formula dt{grid-column:1;font-size:12px;line-height:1.8;color:var(--ca-muted)}
-.ca-formula dd{grid-column:2;margin:0;font-variant-numeric:tabular-nums}
-.ca-formula dt+dd{grid-row:auto}
-.ca-formula dd+dt{margin-top:10px;padding-top:10px;border-top:1px solid var(--ca-line)}
-.ca-formula dd+dt+dd{margin-top:10px;padding-top:10px;border-top:1px solid var(--ca-line)}
-.ca-formula b{font-weight:600;color:var(--ca-ink)}
-.ca-formula small{display:block;font-size:12px;color:var(--ca-muted)}
-.ca-price-gap{margin:6px 0 0;font-size:13px;font-weight:400;color:var(--ca-ink2)}
-.ca-price-gap[data-tone="warn"]{color:var(--ca-ink);font-weight:600}
-.ca-result-head .ca-checks{padding-left:28px;border-left:1px solid var(--ca-line)}
-.ca-result-head .ca-checks-head{margin-top:0;padding-top:0;border-top:0;justify-content:flex-start;align-items:baseline;gap:4px 12px}
-.ca-checks-k{flex-basis:100%;font-size:12px;color:var(--ca-muted)}
-.ca-verdict-word{font-size:22px;font-weight:500;color:var(--ca-ink)}
+.ca-price h3 em{font-style:normal;font-size:18px;font-weight:300;color:var(--ca-ink2);font-variant-numeric:tabular-nums}
+.ca-price-basis{margin:6px 0 0;font-size:13px;color:var(--ca-muted)}
+.ca-checks{display:grid;grid-template-columns:auto;justify-items:end;gap:2px;text-align:right}
+.ca-checks-k{font-size:12px;color:var(--ca-muted)}
+.ca-verdict-word{font-size:26px;line-height:1.2;font-weight:500;color:var(--ca-ink)}
 .ca-checks[data-level="high"] .ca-verdict-word{color:var(--ca-bad)}
-.ca-result-head .ca-checks li{grid-template-columns:52px 1fr;padding:10px 0}
-.ca-result-head .ca-checks .ca-lv{font-size:12.5px;font-weight:500;color:var(--ca-muted)}
-.ca-result-head .ca-checks .ca-lv::before{display:none}
-.ca-result-head .ca-checks .ca-lv[data-level="high"]{color:var(--ca-bad);font-weight:600}
-.ca-result-head .ca-checks li small{color:var(--ca-muted)}
-.ca-result-head .ca-checks li p{font-size:13.5px}
-.ca-result-head .ca-checks li:last-child{border-bottom:0}
-.ca-result-head .ca-checks-note{margin-top:6px}
+.ca-checks-count{font-size:13px;color:var(--ca-ink2)}
+
+.ca-figures{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;border-top:1px solid var(--ca-ink);border-bottom:1px solid var(--ca-line)}
+.ca-figures>div{padding:12px 16px 14px;border-left:1px solid var(--ca-line)}
+.ca-figures>div:first-child{padding-left:0;border-left:0}
+.ca-figures dt{font-size:12px;color:var(--ca-muted)}
+.ca-figures dd{margin:4px 0 0;font-size:22px;font-weight:300;letter-spacing:-.02em;color:var(--ca-ink);font-variant-numeric:tabular-nums}
+.ca-figures dd small{display:block;margin-top:2px;font-size:12.5px;font-weight:400;letter-spacing:0;color:var(--ca-ink2)}
+
+.ca-findings{margin-top:28px}
+.ca-findings table{width:100%;border-collapse:collapse;font-size:13.5px}
+.ca-findings th{padding:0 12px 8px 0;border-bottom:1px solid var(--ca-ink);text-align:left;font-size:12px;font-weight:400;color:var(--ca-muted)}
+.ca-findings td{padding:11px 12px 11px 0;border-bottom:1px solid var(--ca-line);vertical-align:top;line-height:1.55;color:var(--ca-ink)}
+.ca-findings th:first-child,.ca-findings td:first-child{width:64px}
+.ca-findings th:last-child,.ca-findings td:last-child{width:110px;padding-right:0;color:var(--ca-ink2)}
+.ca-findings th:last-child{color:var(--ca-muted)}
+.ca-findings td small{display:block;margin-top:2px;font-size:12.5px;color:var(--ca-muted)}
+.ca-findings .ca-lv,.ca-findings .ca-lv[data-level]{padding:0;background:none;border-radius:0;font-size:13px;font-weight:500;color:var(--ca-ink2)}
+.ca-findings .ca-lv[data-level="high"]{background:none;color:var(--ca-bad);font-weight:600}
+.ca-findings tr[data-level="high"] td:nth-child(2){font-weight:600}
+.ca-findings .ca-checks-note{margin:10px 0 0;font-size:12.5px;color:var(--ca-muted)}
+
+.ca-formula{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;row-gap:2px;margin:28px 0 0;padding-top:10px;border-top:1px solid var(--ca-line);font-size:12.5px;line-height:1.6;color:var(--ca-ink2)}
+.ca-formula dt{grid-column:1;color:var(--ca-muted)}
+.ca-formula dd{grid-column:2;margin:0;font-variant-numeric:tabular-nums}
+.ca-formula dd+dt,.ca-formula dd+dt+dd{margin-top:8px}
+.ca-formula b{font-weight:600;color:var(--ca-ink)}
+.ca-formula small{display:block;color:var(--ca-muted)}
 .ca-terms td em{display:block;font-style:normal;font-size:12.5px;color:var(--ca-ink2);font-variant-numeric:tabular-nums}
-.ca-price-sum{color:var(--ca-ink);font-weight:600}
 .ca-fx-note{margin:0 0 4px;font-size:12px;color:var(--ca-muted)}
 .ca-loss-note{margin:10px 0 0;padding:0;color:var(--ca-bad);font-size:13.5px;font-weight:600}
 .ca-terms tr[data-loss] td,.ca-terms tr[data-loss] th{font-weight:600}
@@ -236,7 +245,7 @@
 .ca-summary{margin-top:32px;border-top:1px solid var(--ca-line);padding-top:12px}
 .ca-summary>summary{cursor:pointer;font-size:14px;color:var(--ca-ink2)}
 .ca-summary>summary small{margin-left:6px;color:var(--ca-muted)}
-@media(max-width:860px){.ca-result-head.has-checks{grid-template-columns:1fr}.ca-result-head .ca-checks{padding-left:0;border-left:0;padding-top:18px;border-top:1px solid var(--ca-line)}}
+@media(max-width:860px){.ca-figures{grid-template-columns:repeat(2,minmax(0,1fr))}.ca-figures>div:nth-child(3){padding-left:0;border-left:0}.ca-figures>div:nth-child(n+3){border-top:1px solid var(--ca-line)}.ca-checks{justify-items:start;text-align:left}}
 
 .ca-terms{width:100%;border-collapse:collapse;font-size:14px;margin-top:4px}
 .ca-terms th,.ca-terms td{padding:11px 0;border-bottom:1px solid var(--ca-line);text-align:left;font-weight:400}
