@@ -82,7 +82,7 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
    <div class="mfs-irr-grid mfs-stress-grid">
     ${(()=>{const c=flipCond();return `<div class="${c.k==='warn'?'is-warn':''}"><span>고정가 계약이 불리해지는 조건</span><strong>${c.t}</strong><em>${SIM&&f&&f.flip!=null&&f.flip>0?`시나리오 ${SIM.n.toLocaleString()}개 기준으로는 계약 기간 안에 인하가 없는 경우가 ${pp(f.flip)}를 넘으면 불리 · `:''}자세한 조건은 위 판정 카드에 있습니다</em></div>`;})()}
     <div class="is-rise"><span>시장가 상승 시 누적 매출 차이</span><strong>고정가 계약 매출이 ${usdW(rs.gain)} ${rs.gain<0?'적습니다':'많습니다'}</strong><em>시장가가 ${pp(riseG())} 오른 뒤 계약 종료까지 유지되면, ${YR}년 동안 시장가로 판매했을 때보다 그만큼 ${rs.gain<0?'적게':'더'} 받습니다.<br><small>${pp(riseG())}는 확률이 아니라 오른 폭입니다 · '가격 변동 가정'의 최대 상승 폭에서 바꿀 수 있습니다</small></em></div>
-    <div><span>그때의 수익성</span>${rs.irrFixed==null?'<strong>—</strong><em>수익성(IRR) 가정을 넣으면 고정가 IRR이 목표를 지키는지 보여줍니다</em>':`<strong>${pctIrr(rs.irrFixed)}</strong><em>고정가 IRR은 시세와 무관하게 유지 (목표 ${pctIrr(IRR_IN.tgt)} ${rs.irrFixed>=IRR_IN.tgt?'달성':'미달'}) · 시장가로 팔았다면 ${pctIrr(rs.irrMarket)}</em>`}</div>
+    <div><span>시장가 상승 시 IRR 비교</span>${rs.irrFixed==null?'<strong>—</strong><em>수익성(IRR) 가정을 넣으면 고정가 IRR이 목표를 지키는지 보여줍니다</em>':`<strong>${pctIrr(rs.irrFixed)}</strong><em>고정가 IRR은 시세와 무관하게 유지 (목표 ${pctIrr(IRR_IN.tgt)} ${rs.irrFixed>=IRR_IN.tgt?'달성':'미달'}) · 시장가로 팔았다면 ${pctIrr(rs.irrMarket)}</em>`}</div>
    </div>`;
   }
  // 최악의 경우 선(차트)을 지금 상승 폭으로 다시 그린다
