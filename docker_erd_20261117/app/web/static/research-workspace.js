@@ -237,7 +237,11 @@
   const ticket=++RW.seq,root=$('#v-dashboard');frame(root,'클라우드','사업자 비교','사업자별 상품 구성과 이용 요금을 비교합니다.');
   let d;try{d=await data();}catch(e){if(ticket===RW.seq)error(root,e,dashboard);return;}if(ticket!==RW.seq||route()!=='dashboard')return;
   marketPriceFrame('사업자 비교','선택 상품의 가격과 구성');const P=RW.pair;
-  const group=location.hash.split('/')[1];if(group&&group!==P.group){P.group=group==='specialist'?'specialist':'general';P.regions=['ALL','ALL'];P.picks=['',''];}
+  const [,group,preset]=location.hash.split('/');
+  if(group==='general' && preset==='aws-oracle'){
+   Object.assign(P,{providers:['AWS','Oracle'],regions:['ALL','ALL'],picks:['','']});
+  }
+  if(group&&group!==P.group){P.group=group==='specialist'?'specialist':'general';P.regions=['ALL','ALL'];P.picks=['',''];}
   function draw(){
    const focus=focusState(root),providers=P.group==='specialist'?['Hyperstack','Nebius','Verda','Scaleway']:['AWS','Azure','Oracle'];
    P.providers=P.providers.map((p,i)=>providers.includes(p)?p:providers[i]);
