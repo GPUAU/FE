@@ -15,7 +15,7 @@
  }
  const defaultChipModel='B300';
  const chipModelOrder=['VR200','B300','GB300','B200','GB200','H200','H100'];
- const RW={promise:null,data:null,seq:0,charts:new Map(),catalog:{tab:'models',q:'',term:'on_demand',provider:'ALL',sort:'name',page:0},pair:{model:defaultChipModel,term:'on_demand',group:'general',providers:['AWS','Oracle'],regions:['ALL','ALL'],picks:['','']},history:{model:defaultChipModel,term:'ON_DEMAND',provider:'ALL',region:'ALL',offer:'ALL',period:'ALL',q:'',page:0}};
+ const RW={promise:null,data:null,seq:0,charts:new Map(),catalog:{tab:'models',q:'',term:'on_demand',provider:'ALL',sort:'name',page:0},pair:{model:defaultChipModel,term:'on_demand',group:'general',providers:['AWS','Oracle'],regions:['ALL','ALL'],picks:['','']},history:{model:defaultChipModel,term:'ON_DEMAND',provider:'ALL',region:'ALL',offer:'ALL',q:'',page:0}};
  const route=()=>location.hash.slice(1).split('/')[0];
  const valid=x=>x!=null&&String(x).trim()!==''&&Number.isFinite(Number(x));
  const count=(rows,key)=>new Set(rows.map(r=>r[key]).filter(x=>x!=null)).size;
@@ -288,7 +288,6 @@
    const pool=source.filter(r=>(H.provider==='ALL'||r.provider_name===H.provider)&&(H.region==='ALL'||r.region_code===H.region));
    const ids=[...new Set(pool.map(r=>String(r.offer_id)))];if(H.offer!=='ALL'&&!ids.includes(H.offer))H.offer='ALL';
    let rows=pool.filter(r=>H.offer==='ALL'||String(r.offer_id)===H.offer);
-   if(H.period!=='ALL'&&rows.length){const latest=Math.max(...rows.map(r=>Date.parse(r.chart_at)).filter(Number.isFinite));rows=rows.filter(r=>Date.parse(r.chart_at)>=latest-Number(H.period)*86400000);}
    const q=H.q.trim().toLowerCase();rows=rows.filter(r=>!q||`${r.provider_name} ${r.original_product_name} ${r.region_code} ${r.contract_product_type}`.toLowerCase().includes(q)).sort((a,b)=>Date.parse(b.chart_at)-Date.parse(a.chart_at));
    const plotted=rows.filter(r=>valid(r.price)&&Number.isFinite(Date.parse(r.chart_at))),pages=Math.max(1,Math.ceil(rows.length/20));H.page=Math.min(H.page,pages-1);
    const summary=buildHistoryRange(plotted);
@@ -297,7 +296,7 @@
    const historyNote=!summary.length?'선택한 조건의 가격 관측 기록이 없습니다.':
     '선은 날짜별 중앙값입니다. KST 기준 오퍼별 당일 마지막 유효 관측을 집계합니다. 날짜마다 포함된 상품·지역이 달라질 수 있습니다. 곡선은 관측일 사이를 연결한 시각적 안내입니다.';
    root.innerHTML=`<div class="mv cp-page rw-page">${heading('GPU','가격 이력','수집 시점별 가격 변동과 원본 출처를 제공합니다.')}${tabs(H.model,'data-rw-history-model',d.candidates.filter(r=>!['1_YEAR','3_YEAR'].includes(H.term)||r.commitment_months===(H.term==='1_YEAR'?12:36)),H.term==='ON_DEMAND'?'on_demand':H.term==='SPOT'?'spot':'commitment')}
-    <div class="cp-filterbar rw-history-filters">${cpSelect('rwHistoryTerm','계약 유형',Object.entries(MT),H.term)}${cpSelect('rwHistoryProvider','사업자',options(source,'provider_name'),H.provider)}${cpSelect('rwHistoryRegion','리전',regionOptions(source.filter(r=>H.provider==='ALL'||r.provider_name===H.provider)),H.region)}${cpSelect('rwHistoryPeriod','관측 기간',[['ALL','조회한 전체 기록'],['365','마지막 기록 기준 1년'],['90','마지막 기록 기준 90일']],H.period)}</div>
+    <div class="cp-filterbar rw-history-filters">${cpSelect('rwHistoryTerm','계약 유형',Object.entries(MT),H.term)}${cpSelect('rwHistoryProvider','사업자',options(source,'provider_name'),H.provider)}${cpSelect('rwHistoryRegion','리전',regionOptions(source.filter(r=>H.provider==='ALL'||r.provider_name===H.provider)),H.region)}</div>
     <div class="rw-history-detail-filters">${cpSelect('rwHistoryOffer','개별 오퍼',[['ALL','선택 조건의 모든 오퍼'],...ids.map(id=>{const r=pool.find(r=>String(r.offer_id)===id);return [id,`${r.provider_name} · ${r.original_product_name||'상품명 미확인'} · ${r.region_code} · #${id}`];})],H.offer)}${search('rwHistorySearch',H.q,'상품, 리전 검색 · 그래프와 표에 함께 적용')}</div>
     ${notice(historyNote)}
     ${(SG.historyFailures||[]).length?`<div class="rw-warning" role="status">일부 모델 이력 조회 실패: ${SG.historyFailures.map(r=>mh(r.model+' ('+r.reason+')')).join(' · ')}</div>`:''}
@@ -308,7 +307,7 @@
     <div class="cp-results-head"><div><h2>가격 관측 기록 <small>${rows.length.toLocaleString()}</small></h2><p>최근 수집 시각순 · 표시 단위 USD / GPU·시간</p></div><button class="mv-btn" id="rwHistoryCSV">전체 선택 기록 CSV</button></div>
     <div class="mv-tablebox" tabindex="0" role="region" aria-label="가격 관측 기록 표"><table class="mv-table rw-history-table"><thead><tr><th>수집 시각 · KST</th><th>사업자 / 상품</th><th>리전 / 계약</th><th>관측 단가</th><th>가격 근거</th></tr></thead><tbody>${rows.slice(H.page*20,(H.page+1)*20).map(r=>`<tr><td><b>${sgDay(r.chart_at)}</b><span>${mtime(r.chart_at)}</span></td><td><b>${mh(r.provider_name)}</b><span>${mh(r.original_product_name||'상품명 미확인')}</span><span>오퍼 ${mh(r.offer_id)}</span></td><td><b>${mh(r.region_code||'미확인')}</b><span>${mh(r.contract_product_type||MT[r.term]||'계약 미확인')}</span></td><td class="cp-price"><strong>${fxPrice(r.price)}</strong><span>USD / GPU·시간</span></td><td><button class="mv-btn" data-observation="${mh(r.observation_id)}" data-history-pricing-url="${mh(officialPricingLink(r)?.url || '')}">상세·근거</button></td></tr>`).join('')||`<tr><td colspan="5">${empty('선택한 조건의 관측 기록이 없습니다.')}</td></tr>`}</tbody></table></div>${pager('rwHistory',H.page,pages)}</div>`;
    root.querySelectorAll('[data-rw-history-model]').forEach(b=>b.onclick=async()=>{Object.assign(H,{model:b.dataset.rwHistoryModel,provider:'ALL',region:'ALL',offer:'ALL',page:0});if(!RW.historyRows.some(r=>r.model_name===H.model)){b.setAttribute('aria-busy','true');try{const s=await sgModelHistory(H.model);if(ticket!==RW.seq||H.model!==b.dataset.rwHistoryModel)return;RW.historyRows=namedHistoryRows(s.history,names);SG.historyFailures=s.historyFailures||[];}catch(e){error(root,e,history);return;}}draw();root.querySelector(`[data-rw-history-model="${H.model}"]`).focus({preventScroll:true});});
-   for(const [id,key] of [['rwHistoryTerm','term'],['rwHistoryProvider','provider'],['rwHistoryRegion','region'],['rwHistoryOffer','offer'],['rwHistoryPeriod','period']])$('#'+id).onchange=e=>{H[key]=e.target.value;H.page=0;if(key==='term')H.provider='ALL';if(['term','provider'].includes(key)){H.region='ALL';H.offer='ALL';}draw();};
+   for(const [id,key] of [['rwHistoryTerm','term'],['rwHistoryProvider','provider'],['rwHistoryRegion','region'],['rwHistoryOffer','offer']])$('#'+id).onchange=e=>{H[key]=e.target.value;H.page=0;if(key==='term')H.provider='ALL';if(['term','provider'].includes(key)){H.region='ALL';H.offer='ALL';}draw();};
    $('#rwHistorySearch').oninput=e=>{H.q=e.target.value;H.page=0;draw();};$('#rwHistoryPrev').onclick=()=>{H.page--;draw();};$('#rwHistoryNext').onclick=()=>{H.page++;draw();};
    $('#rwHistoryReload').onclick=()=>{RW.promise=null;SG.historyBy=null;SG.data=null;history();};
    $('#rwHistoryCSV').onclick=()=>downloadCSV('GPU_price_history.csv',['관측ID','사업자','모델','상품','리전','계약','표시기준UTC','수집UTC','USD_GPU시간','출처'],rows.map(r=>[r.observation_id,r.provider_name,r.model_name,r.original_product_name,r.region_code,r.contract_product_type,r.chart_at,r.collected_at,r.price,r.original_url]));
