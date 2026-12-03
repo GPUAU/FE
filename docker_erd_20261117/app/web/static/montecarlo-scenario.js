@@ -27,6 +27,12 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
   if(HIST.term===M&&document.getElementById('mfsMain')){draw();if(SIM)update();histNote();}}
  // ── 수익성(IRR): 원가·IRR 화면과 같은 연 단위 현금흐름(0년차 −투자금, 매년 매출−운영비, 마지막 해 +잔존가치) ──
  const IRR_IN={inv:null,opex:null,salv:0,tgt:null};
+ // 예시값: 원가·제안가 시뮬레이션 기본 가정(lease-cost-model.mjs BASE, 현대차증권 28쪽 재계산)을 GPU 1장당으로 환산해 수량만큼 곱한다
+ const LEASE={gpuCount:500,gpuKw:2,gpuPrice:38000,contractKw:1000,fx:1450,rent:350000,tariff:183,pue:1.3,powerLoad:100,ops:1800000000,residual:0};
+ const EX_PER_GPU={inv:LEASE.gpuPrice,opex:(LEASE.contractKw*LEASE.rent*12+LEASE.gpuCount*LEASE.gpuKw*LEASE.pue*LEASE.powerLoad/100*8760*LEASE.tariff+LEASE.ops*LEASE.contractKw/1000)/LEASE.gpuCount/LEASE.fx};
+ const EX_TGT=0.12;let IRR_EX=true;
+ function irrExample(){IRR_IN.inv=Math.round(EX_PER_GPU.inv*GPUS);IRR_IN.opex=Math.round(EX_PER_GPU.opex*GPUS);IRR_IN.salv=LEASE.residual;IRR_IN.tgt=EX_TGT;}
+ irrExample();
  const irrOn=()=>IRR_IN.inv!=null&&IRR_IN.opex!=null&&IRR_IN.tgt!=null;
  function irrOf(flows){if(window.GpuV02?.irr){const r=GpuV02.irr(flows);return r&&Number.isFinite(r.value)?r.value:null;}
   const f=x=>flows.reduce((a,cf,i)=>a+cf/Math.pow(1+x,i),0);let lo=-0.999,hi=1;for(let i=0;i<60&&f(lo)*f(hi)>0;i++)hi=hi*2+1;if(!(f(lo)*f(hi)<=0))return null;for(let i=0;i<200;i++){const m=(lo+hi)/2;if(f(lo)*f(m)>0)lo=m;else hi=m;}return (lo+hi)/2;}
@@ -324,6 +330,7 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
      <label>연간 현금 운영비 (USD)<input id="mfsOpex" type="number" min="0" step="any" value="${IRR_IN.opex??''}"><small>전력·상면·인건비 등 매년 나가는 현금 비용입니다.</small></label>
      <div class="mfc-pair"><label>말기 잔존가치 (USD)<input id="mfsSalv" type="number" min="0" step="any" value="${IRR_IN.salv||0}"></label><label>목표 IRR (%)<input id="mfsTgt" type="number" step="any" value="${IRR_IN.tgt==null?'':+(IRR_IN.tgt*100).toFixed(4)}"></label></div>
      ${typeof V02!=='undefined'&&V02.irrInput?.initial?'<button type="button" class="mfs-link mfs-irr-load" id="mfsIrrLoad">원가·IRR 화면에서 입력한 값 불러오기</button>':''}
+     <small class="mfs-help mfs-help-box" id="mfsIrrEx" ${IRR_EX?'':'hidden'}><b>예시값</b> 원가·제안가 시뮬레이션 기본 가정을 GPU <span id="mfsIrrExN">${GPUS}</span>장으로 환산했습니다. 투자금 = 장비 구매비 $${LEASE.gpuPrice.toLocaleString()}/장 · 운영비 = 상면 이용료·전기료·기타 운영비 GPU 1장당 연 ${Math.round(EX_PER_GPU.opex*LEASE.fx/1e4).toLocaleString()}만 원 ÷ ${LEASE.fx.toLocaleString()}원 = $${Math.round(EX_PER_GPU.opex).toLocaleString()}/장 · 잔존가치 0원(같은 앱 가정). 목표 IRR ${Math.round(EX_TGT*100)}%는 원가 화면에 대응값이 없는 예시라 사내 기준으로 바꾸세요. 가동률은 이 화면 값(${Math.round(UTIL*100)}%)을 씁니다(원가 화면 예시는 80%).</small>
      <small class="mfs-help mfs-help-box">분석 기간은 계약 기간(${YR}년)과 같고, 원가·IRR 화면과 같은 연 단위 현금흐름으로 계산합니다. 비워 두면 IRR은 계산하지 않습니다.</small>
     </div></details>
     <button type="button" class="mfc-run" id="mfsRun">시뮬레이션 실행 <span aria-hidden="true">→</span></button>
@@ -491,7 +498,9 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
   renderStress();
   $('mfsCsv').onclick=exportCsv;root.querySelectorAll('[data-run]').forEach(b=>b.onclick=run);$('mfsCopy').onclick=copySummary;$('mfsEvidence').onclick=()=>drawer(true);
   root.querySelectorAll('[data-close]').forEach(el=>el.onclick=()=>drawer(false));root.querySelectorAll('[data-tab]').forEach(el=>el.onclick=()=>tab(el.dataset.tab));
-  $('mfsPrice').oninput=e=>{const v=Number(e.target.value);if(v>0)renderGuard(v);};renderGuard(CONTRACT);$('mfsCopy').disabled=!SIM;['mfsInv','mfsOpex','mfsSalv','mfsTgt','mfsPrice','mfsGpus','mfsUtil'].forEach(id=>{const el=$(id);if(el)el.addEventListener('input',()=>{if(running)return;readIrr();if(SIM){renderIrr();renderStress();return;}const v=id=>Number($(id).value);const p=v('mfsPrice'),g=v('mfsGpus'),u=v('mfsUtil');if(p>0)CONTRACT=p;if(Number.isInteger(g)&&g>0)GPUS=g;if(u>0&&u<=100)UTIL=u/100;renderIrr();renderStress();});});{const b=$('mfsIrrLoad');if(b)b.onclick=()=>{const s=V02.irrInput;$('mfsInv').value=s.initial??'';$('mfsOpex').value=s.opex??'';$('mfsSalv').value=s.salvage??0;if(s.target!=null)$('mfsTgt').value=+(s.target*100).toFixed(4);readIrr();renderIrr();renderStress();};}renderIrr();renderStress();document.body.classList.remove('mfs-noscroll');
+  $('mfsPrice').oninput=e=>{const v=Number(e.target.value);if(v>0)renderGuard(v);};renderGuard(CONTRACT);$('mfsCopy').disabled=!SIM;['mfsInv','mfsOpex','mfsSalv','mfsTgt','mfsPrice','mfsGpus','mfsUtil'].forEach(id=>{const el=$(id);if(el)el.addEventListener('input',()=>{if(running)return;readIrr();if(SIM){renderIrr();renderStress();return;}const v=id=>Number($(id).value);const p=v('mfsPrice'),g=v('mfsGpus'),u=v('mfsUtil');if(p>0)CONTRACT=p;if(Number.isInteger(g)&&g>0)GPUS=g;if(u>0&&u<=100)UTIL=u/100;renderIrr();renderStress();});});['mfsInv','mfsOpex','mfsSalv','mfsTgt'].forEach(id=>$(id)?.addEventListener('input',()=>{IRR_EX=false;const h=$('mfsIrrEx');if(h)h.hidden=true;}));
+  $('mfsGpus')?.addEventListener('input',()=>{const g=Number($('mfsGpus').value);if(IRR_EX&&Number.isInteger(g)&&g>0){GPUS=g;irrExample();$('mfsInv').value=IRR_IN.inv;$('mfsOpex').value=IRR_IN.opex;{const n=$('mfsIrrExN');if(n)n.textContent=g;}readIrr();renderIrr();renderStress();}});
+  {const b=$('mfsIrrLoad');if(b)b.onclick=()=>{IRR_EX=false;{const h=$('mfsIrrEx');if(h)h.hidden=true;}const s=V02.irrInput;$('mfsInv').value=s.initial??'';$('mfsOpex').value=s.opex??'';$('mfsSalv').value=s.salvage??0;if(s.target!=null)$('mfsTgt').value=+(s.target*100).toFixed(4);readIrr();renderIrr();renderStress();};}renderIrr();renderStress();document.body.classList.remove('mfs-noscroll');
   if(SIM){$('mfsOverlay').hidden=true;update();renderIrr();renderStress();$('mfsProgMsg').textContent=`완료 · 시나리오 ${SIM.n.toLocaleString()}개 · 시드 ${SEED}`;$('mfsRun').innerHTML='다시 실행 <span aria-hidden="true">↻</span>';}tierRows();termRows();}
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('mfsDrawer')&&!$('mfsDrawer').hidden)drawer(false);});
  window.GpuContractScenario={render(){
