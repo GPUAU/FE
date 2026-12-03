@@ -273,7 +273,7 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
      <small class="mfs-help">${MD.rise}</small>
      <div class="mfs-tri3"><label>오를 확률 %<input id="mfsUpP" type="number" value="${Math.round(P_UP*100)}"></label><label>상승 폭 %<input id="mfsUpM" type="number" value="${Math.round(UP_TRI[1]*100)}"></label><label>최대 상승 %<input id="mfsUpX" type="number" value="${Math.round(UP_TRI[2]*100)}"></label></div>
 
-     <small class="mfs-help mfs-help-box">선상승 확률·계약 기간 안에 인하가 없는 경우의 비중 기본값은 근거가 있는 값이 아니라 시작값입니다. 팀 판단에 맞게 바꿔서 돌려 보세요.</small>
+     <small class="mfs-help mfs-help-box">가격 인하 전 상승 확률과 계약 기간 중 가격이 내려가지 않을 확률은 시뮬레이션의 초기 가정입니다. 예상하는 시장 상황에 맞춰 값을 조정하면 고정가 계약의 유불리가 어떻게 달라지는지 확인할 수 있습니다.</small>
     </div></details>
     <details name="mfs-extra" class="mf-settings" id="mfsIrrBox" ><summary>수익성(IRR) 가정 <span>선택 · 원가를 넣으면 IRR 비교</span></summary><div class="mfc-fields">
      <label>초기 투자금 (USD · ${GPUS}장 전체)<input id="mfsInv" type="number" min="0" step="any" value="${IRR_IN.inv??''}"></label>
