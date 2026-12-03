@@ -181,15 +181,19 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
  function setTerm(m){M=m;YR=m/12;HLO=m===60?-4e6:-2e6;HHI=m===60?7e6:4e6;HW=(HHI-HLO)/HB;setTier(TIER);}
  // ── 몬테카를로: 경로마다 인하 시점·폭, 인하 전 상승, 기간 내 인하 없음을 뽑는다(BE). 월별 등락은 과거 변화율(평균 제거)의 블록 재추출 × VOL ──
  let N=5000,SEED=20261129,TIME_TRI=[2,6,18],SIZE_TRI=[0.35,0.42,0.49],P_UP=0.5,UP_TRI=[0.05,0.12,0.25],P_NONE=0.15;
+ let MODEL_PARAM=true;
+ const volModel=()=>META?.modelCode||(MODEL_PARAM?MODEL:'B300');
  const N_CMP=2000,VOL=0.5,API='/api/v1/contract-price-scenarios';
  const q=(arr,p)=>{const a=[...arr].sort((x,y)=>x-y),i=(a.length-1)*p,lo=Math.floor(i);return a[lo]+(a[Math.min(lo+1,a.length-1)]-a[lo])*(i-lo);};
  const ACC={paths:[],gains:[],times:[]};
  async function fetchChunk(n,seed){
   let response;
-  const body={basePrice:+BASE.toFixed(4),termMonths:M,nPaths:n,seed,dropMonthTri:TIME_TRI,dropSizeTri:SIZE_TRI,riseProbability:P_UP,riseSizeTri:UP_TRI,noDropProbability:P_NONE,volatilityScale:VOL};
+  const body={basePrice:+BASE.toFixed(4),termMonths:M,nPaths:n,seed,dropMonthTri:TIME_TRI,dropSizeTri:SIZE_TRI,riseProbability:P_UP,riseSizeTri:UP_TRI,noDropProbability:P_NONE,volatilityScale:VOL};if(MODEL_PARAM)body.model=MODEL;
   try{response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});}
   catch{throw Error('Spring 서버에 연결하지 못했습니다. 연결을 확인한 뒤 다시 실행하세요.');}
   if(response.status===403||response.status===404)throw Error('현재 Spring 서버에서 시장 단가 시나리오 API를 사용할 수 없습니다.');
+  // 모델 선택을 모르는 이전 백엔드는 model 필드를 거절한다 → 한 번만 빼고 다시 보낸다(이때 변동 폭은 B300 이력)
+  if(response.status===400&&MODEL_PARAM&&body.model){MODEL_PARAM=false;return fetchChunk(n,seed);}
   if(response.status===429)throw Error('다른 시뮬레이션이 계산 중입니다. 잠시 후 다시 실행하세요.');
   const envelope=await response.json().catch(()=>null);
   if(!response.ok||!envelope?.isSuccess||!envelope.result){const reasons=(envelope?.errors||[]).map(e=>e.reason).filter(Boolean);throw Error(reasons.length?[...new Set(reasons)].join(' · '):(envelope?.message||'계산에 실패했습니다. 입력값을 확인하세요.'));}
@@ -366,7 +370,7 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
      <p>온디맨드 상품이 처음 잡히는 날이 가격 인하의 기준점(0개월)입니다.</p></section>`:assumeSection()}
     <section><h4>계산 방법</h4>
      <ol class="mfs-steps">
-      <li><b>월별 등락</b> B300 온디맨드 공개 가격 이력(GetDeploying, 2025.12~2026.11 월별 중앙값)의 월별 변동 폭에서 추세를 빼고 무작위로 다시 뽑아 매달 가격이 흔들리게 합니다.${MODEL==='B300'?'':` 백엔드 API에 모델 선택값이 아직 없어 ${MODEL}을 골라도 변동 폭은 B300 이력에서 뽑고, 출발 가격만 ${MODEL} 시세를 씁니다.`}</li>
+      <li><b>월별 등락</b> ${volModel()} 온디맨드 공개 가격 이력(GetDeploying, 2025.12~2026.11 월별 중앙값)의 월별 변동 폭에서 추세를 빼고 무작위로 다시 뽑아 매달 가격이 흔들리게 합니다. 모델마다 실제로 출렁인 정도가 달라(추세를 뺀 월 변화율 표준편차 H100 3.7% · B300 5.4% · B200 6.1%) 예측 범위 폭도 달라집니다.${volModel()!==MODEL?` 연결된 백엔드가 모델 선택을 지원하지 않아 이번 계산은 B300 이력을 썼습니다.`:''}</li>
       <li><b>오를지·내릴지</b> 시나리오마다 인하 전 상승 여부(${pct(P_UP)})와 계약 끝까지 인하 없음(${pct(P_NONE)})을 뽑고, 인하가 있으면 시점을 ${TIME_TRI[0]}~${TIME_TRI[2]}개월 사이에서 뽑습니다.</li>
       <li><b>하락 폭</b> 성능당 가격 차이(${pct(SIZE_TRI[0])}~${pct(SIZE_TRI[2])})에서 시나리오마다 뽑습니다.</li>
       <li><b>판정</b> 시나리오마다 ${M}개월 평균 시장 단가를 구하고, 제안가가 비싼 순으로 상위 몇 %인지(제안가보다 비싼 시나리오 비율) 정합니다. 중앙값 이상이면 고정가 유리, 상위 25% 이내면 매우 유리, 중앙값 미만이면 고정가 불리입니다.</li>
