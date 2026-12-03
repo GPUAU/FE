@@ -201,34 +201,36 @@
 .ca-result-head.has-checks{display:grid;grid-template-columns:minmax(280px,1fr) minmax(0,1fr);gap:28px 40px;align-items:start}
 .ca-price h3{margin:0;display:flex;flex-direction:column;gap:2px;font-weight:400}
 .ca-price h3 span{font-size:13px;color:var(--ca-muted)}
-.ca-price h3 strong{font-size:56px;line-height:1.05;font-weight:400;letter-spacing:-.04em;color:var(--ca-accent);font-variant-numeric:tabular-nums}
-.ca-price h3 em{font-style:normal;font-size:18px;color:var(--ca-ink2);font-variant-numeric:tabular-nums}
+.ca-price h3 strong{font-size:52px;line-height:1.05;font-weight:300;letter-spacing:-.04em;color:var(--ca-ink);font-variant-numeric:tabular-nums}
+.ca-price h3 em{font-style:normal;font-size:17px;font-weight:300;color:var(--ca-ink2);font-variant-numeric:tabular-nums}
 .ca-price-basis{margin:14px 0 0;font-size:13px;line-height:1.6;color:var(--ca-ink2);font-variant-numeric:tabular-nums}
-.ca-formula{margin:18px 0 0;padding:14px 16px;background:var(--ca-soft);border-left:2px solid var(--ca-accent);font-size:13px;line-height:1.65;color:var(--ca-ink2)}
-.ca-formula dt{font-size:12px;color:var(--ca-muted)}
-.ca-formula dt+dd{margin-top:2px}
-.ca-formula dd{margin:0;font-variant-numeric:tabular-nums}
-.ca-formula dd+dt{margin-top:10px}
+.ca-formula{display:grid;grid-template-columns:64px minmax(0,1fr);column-gap:12px;margin:18px 0 0;padding:12px 0 0;border-top:1px solid var(--ca-line);font-size:13px;line-height:1.65;color:var(--ca-ink2)}
+.ca-formula dt{grid-column:1;font-size:12px;line-height:1.8;color:var(--ca-muted)}
+.ca-formula dd{grid-column:2;margin:0;font-variant-numeric:tabular-nums}
+.ca-formula dt+dd{grid-row:auto}
+.ca-formula dd+dt{margin-top:10px;padding-top:10px;border-top:1px solid var(--ca-line)}
+.ca-formula dd+dt+dd{margin-top:10px;padding-top:10px;border-top:1px solid var(--ca-line)}
 .ca-formula b{font-weight:600;color:var(--ca-ink)}
 .ca-formula small{display:block;font-size:12px;color:var(--ca-muted)}
-.ca-price-gap{margin:10px 0 0;font-size:13px;font-weight:600;color:var(--ca-ink2)}
-.ca-price-gap[data-tone="warn"]{color:var(--ca-warn)}
+.ca-price-gap{margin:6px 0 0;font-size:13px;font-weight:400;color:var(--ca-ink2)}
+.ca-price-gap[data-tone="warn"]{color:var(--ca-ink);font-weight:600}
 .ca-result-head .ca-checks{padding-left:28px;border-left:1px solid var(--ca-line)}
 .ca-result-head .ca-checks-head{margin-top:0;padding-top:0;border-top:0;justify-content:flex-start;align-items:baseline;gap:4px 12px}
 .ca-checks-k{flex-basis:100%;font-size:12px;color:var(--ca-muted)}
-.ca-verdict-word{font-size:22px;font-weight:600;color:var(--ca-ok)}
-.ca-verdict-word::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;vertical-align:4px;background:currentColor}
-.ca-checks[data-level="mid"] .ca-verdict-word{color:var(--ca-warn)}
+.ca-verdict-word{font-size:22px;font-weight:500;color:var(--ca-ink)}
 .ca-checks[data-level="high"] .ca-verdict-word{color:var(--ca-bad)}
-.ca-result-head .ca-checks li{grid-template-columns:58px 1fr;padding:9px 0}
+.ca-result-head .ca-checks li{grid-template-columns:52px 1fr;padding:10px 0}
+.ca-result-head .ca-checks .ca-lv{font-size:12.5px;font-weight:500;color:var(--ca-muted)}
+.ca-result-head .ca-checks .ca-lv::before{display:none}
+.ca-result-head .ca-checks .ca-lv[data-level="high"]{color:var(--ca-bad);font-weight:600}
+.ca-result-head .ca-checks li small{color:var(--ca-muted)}
 .ca-result-head .ca-checks li p{font-size:13.5px}
 .ca-result-head .ca-checks li:last-child{border-bottom:0}
 .ca-result-head .ca-checks-note{margin-top:6px}
 .ca-terms td em{display:block;font-style:normal;font-size:12.5px;color:var(--ca-ink2);font-variant-numeric:tabular-nums}
 .ca-price-sum{color:var(--ca-ink);font-weight:600}
 .ca-fx-note{margin:0 0 4px;font-size:12px;color:var(--ca-muted)}
-.ca-loss-note{margin:10px 0 0;padding:10px 12px;border-left:3px solid var(--ca-bad);background:#fdf1f3;color:var(--ca-bad);font-size:13.5px;font-weight:600}
-.ca-terms tr[data-loss]{background:#fdf6f7}
+.ca-loss-note{margin:10px 0 0;padding:0;color:var(--ca-bad);font-size:13.5px;font-weight:600}
 .ca-terms tr[data-loss] td,.ca-terms tr[data-loss] th{font-weight:600}
 .ca-terms tr[data-loss] td em{color:var(--ca-bad)}
 .ca-summary{margin-top:32px;border-top:1px solid var(--ca-line);padding-top:12px}
