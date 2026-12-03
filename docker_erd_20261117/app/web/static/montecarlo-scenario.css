@@ -450,3 +450,4 @@
  #v-forecast .review-extras summary{grid-row:1}
  #v-forecast .review-extras details::details-content{grid-column:1/-1;grid-row:2;min-width:0}
 }
+#v-forecast .mfs-tip{display:inline-block;margin-left:2px;font-style:normal;color:#8a94a3;cursor:help;font-size:12px}
