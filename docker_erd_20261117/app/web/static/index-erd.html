@@ -594,7 +594,7 @@ body.is-home .layout{grid-template-columns:minmax(0,1fr)}
 <link rel="stylesheet" href="/static/unified-nav.css?v=20261120-2">
 <link rel="stylesheet" href="/static/home-overview.css?v=20261123-motion">
 <link rel="stylesheet" href="/static/comparison-catalog.css?v=compare1123">
-<link rel="stylesheet" href="/static/research-workspace.css?v=history-filters1203">
+<link rel="stylesheet" href="/static/research-workspace.css?v=history-summary1203b">
 <link rel="stylesheet" href="/static/workspace-sidebar.css?v=neutral-scroll1124">
 <link rel="stylesheet" href="/static/product-polish.css?v=atmosphere1123">
 <link rel="stylesheet" href="/static/sk-typography.css?v=sk1123">
@@ -604,7 +604,7 @@ body.is-home .layout{grid-template-columns:minmax(0,1fr)}
 </head>
 <body>
 <a class="skip-link" href="#content">본문으로 건너뛰기</a>
-<div class="workspace-bar"><div class="wrap"><span><i></i> GPU 가격 리서치</span><span><a href="#data" style="color:inherit;text-decoration:underline">전체 수집 데이터 열기 ↗</a> <b>· GPU 인스턴스 클라우드 · GPU 전문 클라우드</b></span></div></div>
+<div class="workspace-bar"><div class="wrap"><span><i></i> GPU 가격 리서치</span><span><a href="#trend" style="color:inherit;text-decoration:underline">가격 이력 보기 ↗</a> <b>· GPU 인스턴스 클라우드 · GPU 전문 클라우드</b></span></div></div>
 <div id="loader"><div class="box"><div class="spin"></div><div id="loadmsg">파이프라인 DB에 연결하는 중…</div></div></div>
 
 <header class="gnb">
@@ -622,7 +622,7 @@ body.is-home .layout{grid-template-columns:minmax(0,1fr)}
           <a href="#discounts">계약 할인</a>
           <a href="#trend">가격 이력</a>
           
-          <a href="#data">수집 데이터·품질 ↗</a>
+          <a href="#trend">가격 이력 보기 ↗</a>
         </div>
       </details>
       <a href="#cost" data-grp="cost" data-i18n="gCost"></a>
@@ -703,7 +703,7 @@ body.is-home .layout{grid-template-columns:minmax(0,1fr)}
       
       <a href="#discounts" data-i18n="pDiscounts"></a>
       <a href="#trend" data-i18n="pTrend"></a>
-      <a href="#data">수집 데이터 · 전체 원본</a>
+      <a href="#trend">가격 관측 기록</a>
       
       <div class="snb-grp">원가·가격 시뮬레이션</div>
       <a href="#cost" data-i18n="pCost"></a>
@@ -930,18 +930,18 @@ body.is-home .layout{grid-template-columns:minmax(0,1fr)}
 
 <script src="/static/vendor/chart.umd.min.js"></script>
 <script src="/static/biz.js?v=agepolicy1126"></script>
-<script src="/static/home.js?v=restore-inquiries1124"></script>
+<script src="/static/home.js?v=history-summary1203b"></script>
 <script src="/static/disc.js?v=agepolicy1126"></script>
 <script src="/static/cat.js?v=agepolicy1126"></script>
 <script src="/static/catalog-list.js?v=20261104-1"></script>
-<script src="/static/app.js?v=market-routes1202-ready"></script>
+<script src="/static/app.js?v=history-summary1203b"></script>
 <script src="/static/redesign.js?v=agepolicy1126"></script>
 <script src="/static/workspace-v2.js?v=copilot-context1202"></script>
 <script src="/static/portal-v3.js?v=forecast-guide1203"></script>
 <script src="/static/pair-logic.js?v=20261109"></script>
-<script src="/static/provider-pairs.js?v=20261109"></script>
+<script src="/static/provider-pairs.js?v=history-summary1203b"></script>
 <script src="/static/market-logic.js?v=20261109-final"></script>
-<script src="/static/market-erd.js?v=archive-guide1202"></script>
+<script src="/static/market-erd.js?v=history-summary1203b"></script>
 <script src="/static/sk-analysis-bridge.js?v=20261109-sk5"></script>
 <script src="/static/erd-preview.js?v=quote-pricing-footer1203"></script>
 <script src="/static/v02-calculations.js?v=fix1119"></script>
@@ -956,10 +956,10 @@ body.is-home .layout{grid-template-columns:minmax(0,1fr)}
 <script src="/static/comparison-v02.js?v=history-product-names1202"></script>
 <script defer src="/static/vendor/sk-ui.js?v=20261109-sk5"></script>
 <script src="/static/research.js?v=fx1119"></script>
-<script src="/static/signature.js?v=history-model1128"></script>
+<script src="/static/signature.js?v=history-summary1203b"></script>
 <script src="/static/spring-legacy-bridge.js?v=agepolicy1126"></script>
-<script src="/static/home-overview.js?v=home-footer1203"></script>
-<script src="/static/research-workspace.js?v=history-search-provider1203"></script>
+<script src="/static/home-overview.js?v=history-summary1203b"></script>
+<script src="/static/research-workspace.js?v=history-summary1203b"></script>
 <script src="/static/quality-ui.js?v=agepolicy1126"></script>
 <script src="/static/backend-quality.js?v=data-quality1124"></script>
 <script src="/static/spring-changes-ui.js?v=spring-main19"></script>
@@ -975,7 +975,7 @@ body.is-home .layout{grid-template-columns:minmax(0,1fr)}
 <script src="/static/spring-copilot.js?v=copilot-height1202"></script>
 <link rel="stylesheet" href="/static/sk-color-system.css?v=20261119-clean3">
 <script src="/static/unified-nav.js?v=remove-favorites1124"></script>
-<script src="/static/workspace-sidebar.js?v=cost-quote-analysis1203"></script>
+<script src="/static/workspace-sidebar.js?v=history-summary1203b"></script>
 <script src="/static/product-polish.js?v=market-photo1201"></script>
 <script src="/static/sk-typography.js?v=sk1123"></script>
 <link rel="stylesheet" href="/static/corporate-workspace.css?v=pair-overview1202">
@@ -988,9 +988,6 @@ body.is-home .layout{grid-template-columns:minmax(0,1fr)}
 <script src="/static/cost-workspace.js?v=result-report-1203"></script>
 <link rel="stylesheet" href="/static/gpu-explorer.css?v=product-conditions1202">
 <script src="/static/gpu-explorer.js?v=model-detail1202"></script>
-<link rel="stylesheet" href="/static/collected-workspace.css?v=data-panel1201">
-<script src="/static/collected-data.js?v=provider-order1203"></script>
-<script src="/static/collected-workspace.js?v=archive-guide1202"></script>
 <link rel="stylesheet" href="/static/contract-quote.css?v=quote-flow1203">
 <script src="/static/contract-quote-launcher.js?v=quote-flow1203"></script>
 </body>

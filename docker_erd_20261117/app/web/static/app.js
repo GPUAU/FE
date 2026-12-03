@@ -417,7 +417,7 @@ function catalogModelListUrl(model,params=new URLSearchParams()) {
 }
 function route() {
   const full = location.hash.slice(1), h = full.split('/')[0];          // #catalog/gpu/H100 → 보기 'catalog' + 하위 경로
-  if(h==='qa'||full==='data/quality'){location.replace('#data');return;}
+  if(h==='qa'||h==='data'){location.replace('#trend');return;}
   if(h==='compare'){const suffix=full.slice('compare'.length);location.replace(suffix?'#catalog/models'+suffix:'#catalog');return;}
   const prev = state.view, prevFull = state.hashFull;
   state.view = VIEWS.includes(h) && (isAdmin() || !ADMIN_VIEWS.includes(h)) ? h : 'home';

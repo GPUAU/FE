@@ -6,9 +6,9 @@ const hLinks = items => `<div class="pb hlinks">${items.map(([h, t, s]) => `<a h
 const hFeed = evs => evs.length ? `<ul class="hfeed">${evs.slice(0, 4).map(e => `<li><span class="event-dot ${e.level === 'FAIL' ? 'bad' : ''}"></span><div>${esc(e.msg)}<time>${shortAt(String(e.at))}${safeSource(e.url) ? ` · <a href="${esc(safeSource(e.url))}" target="_blank" rel="noopener noreferrer">원문 ↗</a>` : ''}</time></div></li>`).join('')}</ul>` : '<div class="pb muted">아직 기록된 변동이 없습니다.</div>';
 const HOME_SHORTCUTS = [
   ['#dashboard', 'search', '가격 탐색', '모델과 조건별 시장 가격', '01'],
-  ['/public-data', 'clock-history', '과거 가격 이력', '첨부 이력과 출처별 관측', '02'],
+  ['#trend', 'clock-history', '과거 가격 이력', '첨부 이력과 출처별 관측', '02'],
   ['#bizcase', 'sliders', '사업성 검토', '원가와 투자 시나리오', '03'],
-  ['#qa', 'check2-circle', '데이터 검증', '수집 상태와 출처 확인', '04']
+
 ];
 function homeShortcuts() {
   return `<nav class="home-shortcuts" aria-label="주요 업무 바로가기">${HOME_SHORTCUTS.map(([href, icon, title, description, number]) => `<a href="${href}"><span class="home-shortcut-icon">${homeIcon(icon)}</span><span class="home-shortcut-copy"><small>${number} / WORKSPACE</small><b>${title}</b><span>${description}</span></span><span class="home-shortcut-arrow">${homeIcon('arrow-up-right')}</span></a>`).join('')}</nav>`;
@@ -29,7 +29,7 @@ async function renderHome() {
   $('#heroHeadline').innerHTML = 'GPU 가격의 흐름을,<br>비즈니스의 기준으로.';
   $('#helloSub').textContent = '시장 가격부터 사업성 검토까지. 판단에 필요한 근거를 한눈에.';
   $('#helloWhy').textContent = '공개 가격 · 동일 단위 환산 · 수집 이력과 출처';
-  $('#heroStatus').innerHTML = `<span><i class="status-mark"></i>마지막 수집 <b>${esc(fullAt(m.run.started_at))}</b></span><span>전체 사업자 <b>${m.counts.providers}곳</b></span><span>누적 수집 <b>${m.counts.runs}회</b></span><a href="#qa">데이터 품질 확인 ${homeIcon('arrow-right')}</a>`;
+  $('#heroStatus').innerHTML = `<span><i class="status-mark"></i>마지막 수집 <b>${esc(fullAt(m.run.started_at))}</b></span><span>전체 사업자 <b>${m.counts.providers}곳</b></span><span>누적 수집 <b>${m.counts.runs}회</b></span><a href="#trend">가격 이력 보기 ${homeIcon('arrow-right')}</a>`;
   $('#homeBody').innerHTML = `${homeShortcuts()}<div class="home-loading" role="status">워크스페이스 데이터를 불러오는 중…</div>`;
   const models = m.catalog_models || ['B200', 'B300', 'VR200'];
   const results = await Promise.allSettled(models.map(model => api('/api/prices' + qs({ model, term: 'ON_DEMAND', region: 'ALL', ptype: 'ALL' }))));
@@ -49,7 +49,7 @@ async function renderHome() {
   const refrows = ref?.rows?.filter(r => r.normalized_price_usd != null).slice(0, 5) || [];
   const reference = hCard('레퍼런스 시장 · H100', '온디맨드 · USD/GPU·시간', ref ? `<div class="reference-summary"><div><span>관측 최저가</span><b>${money(ref.kpi?.min, 'USD')}</b></div><div><span>사업자</span><b>${ref.kpi?.providers || 0}<small>곳</small></b></div><a class="btn" href="#dashboard" data-open-model="H100">상세 비교 ${homeIcon('arrow-up-right')}</a></div><div class="tw"><table class="t"><thead><tr><th>사업자 / 상품</th><th>지역</th><th class="n">관측 단가</th><th>출처·환산</th></tr></thead><tbody>${refrows.map((r, i) => `<tr><td><b>${esc(r.provider_name)}</b><span class="sub2">${esc(r.raw_product_name)}</span></td><td>${esc(r.region || '미확인')}</td><td class="n"><strong>${money(r.normalized_price_usd, 'USD')}</strong>${r.stale ? '<span class="sub2">오래된 값</span>' : ''}</td><td><button class="evidence-btn" data-home-evidence="${i}">근거 보기 ↗</button></td></tr>`).join('') || '<tr><td colspan="4">관측 가격이 없습니다.</td></tr>'}</tbody></table></div><p class="hnote pb">지역·구성 조건이 서로 다를 수 있습니다. 상품별 출처와 구성을 함께 확인하세요.</p>` : '<div class="service-empty"><h3>레퍼런스 가격 조회 불가</h3><a href="#dashboard">가격 대시보드에서 확인 ↗</a></div>', 'home-reference');
   const life = extra[2].status === 'fulfilled' ? extra[2].value : null;
-  const analysis = hCard('첨부 과거 가격 이력', 'B300 · B200 / 2024.11–2026.11 조사 범위', '<div class="pb"><p class="hnote">월별 관측 91행을 상품·구성별로 연결했습니다. 관측이 없는 월은 비워두며, 과거 가격을 현재 시세에 섞지 않습니다.</p><a class="btn" href="/static/public-data.html">과거 차트와 원본 보기 ↗</a></div>');
+  const analysis = hCard('첨부 과거 가격 이력', 'B300 · B200 / 2024.11–2026.11 조사 범위', '<div class="pb"><p class="hnote">월별 관측 91행을 상품·구성별로 연결했습니다. 관측이 없는 월은 비워두며, 과거 가격을 현재 시세에 섞지 않습니다.</p><a class="btn" href="#trend">가격 이력 보기 ↗</a></div>');
   $('#homeBody').innerHTML = `${homeShortcuts()}
     <section class="home-market" aria-labelledby="homeMarketTitle">
       <div class="section-heading"><div><p class="eyebrow">MARKET SNAPSHOT</p><h2 id="homeMarketTitle">다음 세대의 가격을 먼저 확인하세요.</h2><p class="section-description">관측된 공개 가격을 동일한 단위로 살펴보세요.</p></div><a href="#dashboard">전체 가격 보기 ${homeIcon('arrow-up-right')}</a></div>
