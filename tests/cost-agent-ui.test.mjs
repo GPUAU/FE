@@ -213,7 +213,7 @@ test('result shows contract prices against cost without the cost + margin breakd
   const html = renderResult(done);
   // 원가 + 마진 = 제안가 세 칸 구성은 없앴다 (#132). 대신 머리글 제안가 아래 한 줄로, 화면 숫자끼리 맞게
   assert.ok(!html.includes('ca-build') && !html.includes('<span>마진</span>'));
-  assert.ok(html.includes('class="ca-price-sum">원가 $2.52 + 마진 $3.53 · 매출 대비 58%'));
+  assert.ok(html.includes('<dt>시간당 원가</dt><dd>$2.52</dd>') && html.includes('<dt>마진</dt><dd>$3.53</dd>') && html.includes('<dt>매출 대비 마진율</dt><dd>58%</dd>'));
   assert.ok(html.includes('<span>GPU·시간당 제안가</span><strong>$6.05</strong>'));
   assert.ok(html.includes('온디맨드 (제안가)') && html.includes('+$2.62'));
   assert.ok(/<tr data-loss><th scope="row">5년 계약가<\/th>[\s\S]*?−\$0\.11<small>원가 미달<\/small>/.test(html));
@@ -278,8 +278,8 @@ test('stepper shows a flag per warning step and the panel explains reason and wh
 test('result lists findings by level with reason and related step, and colours summary lines', () => {
   const html = renderResult(reviewed);
   assert.ok(html.includes('class="ca-checks" data-level="high"') && html.includes('확인할 점 3개 · 재검토 1 · 조건부 2'));
-  assert.ok(html.includes('<li data-level="high"><span class="ca-lv" data-level="high">재검토</span>'));
-  assert.ok(html.includes('진행 사유: 전략 가격 · 관련 단계: 시장 비교') && html.includes('관련 단계: 기간별 가격'));
+  assert.ok(html.includes('<tr data-level="high"><td><span class="ca-lv" data-level="high">재검토</span></td>'));
+  assert.ok(/진행 사유: 전략 가격<\/small><\/td>\s*<td>시장 비교<\/td>/.test(html) && html.includes('<td>기간별 가격</td>'));
   assert.equal(summaryTone('5년 계약가 $1.310 (할인 25%).', reviewed), 'bad');
   assert.equal(summaryTone('3년 계약가 $1.480 (할인 15%).', reviewed), '');
   assert.equal(summaryTone('승인 검토 판정: 재검토.', reviewed), 'bad');
@@ -555,13 +555,13 @@ test('displayed cost, margin and price always add up, with KRW below and the mar
   assert.equal(f.cost, 1.4); assert.equal(f.price, 1.74); assert.equal(f.margin, 0.34);
   assert.equal(f.costWon + f.marginWon, f.priceWon);
   const html = renderResult(done);
-  assert.ok(html.includes('class="ca-price-sum">원가 $1.40 (1,885원) + 마진 $0.34 (471원) · 매출 대비 20%'), '마진 = 찍힌 제안가 − 찍힌 원가, 원화 함께');
+  assert.ok(html.includes('<dd>$1.40<small>1,885원</small></dd>') && html.includes('<dd>$0.34<small>471원</small></dd>') && html.includes('<dd>20%</dd>'), '마진 = 찍힌 제안가 − 찍힌 원가, 원화 함께');
   assert.ok(html.includes('<strong>$1.74</strong><em>2,356원</em>') && html.includes('제안가 = 시간당 원가 ÷ (1 − 목표 이익률 20%)') && html.includes('GPU 32장 × 8,760시간 × 가동률 70%'));
   assert.ok(html.includes('H100 32장 · 가동률 70% 기준'));
-  assert.ok(html.includes('시장 최저가 $3.43보다 49% 낮음'));
+  assert.ok(html.includes('<div data-tone="warn"><dt>시장 공개가격 대비</dt><dd>−49%<small>최저가 $3.43보다 낮음</small></dd></div>'));
   assert.ok(html.includes('class="ca-loss-note"') && html.includes('5년 계약가가 원가보다 $0.18'));
   assert.ok(html.includes('새 문서로 시작') && !html.includes('새 청구서'));
-  assert.deepEqual(marketGap(done.market, 5), { tone: '', text: '시장 범위 안 (중앙값 $6.19)' });
+  assert.deepEqual(marketGap(done.market, 5), { tone: '', text: '시장 범위 안 (중앙값 $6.19)', value: '범위 안', note: '중앙값 $6.19' });
 });
 
 test('a finished session counts every step as done and says how many points remain', () => {
