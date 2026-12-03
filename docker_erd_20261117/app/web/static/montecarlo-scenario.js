@@ -320,14 +320,14 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
    <button type="button" role="tab" data-tab="cmp" aria-selected="true">3년·5년 비교</button><button type="button" role="tab" data-tab="tier" aria-selected="false">사업자 유형별 비교</button><button type="button" role="tab" data-tab="risk" aria-selected="false">리스크·수익성</button></div>
    <div class="mfs-panel" data-panel="cmp">
      <div class="mfc-table-heading"><h3>계약 기간 비교 · 3년 vs 5년</h3><small>네오클라우드 기준 · 계약 기간별 개별 산출</small></div>
-     <div class="mf-table-wrap"><table><thead><tr><th>계약 기간</th><th>제안가 (네오클라우드 시세 중앙값)</th><th>시장 단가 대비 (비싼 순)</th><th>매출 차이 중앙값</th><th>연평균</th><th>하위 10%</th><th>유리한 시나리오</th></tr></thead><tbody id="mfsTermRows">
+     <div class="mf-table-wrap"><table><thead><tr><th>계약 기간</th><th>제안가 (네오클라우드 시세 중앙값)</th><th>시장 단가 대비 (비싼 순)</th><th>매출 차이 중앙값</th><th>연평균</th><th>하위 10%</th><th>고정가 매출이 더 클 확률</th></tr></thead><tbody id="mfsTermRows">
      ${[36,60].map(m=>{const r=TERMCMP[m];return `<tr data-term="${m}"${m===M?' class="is-selected"':''}><td><b>${m/12}년</b> <small>${m}개월 · ${ym(m)} 만료</small></td><td>${r?money(r.c):'—'}</td><td>${r?rank(r.pos):'—'}</td><td>${r?smil(r.g50):'—'}</td><td>${r?smil(r.g50/(m/12)):'—'}</td><td>${r?smil(r.g10):'—'}</td><td>${r?pct(r.win):'—'}</td></tr>`;}).join('')}
      </tbody></table></div>
      <p class="mfc-table-foot">5년 제안가는 36개월 네오클라우드 시세 중앙값에 60개월 할인율(STN 기준, −13%)을 반영한 환산값입니다.${MODEL==='B300'?' 2027년 AI 팩토리 가동 후 베라루빈 전환이 가능해진 뒤에도 B300 약정이 유지되는 기간을 함께 검토하세요.':''}</p>
    </div><div class="mfs-panel" data-panel="tier" hidden>
      <div class="mfs-v-cell" id="mfsGuardCell"><div class="mfs-v-label">다른 사업자 견적과 비교<i>참고</i></div><strong id="mfsGuard">—</strong><div class="mfs-v-sub" id="mfsGuardSub">—</div></div>
      <div class="mfc-table-heading mfs-gap"><h3>사업자 유형별 비교</h3><small>모두 GPUaaS 사업자 · 운영 형태별로 나눔 · 제안가 ${money(CONTRACT)} 동일 적용 · 행 클릭 시 해당 유형 기준으로 전환</small></div>
-     <div class="mf-table-wrap"><table><thead><tr><th>사업자 유형</th><th>사례</th><th>시세 중앙값</th><th>제안가 − 시세</th><th>시장 단가 대비 (비싼 순)</th><th>매출 차이 중앙값</th><th>유리한 시나리오</th></tr></thead><tbody id="mfsTierRows">
+     <div class="mf-table-wrap"><table><thead><tr><th>사업자 유형</th><th>사례</th><th>시세 중앙값</th><th>제안가 − 시세</th><th>시장 단가 대비 (비싼 순)</th><th>매출 차이 중앙값</th><th>고정가 매출이 더 클 확률</th></tr></thead><tbody id="mfsTierRows">
      ${TIERS.map(t=>{const b=med(termPts(t.pts)),r=RES[t.id];return `<tr data-tier="${t.id}"${t.id===TIER?' class="is-selected"':''}><td><b>${t.name}</b> <small>${t.desc}</small></td><td>${t.pts.length}곳</td><td>${money(b)}</td><td>${CONTRACT-b>=0?'+':'−'}${money(Math.abs(CONTRACT-b))}</td><td>${r?rank(r.SIM.pos):'—'}</td><td>${r?smil(r.SIM.g50):'—'}</td><td>${r?pct(r.SIM.win):'—'}</td></tr>`;}).join('')}
      </tbody></table></div>
     </div>
@@ -449,7 +449,7 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
    $('mfsRank').innerHTML=`${rank(SIM.pos)} <small>(비싼 순)</small>`;
    $('mfsRankSub').innerHTML=`<span>시장 중앙값 ${money(SIM.avg50)}보다 ${Math.abs(Math.round(d*100))}% ${d>=0?'높음':'낮음'}</span><span>비교 기준 ${esc2(tierOf(TIER).name)} 사업자</span>`;
    $('mfsYears').querySelectorAll(':scope>div').forEach((el,i)=>{const y=SIM.years[i];if(!y)return;el.querySelector('strong').textContent=`시세보다 높을 확률 ${pct(y.pos)}`;el.querySelector('em').textContent=`${money(y.p10)}~${money(y.p90)} (중앙값 ${money(y.p50)})`;el.classList.toggle('is-low',y.pos<0.5);});}
-  $('mfsG50').textContent=smil(SIM.g50);{const z=$('mfsG50Sub');if(z)z.textContent=`${M}개월 누적 · ${SIM.n.toLocaleString()}개 시나리오 중앙값`;}$('mfsWin').innerHTML=`시나리오 ${n.toLocaleString()}개 중 <b>${pct(SIM.win)}</b>에서 시장가 판매보다 유리 · <span class="mfs-nw">불리한 경우(하위 10%) <b>${smil(SIM.g10)}</b></span>`;$('mfsGRange').textContent=`범위 ${smil(SIM.g10)} ~ ${smil(SIM.g90)}`;$('mfsGMeta').textContent=`하위~상위 10% · ${GPUS}장 · 가동률 ${Math.round(UTIL*100)}%`;krwRefresh();
+  $('mfsG50').textContent=smil(SIM.g50);{const z=$('mfsG50Sub');if(z)z.textContent=`${M}개월 누적 · ${SIM.n.toLocaleString()}개 시나리오 중앙값`;}$('mfsWin').innerHTML=`시나리오 ${n.toLocaleString()}개 중 <b>${pct(SIM.win)}</b>에서 고정가 매출이 더 큽니다 · <span class="mfs-nw">고정가에 가장 불리한 10%에서는 <b>${usdW(SIM.g10)} 이상 ${SIM.g10<0?'적습니다':'많습니다'}</b></span>`;$('mfsGRange').textContent=`범위 ${smil(SIM.g10)} ~ ${smil(SIM.g90)}`;$('mfsGMeta').textContent=`하위~상위 10% · ${GPUS}장 · 가동률 ${Math.round(UTIL*100)}%`;krwRefresh();
  }
  async function run(){if(running)return;if(!readInputs())return;$('v-forecast').querySelector('.mfs').dataset.results='ready';running=true;for(const k in RES)delete RES[k];for(const k in TERMCMP)delete TERMCMP[k];tierRows();termRows();resetAcc();SIM=null;
   const btn=$('mfsRun');$('mfsOverlay').hidden=true;$('mfsProg').classList.add('is-on');$('v-forecast').querySelector('.review-fields').inert=true;$('v-forecast').querySelector('.review-extras').inert=true;btn.innerHTML='계산 중…';btn.disabled=true;
