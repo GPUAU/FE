@@ -53,7 +53,7 @@ const date = offer => {const time=Date.parse(offer?.collectedAt);return Number.i
 export async function mountQuoteMarket({host,quote,request}) {
   let revision=0, page=0;
   const cache=new Map(), pageSize=6;
-  host.innerHTML='<p role="status">같은 GPU의 경쟁사 약정 가격을 조회하고 있습니다.</p>';
+  host.innerHTML='<p role="status">경쟁사 약정 가격 조회 중…</p>';
   let catalog;
   try {catalog=await catalogFor(request);}
   catch(error) {
@@ -79,12 +79,12 @@ export async function mountQuoteMarket({host,quote,request}) {
   async function load() {
     const ticket=++revision, target=host.querySelector('[data-market-rows]');
     const current=()=>host.isConnected && ticket===revision && target.isConnected;
-    if(!modelId){target.innerHTML='<p class="cq-market-note">입력한 상품명에서 비교 모델을 하나로 확인하지 못했습니다. 위에서 GPU 모델을 선택하세요.</p>';return;}
+    if(!modelId){target.innerHTML='<p class="cq-market-note">비교할 GPU 모델을 선택하세요.</p>';return;}
     const model=catalog.models.find(m=>m.id===modelId);
     const all=catalog.products.filter(p=>p.modelId===modelId && (!providerId||p.providerId===providerId) && (!region||p.regionCode===region));
-    if(!all.length){target.innerHTML=`<p class="cq-market-note">${esc(model?.name)} · 선택 조건의 수집 데이터가 없습니다. 미판매를 뜻하지 않습니다.</p>`;return;}
+    if(!all.length){target.innerHTML=`<p class="cq-market-note">${esc(model?.name)} · 이 조건으로 수집한 가격이 없습니다.</p>`;return;}
     const products=all.slice(page*pageSize,(page+1)*pageSize);
-    target.innerHTML='<p role="status">상품별 온디맨드·3년·5년 약정 가격을 조회하고 있습니다.</p>';
+    target.innerHTML='<p role="status">상품별 가격 조회 중…</p>';
     const results=await Promise.all(products.map(async product=>{
       try {
         if(!cache.has(product.id))cache.set(product.id,fetchContractComparison(request,product));
@@ -93,8 +93,8 @@ export async function mountQuoteMarket({host,quote,request}) {
     }));
     if(!current())return;
     const summary=quote.rows.map(row=>`${row.years}년 ${price(row.unit)} ${quote.input.currency}`).join(' · ');
-    target.innerHTML=`<div class="cq-benchmark-summary"><b>${esc(model?.name)} 경쟁사 공개 관측가</b><p>우리 견적(${esc(quote.input.model)}) 할인 단가: ${esc(summary)} / GPU·시간</p><p>경쟁사 금액은 USD / GPU·시간입니다.${quote.input.currency==='KRW'?' 우리 견적은 KRW이며 환율 변환을 적용하지 않았습니다.':''} 같은 칩이어도 서버 구성·리전·최소 물량·서비스 조건이 다를 수 있습니다.</p></div>
-      <p class="cq-benchmark-footnote" id="cq-benchmark-footnote">할인율은 각 사업자의 동일 상품·리전 온디맨드 기준가에 대한 값입니다. 검증된 비교 결과가 없으면 산출하지 않습니다. 5년 데이터가 없을 때 3년 가격으로 추정하지 않습니다.</p>
+    target.innerHTML=`<div class="cq-benchmark-summary"><b>${esc(model?.name)} 경쟁사 공개 가격</b><p>우리 견적(${esc(quote.input.model)}) 할인 단가: ${esc(summary)} / GPU·시간</p><p>경쟁사 금액은 USD / GPU·시간입니다.${quote.input.currency==='KRW'?' 우리 견적은 KRW이며 환율 변환을 적용하지 않았습니다.':''} 상품별로 서버 구성, 리전, 최소 수량, 서비스 조건이 다릅니다.</p></div>
+      <p class="cq-benchmark-footnote" id="cq-benchmark-footnote">할인율은 같은 사업자·상품·리전의 온디맨드 요금을 기준으로 계산합니다. 약정가는 해당 기간에 수집한 가격만 표시합니다.</p>
       <div class="cq-benchmark-table-wrap" tabindex="0" role="region" aria-label="경쟁사 3년 5년 약정 비교"><table class="mv-table cq-benchmark-table" aria-describedby="cq-benchmark-footnote"><thead><tr><th>사업자 · 상품 / 리전</th><th>약정 / 결제 조건</th><th>온디맨드 관측 단가</th><th>약정 환산 단가</th><th>온디맨드 대비 할인율</th><th>수집 시각 / 근거</th></tr></thead><tbody>${results.map(({product,comparison,error})=>{
         const productCell=`<b>${esc(product.providerName)}</b><span>${esc(product.originalProductName || product.sku || '상품명 미확인')}</span><span>${esc(product.regionCode || '리전 미확인')} · ${esc(product.gpuCount ?? '?')} GPU / 상품</span><small>상품 #${esc(product.id)}${product.configurationVersion==null?'':' · 구성 v'+esc(product.configurationVersion)}</small>`;
         if(error)return `<tr><td>${productCell}</td><td colspan="5">조회 실패 · ${esc(error.message)} <button class="mv-btn" type="button" data-retry-row>다시 조회</button></td></tr>`;
