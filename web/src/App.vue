@@ -18,6 +18,7 @@ watch(() => route.matched, () => {
   applied.filter(name => !next.includes(name)).forEach(name => document.body.classList.remove(name));
   next.forEach(name => document.body.classList.add(name));
   applied = next;
+  document.body.dataset.page = route.path.split('/')[1] || 'home';
 }, { immediate: true });
 watch(() => route.params.rest, () => {
   document.body.classList.toggle('gpu-explorer-detail', route.name === 'catalog' && ['gpu', 'provider'].includes(route.params.rest?.[0]));
@@ -34,6 +35,15 @@ watch(() => route.params.rest, () => {
       <AgentLauncher />
     </div>
   </header>
+  <div v-if="route.meta.band" id="band" class="band">
+    <div class="wrap band-in">
+      <div class="band-title">
+        <p id="pageEyebrow" class="page-eyebrow">{{ route.meta.band[0] }}</p>
+        <h1 id="pageTitle">{{ route.meta.band[1] }}</h1>
+        <p id="pageDesc">{{ route.meta.band[2] }}</p>
+      </div>
+    </div>
+  </div>
   <div id="layout" class="wrap layout">
     <main id="content" ref="content" class="content" tabindex="-1">
       <RouterView v-slot="{ Component }">

@@ -9,9 +9,9 @@ export const routes = [
   { path: '/dashboard/:rest(.*)*', name: 'dashboard', component: () => import('./views/DashboardView.vue'), meta: { body: ['research-catalog'] } },
   { path: '/trend', name: 'trend', component: () => import('./views/TrendView.vue'), meta: { body: ['research-catalog', 'research-trend'] } },
   { path: '/cost', name: 'cost', component: () => import('./views/CostView.vue'), meta: { body: ['cost-workbench', 'invoice-analysis'] } },
-  { path: '/discounts', name: 'discounts', component: () => import('./views/DiscountsView.vue'), meta: { body: ['research-catalog'] } },
-  { path: '/forecast', name: 'forecast', component: () => import('./views/ForecastView.vue') },
-  { path: '/agent', name: 'agent', component: () => import('./views/AgentView.vue') },
+  { path: '/discounts', name: 'discounts', component: () => import('./views/DiscountsView.vue'), meta: { body: ['research-catalog'], market: false } },
+  { path: '/forecast', name: 'forecast', component: () => import('./views/ForecastView.vue'), meta: { band: ['장기계약 가격 검토', '장기계약 가격 변동 시뮬레이션', '계약 기간 중 시장 단가 변동 범위에서 제안가가 어느 수준인지 확인합니다.'] } },
+  { path: '/agent', name: 'agent', component: () => import('./views/AgentView.vue'), meta: { market: false, band: ['AI 질의', 'Pricing Copilot', 'GPU 가격과 상품 조건을 질문하고 출처를 확인합니다.'] } },
   // 예전 메뉴 주소
   { path: '/qa', redirect: '/trend' },
   { path: '/data', redirect: '/trend' },
