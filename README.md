@@ -1,76 +1,160 @@
-# GPUAU FE — Spring 연동 작업본
+# GPUAU FE — GPU 가격 비교·원가 검토 화면
 
-HTML·JavaScript·Chart.js 프론트와 PM 몬테카를로 프로토타입 연동 코드입니다.
-작업 브랜치: `feat/frontend-integration-20261119`. main 병합 전 작업본입니다.
+GPUAU 서비스의 웹 화면입니다. GPU 시장 가격 대시보드, 조건별 가격 비교, 원가·제안가 검토,
+장기계약 시뮬레이션, 가격 질의 에이전트(Pricing Copilot) 화면을 제공합니다.
 
-## 실행
+> 서비스 전체 개요·아키텍처·팀 구성은 [GPUAU 조직 README](https://github.com/GPUAU)를 참고하세요.
 
-Python 3.10 이상에서 저장소 루트를 기준으로 실행합니다.
+## 기술 스택
 
-```sh
-python3 serve.py
+| 구분 | 내용 |
+| --- | --- |
+| 화면 | **Vue 3 + Vite**(`web/`, `/app/` 경로). 기존 화면은 HTML·JavaScript(ES 모듈)·Chart.js로 만들었고 Vue로 옮기는 중 |
+| 서빙 | nginx(배포), Python 표준 라이브러리 `serve.py`(로컬) |
+| 테스트 | `node --test`, Python `unittest` |
+| 배포 | Docker(node 빌드 → nginx-unprivileged) → AWS ECR → EKS(`u1-3`) |
+
+### Vue 이전 현황
+
+`web/`의 Vue 앱에는 아직 연결 확인 화면(`MigrationStatus.vue`)만 있습니다. 실제 화면은
+`docker_erd_20261117/app/web/static/`의 기존 사이트에서 동작하며, 화면을 하나씩 `web/src/views/`로
+옮기고 있습니다. 두 사이트는 같은 nginx에서 함께 서비스됩니다(`/` 기존 사이트, `/app/` Vue 앱).
+이전 계획은 [`docs/VUE_MIGRATION.md`](docs/VUE_MIGRATION.md)에 있습니다.
+
+## 주요 화면
+
+| 경로 | 화면 | 연동 API |
+| --- | --- | --- |
+| `#home` | 워크스페이스 홈, 주요 메뉴 안내 | BE 카탈로그·시장 데이터 |
+| `#dashboard` | 가격 대시보드·사업자 비교 (리전별 시장 요약과 오퍼) | BE `/api/v1/market/offers`, `/summaries` |
+| `#catalog` | GPU 탐색·조건별 가격 비교 | BE `/api/v1/catalog`, `/api/v1/market/offers` |
+| `#discounts` | 상품별 온디맨드·스팟·약정 할인율 | BE `/api/v1/market/products/{id}/contracts` |
+| `#trend` | 가격 이력, 가격·상태 변화, 관측 원문 | BE `/api/v1/market/price-histories`, `/changes`, `/observations/{id}` |
+| `#cost` | 원가·제안가 계산, 청구서 업로드 → 원가 검토 에이전트, 민감도·히트맵 | BE `/api/v1/cost-simulations`, cost-agent `/agent/*` |
+| `#bizcase` | 현금흐름·IRR·목표 판매가 | BE `/api/v1/irr-simulations` |
+| `#forecast` | 장기계약 시뮬레이션 (몬테카를로 12개월 가격 범위) | 브라우저 Web Worker 계산(목데이터) |
+| `#agent` | Pricing Copilot: 자연어 가격 질의, 결과 표·차트, 출처 | query-agent `/query/v1/messages`(SSE) |
+| `#inquiries` | 워크스페이스 문의 | — |
+| `/app/` | Vue 앱 (이전 진행 중) | BE `/api/v1/catalog` |
+
+화면별 요구사항·와이어프레임·디자인 시스템은 [`ui-spec/`](ui-spec/)에 있습니다.
+
+## 디렉터리 구조
+
+```text
+FE/
+├── web/                                  # ★ Vue 3 + Vite 앱 (/app/)
+│   ├── src/
+│   │   ├── main.js · App.vue · router.js # 진입점, 레이아웃, 해시 라우팅
+│   │   ├── api/client.js                 # Spring 공통 응답({isSuccess, result}) 처리
+│   │   └── views/                        # 화면 컴포넌트 (MigrationStatus.vue부터 이전 중)
+│   ├── tests/                            # node --test
+│   ├── vite.config.js                    # base /app/, 개발 서버 /api/v1 → Spring 프록시
+│   └── package.json
+├── docker_erd_20261117/app/web/static/   # 기존 사이트 (HTML·JS·CSS, 빌드 없음)
+│   ├── index-erd.html                    # 메인 페이지 (/)
+│   ├── app.js · portal-v3.js · unified-nav.js   # 라우팅·공통 레이아웃
+│   ├── spring-*.mjs / spring-*.js        # BE API 클라이언트·어댑터
+│   ├── market-*.js · comparison-*.js · gpu-explorer.js   # 가격 비교·대시보드
+│   ├── cost-*.mjs · bill-import.mjs · cost-agent-ui.mjs  # 원가 검토·청구서 업로드
+│   ├── montecarlo-*.mjs · montecarlo.js  # 장기계약 시뮬레이션 (Web Worker)
+│   ├── query-agent-client.js · query-result-chart.js · spring-copilot.js  # Pricing Copilot
+│   ├── fx-*.js                           # 환율 표시
+│   └── fonts/ · icons/ · img/ · vendor/  # 정적 자산 (Pretendard, Chart.js 등)
+├── tests/                                # 기존 사이트 단위 테스트 (node --test)
+├── montecarlo/                           # 이전 PM 몬테카를로 Python 프로토타입·엔진 (참고·회귀 검증용)
+├── deploy/nginx/default.conf.template    # 배포용 nginx 경로 규칙
+├── k8s/frontend.yaml                     # Deployment·Service·Ingress
+├── Dockerfile                            # web/ 빌드 → nginx 이미지
+├── serve.py                              # 로컬 서버 (기존 사이트 + API 프록시)
+├── preview_local.py                      # 배포 서버를 백엔드로 쓰는 로컬 미리보기
+├── scripts/                              # 몬테카를로 목데이터 생성
+├── ui-spec/                              # 제품·화면·컴포넌트·접근성 명세
+├── docs/                                 # 검토 기록, Vue 이전 계획, 기능별 설계 메모
+└── .github/workflows/                    # ci.yml(PR 검사), deploy.yml(main → EKS)
 ```
 
-별도 터미널에서 계산 서버를 실행합니다.
+## 실행 방법
 
-```sh
-python3 montecarlo/service.py
+### 준비
+
+- Node.js 20.19 이상 (CI는 22)
+- Python 3.10 이상
+- 연동할 서버: [BE](https://github.com/GPUAU/BE)(Spring), 필요하면 [AI](https://github.com/GPUAU/AI)의 cost-agent
+
+### 1. Vue 앱 (개발 서버)
+
+```bash
+cd web
+npm ci
+GPU_SPRING_BASE_URL=http://127.0.0.1:8080 npm run dev
 ```
 
-화면: http://127.0.0.1:18091/ · 시뮬레이션: http://127.0.0.1:18091/#forecast
-시뮬레이션은 Python 표준 라이브러리와 포함된 샘플만 사용합니다.
-API 명세서 화면은 PostgreSQL에 연결한 BE `main`의 `10896de` 이상을 `local` 프로필로 실행합니다.
-Spring 기본 주소는 `http://127.0.0.1:18092`이며 `GPU_SPRING_BASE_URL`로 변경합니다. FE 포트는 `GPU_FE_PORT`로 바꿀 수 있습니다.
-기존 리전 제외 비교와 수집 원본 등 보관 화면에는 호환 서버(기본 `http://127.0.0.1:18093`)를 사용합니다. 주소는 `GPU_LEGACY_BASE_URL`로 변경할 수 있습니다. FE와 Spring만 실행할 때는 이 값을 비워 호환 서버 연결을 끌 수 있습니다.
+- 화면: http://127.0.0.1:5173/app/
+- `/api/v1` 요청은 `GPU_SPRING_BASE_URL`(기본 `http://127.0.0.1:18092`)로 프록시합니다.
+- 빌드: `npm run build` → `web/dist/`
 
-```sh
-GPU_SPRING_BASE_URL=http://127.0.0.1:18082 GPU_LEGACY_BASE_URL='' GPU_FE_PORT=18120 python3 serve.py
+### 2. 기존 사이트 (로컬 서버)
+
+```bash
+GPU_SPRING_BASE_URL=http://127.0.0.1:8080 GPU_LEGACY_BASE_URL='' python3 serve.py
 ```
-이 FE 저장소에는 Spring 소스·DB 덤프·API 키를 포함하지 않습니다.
 
-## 반영한 작업
+- 화면: http://127.0.0.1:18091/
+- 청구서 분석(원가 검토 에이전트)까지 쓰려면 `GPU_COST_AGENT_BASE_URL=http://127.0.0.1:8000`을 함께 지정합니다.
+- 로컬 `serve.py`는 query-agent(`/query/`)를 프록시하지 않습니다. Pricing Copilot은 배포 환경이나 `preview_local.py`로 확인합니다.
 
-- 청구서 분석 완료 화면에서 **민감도·히트맵 보기**를 누르면 `/#cost/simulation`에 보고서의 GPU 모델과 제안가가 적용됩니다. 이 화면은 보고서의 연 총원가를 기준으로 가동률별 손익과 단가별 히트맵을 보여줍니다.
-- 로컬 cost-agent로 청구서를 분석하려면 `serve.py`를 시작할 때 `GPU_COST_AGENT_BASE_URL`에 에이전트 주소를 지정합니다. 예를 들어 cost-agent가 포트 8000에서 실행 중이면 `GPU_COST_AGENT_BASE_URL=http://127.0.0.1:8000`를 사용합니다.
-- 환율 표시 및 조회 상태, 비교 가능 가격과 참고 가격 구분, 수집 시각과 비교 조건 안내.
-- 다운로드한 BE 기준 시장 데이터·수집 상태 표시와 가격 이력 조회 연동 보완.
-- 홈·카탈로그·가격 대시보드·조건별 비교에서 Spring 카탈로그, 오퍼 목록·상세, 동일 조건 대표가격을 조회합니다. 리전 제외 비교는 보관 자료로 표시합니다.
-- `#discounts`에서 상품별 온디맨드·스팟·약정과 계산 가능한 할인율을 표시합니다. `#trend`의 ‘가격·상태 변화’는 Spring의 이벤트와 이전·현재 관측 근거를 조회합니다. 변화 API의 약정 필터는 모든 약정 기간을 포함합니다.
-- PM 원본 계산 엔진으로 12개월 가격 분위수 차트, 시장가 시나리오 및 이후 추세 선택.
-- 목표 IRR 달성 확률별 필요 판매가, 후보가격 IRR, 민감도, 결과 JSON 저장 UI.
-- 입력 변경 시 결과 무효화, 계산 중 상태, 입력 검증, 모바일 화면 보완.
-- `#cost`는 API-14에서 원가·후보가와 동일 조건 비교 근거를 가져옵니다. `#bizcase`는 API-15에서 현금흐름·IRR·목표가와 선택한 시장 상한의 결과를 가져옵니다.
-- `#agent`는 API-16의 공개가격 조회와 후속 질문을 사용합니다. 세션 ID는 화면을 여는 동안 메모리에만 보관합니다. ‘새 대화’는 API-17에서 세션을 삭제합니다. 만료된 세션은 알림 후 새 질문에서 다시 시작합니다.
+| 환경 변수 | 기본값 | 설명 |
+| --- | --- | --- |
+| `GPU_SPRING_BASE_URL` | `http://127.0.0.1:18092` | BE(Spring) 주소 |
+| `GPU_COST_AGENT_BASE_URL` | (비어 있음) | cost-agent 주소. 비우면 청구서 분석 비활성 |
+| `GPU_LEGACY_BASE_URL` | `http://127.0.0.1:18093` | 보관 화면용 호환 서버. `''`이면 연결 안 함 |
+| `GPU_FE_PORT` | `18091` | FE 포트 |
+| `GPU_FE_HOST` | `127.0.0.1` | FE 바인딩 주소 |
 
-## 검증
+### 3. 배포 서버를 백엔드로 쓰는 미리보기
 
-```sh
-node --test tests/*.test.mjs
+```bash
+python3 preview_local.py
+```
+
+화면 http://127.0.0.1:18115/ 에서 로컬 화면 코드로 배포된 API(`GPU_PREVIEW_BACKEND`)를 호출합니다.
+macOS에서는 `GPUAU_Start.command`를 더블클릭해도 됩니다.
+
+### 4. Docker 이미지
+
+```bash
+docker build -t gpuau-fe .
+docker run --rm -p 8080:8080 \
+  -e BACKEND_URL=http://host.docker.internal:8080 \
+  -e AGENT_URL=http://host.docker.internal:8000 \
+  -e QUERY_AGENT_URL=http://host.docker.internal:8001 \
+  gpuau-fe
+```
+
+nginx 경로 규칙: `/` 기존 사이트, `/app/` Vue 앱, `/api/v1/*` → BE, `/agent/*` → cost-agent, `/query/*` → query-agent(SSE).
+
+## 테스트
+
+```bash
+cd web && npm test                                    # Vue 앱
+node --test tests/*.test.mjs                          # 기존 사이트
 python3 -m unittest discover -s montecarlo/engine -p tests.py
 python3 -m unittest discover -s montecarlo -p 'test*.py'
 ```
 
-FE 테스트와 PM 엔진 검증은 각각의 명령으로 실행합니다.
+## 배포
 
-## 남은 작업
+| 워크플로 | 시점 | 내용 |
+| --- | --- | --- |
+| `ci.yml` | `main` 대상 PR | JS 문법 검사, 테스트, Vue 빌드, Docker 빌드(푸시 없음) |
+| `deploy.yml` | `main` push | 이미지 빌드 → ECR `teams/u1-3/app` → `k8s/frontend.yaml` 적용 → rollout 확인 |
 
-몬테카를로는 가상 가격 18개월을 사용하는 시연입니다. 실제 데이터 적용·백테스트,
-서버의 최종 추천 범위와 의사결정 기록은 후속 작업입니다. 가격 검토는 사용자가 입력한 조건으로 가동률 시나리오를 계산합니다.
-상세 모델 가정은 `montecarlo/README.md`, 기존 검토 기록은 `docs/`를 참고하세요.
-기존 감사 문서는 작성 당시 기록이며 현재 완료 여부는 코드와 별도 대조해야 합니다.
+## 참고 문서
 
-## 가격 검토 기능 추가
+- [`docs/VUE_MIGRATION.md`](docs/VUE_MIGRATION.md): Vue 점진 이전 계획
+- [`ui-spec/`](ui-spec/): 제품·레이아웃·컴포넌트·접근성 명세, QA 체크리스트
+- [`montecarlo/README.md`](montecarlo/README.md), [`docs/MONTECARLO_PRESENTATION.md`](docs/MONTECARLO_PRESENTATION.md): 장기계약 시뮬레이션
+- [`README_연동.md`](README_연동.md), [`배포_안내.md`](배포_안내.md), [`LOCAL_REVIEW.md`](LOCAL_REVIEW.md), [`UI_UX_검토_및_적용현황.md`](UI_UX_검토_및_적용현황.md): 연동·배포·검토 기록 (작성 당시 기준)
 
-`http://127.0.0.1:18091/#decision`에서 네 가지 프론트 작업을 사용할 수 있습니다.
-
-- 원가·가동률·IRR·PM 시뮬레이션 입력과 결과 연결. 입력 변경 시 이전 결과 무효화.
-- 온디맨드·스팟·1년/3년 약정의 경쟁사 단가 차액·차이율, 계약 조건·출처·수집 시각 표시.
-- 사용자 입력 보수·기준·낙관 가동률별 매출·운영 현금흐름·IRR 비교.
-- 원가/IRR 필요 하한, 사용자 상한에 따른 검토 구간과 미충족 사유 표시. JSON 저장.
-
-최종 서버 추천가격이 아닌 사용자 조건 검토입니다. 경쟁 상품의 동일 조건 판정은 연결하지 않았으며,
-PM 예측은 가상 자료입니다. 자세한 전달 규칙과 검증 기록은 `docs/FRONTEND_REVIEW_FLOW.md`를 참고하세요.
-
-## 배포 구조 (nginx + Vue 점진 이전)
-
-배포 이미지는 nginx입니다. 기존 사이트(`docker_erd_20261117/app/web/static`)는 `/`와 `/static/`에서, 새 Vue 앱(`web/`)은 `/app/`에서 서비스하고 `/api/v1`은 Spring BE로 프록시합니다(gzip·캐시 적용). `serve.py`는 로컬 미리보기용으로 그대로 둡니다. 이전 계획과 경로 규칙은 `docs/VUE_MIGRATION.md`를 참고하세요.
+이 저장소에는 Spring 소스·DB 덤프·API 키를 넣지 않습니다.
