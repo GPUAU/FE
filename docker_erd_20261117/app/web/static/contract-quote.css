@@ -79,3 +79,42 @@ html body.workspace-sidebar .cp-page.cq-page .cq-benchmark-table{width:100%;min-
   .cq-comparison td,.cq-comparison .cq-estimate td{font-size:14px}
   .cq-comparison th:first-child,.cq-page .cq-comparison .cq-krw{font-size:12px}
 }
+
+/* 요금제별 가격 조회: 카드 네 장 대신 계약 기간별 비교표 하나 + 요금제 전체 표 (얇은 선, 무채색) */
+.mv .ct{margin-top:18px;font-variant-numeric:tabular-nums}
+.mv .ct small{display:block;margin-top:2px;font-size:12px;font-weight:400;color:#6b7280;line-height:1.45}
+.mv .ct .ct-muted{color:#8a929c}
+.mv .ct small.ct-krw,.mv .ct .v02-krw{color:#6b7280!important;font-weight:400!important}
+/* 계약 기간별 요약 띠: 가격 관측 기록 요약처럼 네 칸을 세로선으로 잇는다. 가장 싼 계약만 빨간 윗선 */
+.mv .ct-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;border-top:1px solid #202124;border-bottom:1px solid #e3e6ea}
+.mv .ct-cell{position:relative;min-width:0;padding:16px 22px 18px;border-left:1px solid #e3e6ea}
+.mv .ct-cell:first-child{padding-left:0;border-left:0}
+.mv .ct-cell.is-best::before{content:"";position:absolute;top:-2px;left:0;right:0;height:3px;background:#d91f3a}
+.mv .ct-cell:first-child.is-best::before{left:0}
+.mv .ct-cell dt{font-size:13px;color:#4b5563}
+.mv .ct-cell.is-best dt{color:#202124;font-weight:600}
+.mv .ct-cell dd{margin:10px 0 0}
+.mv .ct-cell strong{display:block;font-size:34px;line-height:1.1;font-weight:300;letter-spacing:-.03em;color:#202124}
+.mv .ct-cell strong.ct-none{color:#b5bbc3}
+.mv .ct-cell .ct-line{display:block;margin-top:10px;font-size:13px;color:#4b5563}
+.mv .ct-cell .ct-line .ct-rate{font-size:14px;font-weight:600;color:#202124}
+.mv .ct-cell .ct-line .ct-rate{color:#d91f3a}
+.mv .ct-cell .ct-line small{display:inline;margin-left:6px}
+.mv .ct-cell .ct-plan{display:block;margin-top:12px;font-size:12.5px;color:#6b7280;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv .ct-cell select{display:block;width:100%;margin-top:12px;min-height:32px;padding:4px 24px 4px 0;border:0;border-bottom:1px solid #c9ced4;border-radius:0;background-color:transparent;background-position:right 2px center;font-size:12.5px;color:#4b5563;text-overflow:ellipsis}
+.mv .ct-cell select:hover,.mv .ct-cell select:focus{border-bottom-color:#202124;color:#202124}
+.mv .ct-cell.is-empty dt{color:#8a929c}
+@media(max-width:900px){.mv .ct-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.mv .ct-cell:nth-child(3){padding-left:0;border-left:0}.mv .ct-cell:nth-child(n+3){border-top:1px solid #e3e6ea}}
+/* 계약별 가격 표: 형식·값은 그대로, 줄바꿈과 정렬만 정리 */
+body .cp-page .mv table.ct-orig,body .cp-page.rw-contracts .mv table.ct-orig{table-layout:auto;min-width:1180px}
+body .cp-page .mv table.ct-orig :is(th,td){padding-left:14px;padding-right:14px}
+.mv table.ct-orig td{vertical-align:top}
+html body .cp-page .mv table.ct-orig th{width:auto;white-space:nowrap}
+.mv table.ct-orig td:nth-child(3),.mv table.ct-orig td:nth-child(4){word-break:keep-all}
+html body .cp-page .mv table.ct-orig th:nth-child(4){min-width:210px}
+.mv table.ct-orig td:nth-child(5),.mv table.ct-orig td:nth-child(6),.mv table.ct-orig td:nth-child(7){font-variant-numeric:tabular-nums}
+.mv table.ct-orig td:nth-child(6) span,.mv table.ct-orig td:nth-child(8){white-space:nowrap;font-variant-numeric:tabular-nums}
+.mv table.ct-orig td:nth-child(8) .mv-btn{display:block;width:max-content;margin:8px 0 0}
+html body .cp-page .mv table.ct-orig td>b.mv-saving{color:#d91f3a;font-weight:600}
+html body .cp-page .mv table.ct-orig td>b.mv-saving.is-base{color:#202124}
+html body .cp-page .mv table.ct-orig td>b.mv-saving.is-missing{color:#8a929c;font-weight:500}

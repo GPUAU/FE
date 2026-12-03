@@ -243,7 +243,7 @@ function contractPriceNote(offer) {
 }
 
 function contractDiscount(offer, baseline) {
-  if (offer.contractType === 'ON_DEMAND') return offer === baseline ? '<b class="mv-saving">비교 기준가</b>' : '온디맨드 관측가';
+  if (offer.contractType === 'ON_DEMAND') return offer === baseline ? '<b class="mv-saving is-base">비교 기준가</b>' : '온디맨드 관측가';
   if (offer.contractType === 'SPOT') return '<b class="mv-saving is-missing">스팟 관측가</b><span>중단 가능</span>';
   const rate = contractRate(offer);
   if (rate == null) return `<b class="mv-saving is-missing">할인율 산출 불가</b><span>${mh(contractReason(offer.discount?.reason))}</span>`;
@@ -256,37 +256,64 @@ function contractDiscount(offer, baseline) {
     ` <span>${difference<0?'추가':difference>0?'절감':'차액'} ${mp(Math.abs(difference))} / GPU·시간</span>`}`;
 }
 
+const contractKrw = value => value == null ? '' : `<small class="v02-krw ct-krw" data-usd="${Number(value)}" data-krw-compact></small>`;
+const CONTRACT_TERMS = [['spot','스팟'], ['12','1년 약정'], ['36','3년 약정']];
+/** 기간마다 고른 요금제 (없으면 첫 번째). */
+function contractPicks(rows) {
+  return CONTRACT_TERMS.map(([key,title]) => {
+    const options = rows.filter(offer => key === 'spot' ? offer.contractType === 'SPOT' :
+      offer.contractType === 'COMMITMENT' && String(offer.months) === key);
+    return {key, title, options, selected: options.find(offer => offer.offerId === contractChoices[key]) ?? options[0]};
+  });
+}
+function contractChoiceSelect({key, title, options, selected}) {
+  return `<select id="contractChoice${key}" aria-label="${title} 비교 요금제">${options.map(offer => `<option value="${mh(offer.offerId)}" ${offer === selected ? 'selected' : ''}>${mh([contractOfferName(offer), contractPayName(offer), mp(contractAmount(offer))].join(' · '))}</option>`).join('')}</select>`;
+}
+
+/** 온디맨드 대비: 할인율 한 줄과 절감액 한 줄. 기준가가 없거나 산출 불가면 그 이유. */
+function contractVsBase(offer, baseline) {
+  if (offer.contractType === 'ON_DEMAND') return offer === baseline ? '<span class="ct-base">기준</span>' : '<span class="ct-muted">온디맨드 관측가</span>';
+  if (offer.contractType === 'SPOT') return '<span class="ct-muted">중단 가능 · 할인율 비교 제외</span>';
+  const rate = contractRate(offer);
+  if (rate == null) return contractAmount(offer) == null ? '<span class="ct-muted">산출 불가</span>' : `<span class="ct-muted">산출 불가</span><small>${mh(contractReason(offer.discount?.reason))}</small>`;
+  const percent = Number(rate)*100;
+  const baseAmount = contractAmount(baseline), amount = contractAmount(offer);
+  const difference = baseAmount == null || amount == null ? null : Number(baseAmount)-Number(amount);
+  return `<b class="ct-rate${percent<0?' is-up':''}">${percent<0?'+':'−'}${Math.abs(percent).toFixed(1)}%</b>${difference == null?'':
+    `<small>${difference<0?'추가':'절감'} ${mp(Math.abs(difference))} / GPU·시간</small>`}`;
+}
+
+/** 계약 기간별 요약 띠: 온디맨드·스팟·1년·3년을 세로선으로 이어 붙인 네 칸 (카드 없이).
+    가장 싼 계약 칸만 윗선과 할인율을 빨강으로 짚는다. */
 function contractCards(rows, baseline) {
   const onDemand = rows.filter(offer => offer.contractType === 'ON_DEMAND');
   const base = baseline ?? (onDemand.length === 1 ? onDemand[0] : null);
-  const baseCard = `<article class="mv-contractcard"><span class="mv-chip">${baseline?'비교 기준가':'온디맨드 관측가'}</span><h3>온디맨드</h3>
-    ${base?`<strong>${fxPrice(contractAmount(base))}<small>USD / GPU·시간</small></strong><p>${contractPriceNote(base)}</p><small>수집 · ${mutc(base.collectedAt)}</small>${contractEvidence(base)}`:
-    `<strong>기준가 미확정</strong><p>${onDemand.length?'온디맨드 오퍼는 아래 표에서 확인하세요.':'온디맨드 관측가가 없습니다.'}</p>`}</article>`;
-  const terms = [['spot','스팟'], ['12','1년 약정'], ['36','3년 약정']];
-  return `<div class="mv-contractgrid discount-grid">${baseCard}${terms.map(([key,title]) => {
-    const options = rows.filter(offer => key === 'spot' ? offer.contractType === 'SPOT' :
-      offer.contractType === 'COMMITMENT' && String(offer.months) === key);
-    const selected = options.find(offer => offer.offerId === contractChoices[key]) ?? options[0];
-    const choices = options.map(offer => [offer.offerId,
-      [contractOfferName(offer), contractPayName(offer), mp(contractAmount(offer))+' / GPU·시간'].join(' · ')]);
-    return `<article class="mv-contractcard featured"><span class="mv-chip">${key==='spot'?'중단 가능':'장기 약정'}</span><h3>${title}</h3>
-      ${selected?`${contractSelect('contractChoice'+key,'비교 요금제',choices,selected.offerId)}
-      <strong>${fxPrice(contractAmount(selected))}<small>USD / GPU·시간</small></strong>
-      <div>${contractDiscount(selected,baseline)}</div><p>${key==='spot'?'':mh(contractPayName(selected))+' · '}${contractPriceNote(selected)}</p>
-      <small>수집 · ${mutc(selected.collectedAt)}</small>${contractEvidence(selected)}`:
-      '<strong>미확보</strong><p>선택 조건의 요금제가 없습니다.</p>'}</article>`;
-  }).join('')}</div>`;
+  const picks = contractPicks(rows);
+  const priced = picks.filter(p => p.key !== 'spot' && contractAmount(p.selected) != null && contractRate(p.selected) != null);
+  const best = priced.reduce((m, p) => m == null || Number(contractAmount(p.selected)) < Number(contractAmount(m.selected)) ? p : m, null);
+  const cell = (title, body, cls = '') => `<div class="ct-cell${cls}"><dt>${title}</dt><dd>${body}</dd></div>`;
+  const baseCell = cell('온디맨드', base
+    ? `<strong>${mp(contractAmount(base))}</strong>${contractKrw(contractAmount(base))}<span class="ct-line">${baseline ? '비교 기준가' : '온디맨드 관측가'}</span><span class="ct-plan">${mh(contractOfferName(base))}</span>`
+    : `<strong class="ct-none">미확정</strong><span class="ct-line">${onDemand.length ? '아래 표에서 확인' : '온디맨드 관측가 없음'}</span>`);
+  const termCells = picks.map(pick => {
+    const {key, title, options, selected} = pick;
+    if (!selected) return cell(title, '<strong class="ct-none">—</strong><span class="ct-line">선택 조건의 요금제 없음</span>', ' is-empty');
+    const plan = options.length > 1 ? contractChoiceSelect(pick) : `<span class="ct-plan">${mh(contractOfferName(selected))} · ${mh(contractPayName(selected))}</span>`;
+    return cell(title, `<strong>${contractAmount(selected) == null ? '—' : mp(contractAmount(selected))}</strong>${contractKrw(contractAmount(selected))}
+      <span class="ct-line">${key === 'spot' ? '중단 가능 · 할인율 비교 제외' : contractVsBase(selected, baseline)}</span>${plan}`, pick === best ? ' is-best' : '');
+  }).join('');
+  return `<dl class="ct-strip" aria-label="계약 기간별 GPU·시간당 가격">${baseCell}${termCells}</dl>`;
 }
 
 function contractResults(product, rows, comparison) {
   const baseline = comparison.baseline;
   const offerCount = rows.filter(offer => offer.contractType === 'SPOT' || offer.contractType === 'COMMITMENT').length;
   const calculated = rows.filter(offer => contractRate(offer) != null).length;
-  return `${contractCards(rows,baseline)}<div class="mv-note">
+  return `<div class="ct">${contractCards(rows,baseline)}</div><div class="mv-note">
     <b>스팟·약정 ${offerCount}개 · 약정 할인율 산출 ${calculated}건</b>
-    <p>약정 할인율은 같은 상품 ID의 단일 온디맨드 기준가를 사용합니다. 확인한 확정가, 환산 규칙, 최소 물량, 기간 및 지불 조건을 확인합니다.</p>
-    <p>공개 할인율을 적용한 추정 단가는 시나리오로 표시합니다. 스팟은 중단될 수 있으며 약정 할인율과 별개로 관측가를 표시합니다. ${mh(comparison.disclaimer)}</p></div>
-    <div class="mv-tablebox" tabindex="0" role="region" aria-label="계약별 가격 표"><table class="mv-table"><thead><tr>
+    <p>할인율은 같은 상품의 온디맨드 요금과 비교한 값입니다. 최소 수량과 결제 조건은 상세·근거에서 확인하세요.</p>
+    <p>공개 할인율로 추정한 가격은 ‘시나리오’로 표시합니다. 스팟은 이용 중 중단될 수 있습니다. ${mh(comparison.disclaimer)}</p></div>
+    <div class="mv-tablebox" tabindex="0" role="region" aria-label="계약별 가격 표"><table class="mv-table ct-orig"><thead><tr>
     <th>사업자 / 모델 / 상품</th><th>리전 / GPU 수</th><th>요금제 / 약정 / 지불</th><th>원본 가격 구성</th>
     <th>USD / GPU·시간</th><th>온디맨드 기준가</th><th>온디맨드 대비 차이 / 할인율</th><th>수집일 (UTC) / 출처</th>
     </tr></thead><tbody>${rows.map(offer => `<tr>
@@ -349,7 +376,7 @@ window.renderContractMarket = async ({root, embedded = false} = {}) => {
       ['contractModel','GPU 모델','modelId',[all,...catalog.models.map(model => [model.id,model.name])]],
       ['contractProvider','사업자','providerId',[all,...catalog.providers.map(provider => [provider.id,provider.name])]],
       ['contractType','요금제','type',[all,...[...new Set(offerIndex.map(offer => offer.contractProductType).filter(Boolean))].sort().map(type => [type,type])]],
-      ['contractTerm','약정기간','term',[all,...[...new Set(offerIndex.map(client.contractTerm))].map(term => [term,contractTermName(term)])]],
+      ['contractTerm','약정기간','term',[all,['12','1년'],['36','3년'],['NONE','기간약정 없음']]],
     ];
     for (const [,,key,options] of filters) {
       if (!options.some(([value]) => value === contractFilters[key])) contractFilters[key] = 'ALL';

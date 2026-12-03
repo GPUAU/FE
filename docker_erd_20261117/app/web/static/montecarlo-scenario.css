@@ -344,3 +344,109 @@
 #v-forecast .mfs-flip small{font-size:11px;color:#8a94a3}
 #v-forecast .mfs-legend-note{font-weight:400;color:#8a94a3;font-size:11px;margin-left:4px}
 #v-forecast .mfs-adv summary{color:#5b6573}
+/* Contract review inherits the calculator frame, navigation, type and market colours. */
+#v-forecast .contract-review { container: contract / inline-size; }
+#v-forecast .review-controls,
+#v-forecast .review-baseline { padding: 24px clamp(16px, 2.4vw, 34px); background: white; }
+#v-forecast .review-controls { border: 1px solid var(--mf-line); border-top: 2px solid var(--mf-ink); }
+#v-forecast .review-controls-head,
+#v-forecast .review-result-head { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+#v-forecast .contract-review h2 { margin: 0; color: var(--mf-ink); font-size: 21px; line-height: 1.4; letter-spacing: -.045em; font-weight: 620; }
+#v-forecast .review-controls-head > span { font-size: 13px; color: #667385; }
+#v-forecast .review-fields { display: grid; grid-template-columns: 1fr .72fr .9fr 1.2fr auto; align-items: end; gap: 18px; margin: 23px 0; }
+#v-forecast .review-fields fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+#v-forecast .review-fields legend,
+#v-forecast .review-price { padding: 0; margin: 0; font-size: 14px; color: var(--mf-ink); font-weight: 550; }
+#v-forecast .review-fields .mfc-seg { display: flex; margin-top: 8px; }
+#v-forecast .review-fields .mfc-seg button { flex: 1; white-space: nowrap; height: 42px; padding: 0 8px; font-size: 14px; }
+#v-forecast .review-price input { display: block; width: 100%; height: 42px; box-sizing: border-box; margin-top: 8px; padding: 0 12px; border: 1px solid #c5ccd6; border-radius: 0; font: inherit; font-variant-numeric: tabular-nums; }
+#v-forecast .review-fields #mfsRun { margin: 0; width: auto; min-height: 42px; height: 42px; padding: 0 18px; white-space: nowrap; font-size: 14px; }
+#v-forecast .review-extras { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 24px; padding-top: 13px; border-top: 1px solid var(--mf-line); }
+#v-forecast .review-extras details { margin: 0; min-width: 0; border: 0; background: white; }
+#v-forecast .review-extras details[open] { flex-basis: 100%; }
+#v-forecast .review-extras summary { padding: 3px 0; font-size: 14px; color: #465468; cursor: pointer; }
+#v-forecast .review-extras summary span { display: none; }
+#v-forecast .review-extras .mfc-fields { max-width: 740px; }
+#v-forecast .review-progress { font-size: 13px; color: #556273; }
+#v-forecast .review-progress span:not(:empty) { display: inline-block; margin: 10px 10px 0 0; }
+#v-forecast .review-progress .mfs-bar { display: none; }
+#v-forecast .review-progress.is-on .mfs-bar { display: block; margin-top: 14px; }
+#v-forecast .review-progress.is-error { color: #af1230; }
+#v-forecast .review-baseline { margin-top: 26px; border-block: 1px solid var(--mf-line); }
+#v-forecast .baseline-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 20px; gap: 16px; }
+#v-forecast .baseline-grid > div + div { border-left: 1px solid var(--mf-line); padding-left: clamp(12px, 2vw, 32px); }
+#v-forecast .baseline-grid span, #v-forecast .baseline-grid small { display: block; color: #606e80; font-size: 13px; }
+#v-forecast .baseline-grid strong { display: block; font-size: clamp(21px, 2vw, 30px); line-height: 1.6; font-weight: 510; letter-spacing: -.04em; }
+#v-forecast .review-results { display: grid; gap: 24px; margin-top: 26px; }
+#v-forecast .contract-review[data-results=idle] .review-results,
+#v-forecast .contract-review[data-results=ready] .review-baseline,
+#v-forecast .contract-review [hidden] { display: none !important; }
+#v-forecast .review-result-head { margin-bottom: 19px; }
+#v-forecast .review-result-head .mfs-v-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+#v-forecast .review-results > section { min-width: 0; }
+#v-forecast .review-flip, #v-forecast .review-rank { border-top: 1px solid var(--mf-line); padding-top: 10px; margin-top: 12px; font-size: 14px; }
+#v-forecast .review-flip summary, #v-forecast .review-rank summary { cursor: pointer; color: #475366; }
+#v-forecast .review-flip summary b { margin-left: 8px; color: var(--mf-ink); }
+#v-forecast .contract-review .mfs-tabs { grid-template-columns: repeat(3,minmax(0,1fr)); }
+#v-forecast .contract-review .mfs-tabs button { align-items: center; }
+#v-forecast .contract-review .mfs-panel .mfs-irr { margin-bottom: 18px; }
+@container contract (max-width: 920px) {
+  #v-forecast .review-fields { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+  #v-forecast .review-fields #mfsRun { grid-column: 1/-1; justify-content: center; }
+}
+@container contract (max-width: 540px) {
+  #v-forecast .review-fields { grid-template-columns: minmax(0,1fr); }
+  #v-forecast .baseline-grid { grid-template-columns: minmax(0,1fr); }
+  #v-forecast .baseline-grid > div + div { border: 0; border-top: 1px solid var(--mf-line); padding: 12px 0 0; }
+  #v-forecast .review-extras { flex-direction: column; }
+}
+/* 가격 인하 상황 안내: 신모델 출시로 구모델 가격이 내려가는 상황임을 연회색으로 설명 */
+#v-forecast .mfs-preset-note{margin:10px 0 6px;font-size:12px;line-height:1.5;color:#8a94a3;font-weight:400}
+#v-forecast .mfs-preset-note b{font-weight:600;color:#8a94a3;margin-right:4px}
+/* 사용 방법 둘러보기 (첫 방문 시 자동, '사용 방법 보기'로 다시 열기) */
+#v-forecast .mft-open{margin-left:10px;padding:0;border:0;background:none;font:inherit;font-size:13px;color:#e4002b;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.mft{position:fixed;inset:0;z-index:2000}
+.mft.is-center{background:rgba(17,22,29,.55)}
+.mft-spot{position:fixed;border:2px solid #e4002b;box-shadow:0 0 0 200vmax rgba(17,22,29,.55);transition:all .25s ease;pointer-events:none}
+.mft-card{position:fixed;background:#fff;padding:18px 20px 16px;box-shadow:0 12px 32px rgba(0,0,0,.22);border-top:3px solid #e4002b;transition:top .25s ease,left .25s ease;font-family:inherit;color:#11161d}
+.mft-step{font-size:12px;color:#8a94a3;margin-bottom:6px}
+.mft-card h3{margin:10px 0 6px;font-size:17px;font-weight:700}
+.mft-card p{margin:0;font-size:13.5px;line-height:1.6;color:#3a4350}
+.mft-card p b{color:#11161d}
+.mft-actions{display:flex;justify-content:space-between;align-items:center;margin-top:16px}
+.mft-actions span{display:flex;gap:6px}
+.mft-actions button{font:inherit;font-size:13px;padding:8px 14px;border:1px solid #d5dae1;background:#fff;color:#3a4350;cursor:pointer}
+.mft-actions .mft-skip{border:0;padding:8px 0;color:#8a94a3;text-decoration:underline;text-underline-offset:3px}
+.mft-actions .mft-next{background:#e4002b;border-color:#e4002b;color:#fff;font-weight:600}
+.mft-art{display:block;width:100%;height:auto;background:#f5f6f8}
+.mft-art .ax{stroke:#d5dae1;stroke-width:1}
+.mft-art .band{fill:#fbe3e8}
+.mft-art .hist{fill:none;stroke:#8a94a3;stroke-width:2}
+.mft-art .mid{fill:none;stroke:#e4002b;stroke-width:2.5}
+.mft-art .fixed{stroke:#11161d;stroke-width:2;stroke-dasharray:6 4}
+.mft-art .lab{font-size:11px;fill:#3a4350}
+.mft-art .lab.c{text-anchor:middle}.mft-art .lab.mute{fill:#8a94a3}.mft-art .lab.w{fill:#fff;font-size:10px}
+.mft-art .chip{fill:#fff;stroke:#d5dae1}.mft-art .chip.on{fill:#fdf0f2;stroke:#e4002b}
+.mft-art .tag{fill:#e4002b}.mft-art .tick{stroke:#e4002b;stroke-dasharray:3 3}
+.mft-art .fan{fill:none;stroke:#e4002b;stroke-opacity:.35;stroke-width:1.5;stroke-dasharray:420;stroke-dashoffset:420;animation:mftDraw 1.2s ease forwards}
+.mft-art .bar{fill:#eef0f3}.mft-art .barfill{fill:#fbe3e8;transform-origin:20px 45px;animation:mftGrow 1s ease forwards}
+.mft-art .pin{fill:#e4002b;animation:mftPin 1s ease forwards}
+.mft-art .draw{stroke-dasharray:420;stroke-dashoffset:420;animation:mftDraw 1.4s ease forwards}
+.mft-art .draw2{stroke-dashoffset:0;opacity:0;animation:mftFade .6s ease 1s forwards}
+.mft-art .type{animation:mftFade .8s ease .3s both}
+@keyframes mftDraw{to{stroke-dashoffset:0}}
+@keyframes mftFade{from{opacity:0}to{opacity:1}}
+@keyframes mftGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes mftPin{from{transform:translateX(-200px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.mft-art *{animation:none!important;stroke-dashoffset:0!important;opacity:1!important}.mft-spot,.mft-card{transition:none}}
+
+.mft-card .mft-q{display:block;margin-top:8px}
+.mft-card .mft-q b{display:block;font-size:13.5px;color:#11161d}
+.mft-card .mft-q small{display:block;font-size:12.5px;line-height:1.55;color:#5b6573;margin-top:2px}
+/* 세부 설정 · 가격 변동 가정 · 수익성(IRR) 가정: 제목 줄은 고정하고, 펼친 내용만 아래 한 줄 전체에 표시(한 번에 하나만 열림) */
+@supports selector(::details-content){
+ #v-forecast .review-extras{display:grid;grid-template-columns:repeat(3,max-content) 1fr;column-gap:24px;row-gap:8px;align-items:baseline}
+ #v-forecast .review-extras details,#v-forecast .review-extras details[open]{display:contents}
+ #v-forecast .review-extras summary{grid-row:1}
+ #v-forecast .review-extras details::details-content{grid-column:1/-1;grid-row:2;min-width:0}
+}
