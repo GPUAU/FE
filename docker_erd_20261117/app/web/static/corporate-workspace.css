@@ -1,6 +1,6 @@
 /* Shared SK-inspired visual language: image-led headings, open data surfaces,
    quiet rules, square controls. Business logic and chart data stay unchanged. */
-html body.workspace-sidebar{--cw-gutter:40px;--ui-ink:#202124;--ui-muted:#686c73;--ui-line:#dde0e4;--ui-red:#df1b36;--ui-shadow:none}
+html body.workspace-sidebar{--cw-gutter:40px;--banner-label-top:43px;--ui-ink:#202124;--ui-muted:#686c73;--ui-line:#dde0e4;--ui-red:#df1b36;--ui-shadow:none}
 html body.workspace-sidebar:not(.is-home){background:#fff!important;color:#202124}
 html body.workspace-sidebar:not(.is-home)::before,html body.workspace-sidebar:not(.is-home)::after{display:none}
 html body.workspace-sidebar .gnb{background:#fff;border-color:#e4e5e7;box-shadow:none;backdrop-filter:none}
@@ -16,7 +16,8 @@ html body.workspace-sidebar:not(.is-home) #layout{padding:0 var(--cw-gutter)!imp
 html body.workspace-sidebar:not(.is-home) #content{max-width:none!important;min-width:0}
 html body.workspace-sidebar .cp-page{--cp-red:#df1b36;--cp-ink:#202124;--cp-muted:#686c73;--cp-line:#dde0e4;color:#202124;max-width:none}
 /* Every research route shares a compact version of the homepage photograph. */
-html body.workspace-sidebar .cp-page .cp-hero{position:relative;isolation:isolate;overflow:hidden;text-align:left;min-height:266px;padding:49px var(--cw-gutter) 44px;margin:0 calc(-1 * var(--cw-gutter)) 34px;background:#171d23;display:flex;flex-direction:column;justify-content:center;border:0;border-radius:0;box-sizing:border-box}
+html body.workspace-sidebar .cp-page .cp-hero,
+html body.workspace-sidebar .gx-hero{position:relative;isolation:isolate;overflow:hidden;text-align:left;min-height:266px;padding:49px var(--cw-gutter) 44px;margin:0 calc(-1 * var(--cw-gutter)) 34px;background:#171d23;display:flex;flex-direction:column;justify-content:center;border:0;border-radius:0;box-sizing:border-box}
 html body.workspace-sidebar .cp-page .cp-hero:before{content:'';position:absolute;inset:0;z-index:-2;background:url('/static/img/gpu-datacenter-hero.jpg') 76% 48%/cover no-repeat;opacity:.7}
 html body.workspace-sidebar .cp-page .cp-hero:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#11171eea 15%,#11171eb3 52%,#11171e15)}
 html body.workspace-sidebar .cp-page .cp-hero .cp-eyebrow{display:flex;align-items:center;gap:12px;color:#fff;font-size:14px;font-weight:400;letter-spacing:.045em;margin:0 0 16px}
@@ -107,7 +108,7 @@ html body.workspace-data .notice{background:#f5f6f7;font-size:14px;line-height:1
 html body.workspace-sidebar:not(.is-home) #band{background:#171d23 url('/static/img/gpu-datacenter-hero.jpg') 75% 48%/cover;position:relative;isolation:isolate;margin-bottom:32px;border:0}
 html body.workspace-sidebar:not(.is-home) #band:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#11171ef0 10%,#11171eb3 55%,#11171e30)}
 html body.workspace-sidebar:not(.is-home) .band-in{max-width:none;padding:0!important;margin:0;display:block}
-html body.workspace-sidebar:not(.is-home) .band-title{padding:43px var(--cw-gutter)!important;margin:0!important;min-height:255px;box-sizing:border-box;border:0!important;background:none!important;border-radius:0;box-shadow:none}
+html body.workspace-sidebar:not(.is-home) .band-title{padding:var(--banner-label-top) var(--cw-gutter)!important;margin:0!important;min-height:255px;box-sizing:border-box;border:0!important;background:none!important;border-radius:0;box-shadow:none}
 html body.workspace-sidebar:not(.is-home) .band-title #portalVisual{display:none}
 html body.workspace-sidebar:not(.is-home) .band-title .page-eyebrow{color:#fff;font-size:14px;letter-spacing:.04em;display:flex;align-items:center;gap:12px;margin:0 0 15px}
 html body.workspace-sidebar:not(.is-home) .band-title .page-eyebrow:before{content:'';width:25px;height:2px;background:#f52c48}
@@ -116,7 +117,7 @@ html body.workspace-sidebar:not(.is-home) .band-title #pageDesc{color:#e4e6e9;fo
 html body.workspace-sidebar:not(.is-home) .band-title :is(.page-data,.page-data>summary,.portal-guide-button){color:#e1e4e9;font-size:13px}
 html body.workspace-sidebar:not(.is-home) .band-title .band-meta{background:#fff;color:#354050;padding:15px;border-radius:0}
 html body.workspace-sidebar:not(.is-home) .crumbs{padding-left:var(--cw-gutter);font-size:12px}
-body[data-page="forecast"] #crumbs{display:none}
+body:is([data-page="forecast"],[data-page="agent"]) #crumbs{display:none}
 html body.workspace-sidebar:not(.is-home) :is(.card,.panel,.mv-controls,.mc-panel,.review-panel,.review-card,.fav-provider,.agent-panel,.kpis,.kpi,.mc-kpis,.display-settings,.mv-note,.v02-warning,.v02-fx){border-radius:0!important;box-shadow:none!important;border-color:#dfe2e7}
 html body.workspace-sidebar:not(.is-home) :is(.card,.panel,.mc-panel,.fav-provider){border-top:2px solid #313943;background:#fff}
 html body.workspace-sidebar:not(.is-home) :is(.mv-controls,.review-flow a){background:#fff;border:1px solid #dfe2e7;border-radius:0;box-shadow:none;padding:24px}
@@ -160,13 +161,19 @@ html body.workspace-sidebar:not(.is-home) .main-footer{color:#747b84;border-colo
     to{transform:translateX(0) scale(1.02)}
   }
 }
+/* Place the page label at the same inset as the forecast banner. */
+html body.workspace-sidebar :is(.cp-page .cp-hero,.gx-hero):has(> .banner-label){justify-content:flex-start;padding-top:var(--banner-label-top)}
+html body.workspace-sidebar .banner-label{display:flex;align-items:center;gap:12px;margin:0 0 15px;color:#667686;font-size:12px;font-weight:500;letter-spacing:normal;line-height:1.7}
+html body.workspace-sidebar .banner-label::before{content:'';flex:0 0 25px;height:2px;background:#f52c48}
+html body.workspace-sidebar .hc-hero>.banner-label{position:absolute;top:var(--banner-label-top);left:var(--cw-gutter);z-index:1}
 /* A restrained entrance, with the OS reduced-motion preference respected. */
 @media(prefers-reduced-motion:no-preference){html body.workspace-sidebar .polish-enter{animation:corporate-enter .6s cubic-bezier(.2,.65,.2,1) both;animation-delay:var(--polish-delay,0ms)}@keyframes corporate-enter{from{opacity:.3;translate:0 12px}to{opacity:1;translate:0 0}}}
 @media(prefers-reduced-motion:reduce){html body.workspace-sidebar .polish-enter{animation:none}}
 @media(max-width:1100px){html body.workspace-sidebar{--cw-gutter:28px}html body.workspace-sidebar .cp-page .rw-catalog-top{grid-template-columns:1fr 1fr;gap:20px}html body.workspace-sidebar .cp-page .rw-catalog-trend{padding:18px 15px 12px}html body.workspace-sidebar .cp-page .cp-overview>div{padding-inline:18px}html body.workspace-sidebar .cp-page .rw-pair-card{padding:20px}}
 @media(max-width:760px){
- html body.workspace-sidebar{--cw-gutter:22px}
- html body.workspace-sidebar .cp-page .cp-hero{min-height:245px;padding-block:38px;margin-bottom:28px}
+ html body.workspace-sidebar{--cw-gutter:22px;--banner-label-top:35px}
+ html body.workspace-sidebar .cp-page .cp-hero,
+html body.workspace-sidebar .gx-hero{min-height:245px;padding-block:38px;margin-bottom:28px}
  html body.workspace-sidebar .cp-page .cp-hero h1{font-size:34px}
  html body.workspace-sidebar .cp-page .cp-hero>p:last-child{font-size:15px;max-width:500px}
  html body.workspace-sidebar .cp-page .rw-catalog-top{grid-template-columns:1fr;gap:10px;padding-block:25px}
@@ -187,7 +194,7 @@ html body.workspace-sidebar:not(.is-home) .main-footer{color:#747b84;border-colo
  html body.workspace-sidebar .cp-page .cp-explorer .cp-advanced>summary{position:static}
  html body.workspace-sidebar .cp-page :is(.rw-chart-card,.discount-comparison){padding:20px 15px}
  html body.workspace-sidebar .cp-page .rw-pair-grid{grid-template-columns:1fr}
- html body.workspace-sidebar:not(.is-home) .band-title{min-height:235px;padding-block:35px!important}
+ html body.workspace-sidebar:not(.is-home) .band-title{min-height:235px;padding-block:var(--banner-label-top)!important}
  html body.workspace-sidebar:not(.is-home) .band-title :is(h1,#pageTitle){font-size:33px}
  html body.workspace-sidebar:not(.is-home) .band-title #pageDesc{font-size:15px}
  html body.workspace-sidebar:not(.is-home) :is(.mv-controls,.review-flow a){padding:18px}

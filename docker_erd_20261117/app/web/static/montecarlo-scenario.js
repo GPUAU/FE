@@ -297,7 +297,7 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
     <div class="review-result-head"><h2>판매자 관점의 계약 판단</h2><div class="mfs-v-actions"><button type="button" id="mfsCopy" disabled>요약 복사</button><button type="button" id="mfsEvidence">산출 근거 · 출처</button></div></div>
     <div class="mfs-v-head"><span class="mfs-v-badge" id="mfsBadge" data-k="idle">계산 중</span><div class="mfs-v-titles"><h3 id="mfsPosTitle">제안가를 검토하고 있습니다</h3><p id="mfsWin"></p><p id="mfsNext" hidden></p></div></div>
     <div class="mfs-v-grid">
-     <div class="mfs-v-cell"><div class="mfs-v-label">시장가 판매 대비 추가 매출<i>중앙값</i></div><strong id="mfsG50">—</strong><div class="mfs-v-sub"><span class="mfs-krw" id="mfsK50" hidden></span><span id="mfsGRange">매달 시장가로 팔 때보다 더 받는 매출</span><span id="mfsGMeta">${M}개월 누적 · 총매출·이익 아님</span><span class="mfs-fx" id="mfsFxNote" hidden></span></div></div>
+     <div class="mfs-v-cell"><div class="mfs-v-label">시장가 판매 대비 매출 차이 <span class="mfs-tip" tabindex="0" role="img" aria-label="같은 GPU를 같은 시간만큼 판매한다고 가정해, 고정가 계약 매출에서 매월 시장가로 판매했을 때의 매출을 뺀 값입니다. 원가는 반영하지 않습니다." title="같은 GPU를 같은 시간만큼 판매한다고 가정해, 고정가 계약 매출에서 매월 시장가로 판매했을 때의 매출을 뺀 값입니다. 원가는 반영하지 않습니다.">ⓘ</span><i id="mfsG50Sub">${M}개월 누적 · ${N.toLocaleString()}개 시나리오 중앙값</i></div><strong id="mfsG50">—</strong><div class="mfs-v-sub"><span class="mfs-krw" id="mfsK50" hidden></span><span id="mfsGRange">매달 시장가로 팔 때보다 더 받는 매출</span><span id="mfsGMeta">${M}개월 누적 · 총매출·이익 아님</span><span class="mfs-fx" id="mfsFxNote" hidden></span></div></div>
      <div class="mfs-v-cell"><div class="mfs-v-label">고정계약 IRR</div><strong id="reviewFixed">—</strong><div class="mfs-v-sub" id="reviewTarget"></div></div>
      <div class="mfs-v-cell is-main"><div class="mfs-v-label">향후 ${M}개월 시장 단가 대비<i>판정 기준</i></div><strong id="mfsRank">—</strong><div class="mfs-v-sub" id="mfsRankSub"><span>상위 50% 이내면 고정가 유리</span><span>상위 25% 이내면 매우 유리</span></div></div>
     </div>
@@ -315,14 +315,14 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
    <button type="button" role="tab" data-tab="cmp" aria-selected="true">3년·5년 비교</button><button type="button" role="tab" data-tab="tier" aria-selected="false">사업자 유형별 비교</button><button type="button" role="tab" data-tab="risk" aria-selected="false">리스크·수익성</button></div>
    <div class="mfs-panel" data-panel="cmp">
      <div class="mfc-table-heading"><h3>계약 기간 비교 · 3년 vs 5년</h3><small>네오클라우드 기준 · 계약 기간별 개별 산출</small></div>
-     <div class="mf-table-wrap"><table><thead><tr><th>계약 기간</th><th>제안가 (네오클라우드 시세 중앙값)</th><th>시장 단가 대비 (비싼 순)</th><th>추가 매출 중앙값</th><th>연평균</th><th>하위 10%</th><th>유리한 시나리오</th></tr></thead><tbody id="mfsTermRows">
+     <div class="mf-table-wrap"><table><thead><tr><th>계약 기간</th><th>제안가 (네오클라우드 시세 중앙값)</th><th>시장 단가 대비 (비싼 순)</th><th>매출 차이 중앙값</th><th>연평균</th><th>하위 10%</th><th>유리한 시나리오</th></tr></thead><tbody id="mfsTermRows">
      ${[36,60].map(m=>{const r=TERMCMP[m];return `<tr data-term="${m}"${m===M?' class="is-selected"':''}><td><b>${m/12}년</b> <small>${m}개월 · ${ym(m)} 만료</small></td><td>${r?money(r.c):'—'}</td><td>${r?rank(r.pos):'—'}</td><td>${r?smil(r.g50):'—'}</td><td>${r?smil(r.g50/(m/12)):'—'}</td><td>${r?smil(r.g10):'—'}</td><td>${r?pct(r.win):'—'}</td></tr>`;}).join('')}
      </tbody></table></div>
      <p class="mfc-table-foot">5년 제안가는 36개월 네오클라우드 시세 중앙값에 60개월 할인율(STN 기준, −13%)을 반영한 환산값입니다.${MODEL==='B300'?' 2027년 AI 팩토리 가동 후 베라루빈 전환이 가능해진 뒤에도 B300 약정이 유지되는 기간을 함께 검토하세요.':''}</p>
    </div><div class="mfs-panel" data-panel="tier" hidden>
      <div class="mfs-v-cell" id="mfsGuardCell"><div class="mfs-v-label">다른 사업자 견적과 비교<i>참고</i></div><strong id="mfsGuard">—</strong><div class="mfs-v-sub" id="mfsGuardSub">—</div></div>
      <div class="mfc-table-heading mfs-gap"><h3>사업자 유형별 비교</h3><small>모두 GPUaaS 사업자 · 운영 형태별로 나눔 · 제안가 ${money(CONTRACT)} 동일 적용 · 행 클릭 시 해당 유형 기준으로 전환</small></div>
-     <div class="mf-table-wrap"><table><thead><tr><th>사업자 유형</th><th>사례</th><th>시세 중앙값</th><th>제안가 − 시세</th><th>시장 단가 대비 (비싼 순)</th><th>추가 매출 중앙값</th><th>유리한 시나리오</th></tr></thead><tbody id="mfsTierRows">
+     <div class="mf-table-wrap"><table><thead><tr><th>사업자 유형</th><th>사례</th><th>시세 중앙값</th><th>제안가 − 시세</th><th>시장 단가 대비 (비싼 순)</th><th>매출 차이 중앙값</th><th>유리한 시나리오</th></tr></thead><tbody id="mfsTierRows">
      ${TIERS.map(t=>{const b=med(termPts(t.pts)),r=RES[t.id];return `<tr data-tier="${t.id}"${t.id===TIER?' class="is-selected"':''}><td><b>${t.name}</b> <small>${t.desc}</small></td><td>${t.pts.length}곳</td><td>${money(b)}</td><td>${CONTRACT-b>=0?'+':'−'}${money(Math.abs(CONTRACT-b))}</td><td>${r?rank(r.SIM.pos):'—'}</td><td>${r?smil(r.SIM.g50):'—'}</td><td>${r?pct(r.SIM.win):'—'}</td></tr>`;}).join('')}
      </tbody></table></div>
     </div>
@@ -331,13 +331,13 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
    <section class="mfs-irr" id="mfsIrr"></section>
      <div class="mfc-table-heading"><h3>연차별 위치</h3><small>각 연도 12개월 평균 시장 단가 대비 제안가</small></div>
      <div class="mfs-years" id="mfsYears">${[...Array(YR).keys()].map(y=>`<div><span>${y+1}년차 <small>${ym(y*12+1)}~${ym(y*12+12)}</small></span><strong>—</strong><em>—</em><small>시장 단가 하위 10%~상위 10% · 중앙값</small></div>`).join('')}</div>
-     <div class="mfc-table-heading mfs-gap"><h3>추가 매출 분포</h3><small>시나리오 ${N.toLocaleString()}개 · 0 초과 시 시장가 대비 매출 증가 <button type="button" id="mfsCsv" class="mfs-link" ${SIM?'':'disabled'}>시나리오별 CSV ↓</button></small></div>
+     <div class="mfc-table-heading mfs-gap"><h3>매출 차이 분포</h3><small>시나리오 ${N.toLocaleString()}개 · 0 초과 시 시장가 대비 매출 증가 <button type="button" id="mfsCsv" class="mfs-link" ${SIM?'':'disabled'}>시나리오별 CSV ↓</button></small></div>
      <div class="mf-canvas-wrap mfs-hist"><canvas id="mfsHist"></canvas><div class="mfs-hist-empty" ${SIM?'hidden':''}>시뮬레이션 실행 후 표시됩니다</div></div>
      <div class="mfc-table-heading mfs-gap"><h3>가정별 민감도</h3><small>인하 시점·폭 조합별 ${M}개월 평균 단가 대비 제안가 (월별 변동 제외)</small></div>
      <div class="mf-table-wrap"><table><thead><tr><th>${MD.whenCol}</th>${SIZES.map(s=>`<th>${MODEL} ${pct(s)} 하락</th>`).join('')}</tr></thead><tbody>
      ${TIMES.map(t=>`<tr${t===T?' class="is-selected"':''}><td><b>${t}개월 뒤</b> <small>${ym(t)}</small></td>${SIZES.map(s=>{const av=(Math.min(t,M)*BASE+Math.max(0,M-t)*BASE*(1-s))/M,d=CONTRACT/av-1;return `<td class="${t===T&&s===S?'mfs-cell-pick':''}"><b>${d>=0?'+':'−'}${Math.abs(Math.round(d*100))}%</b> <small>시장 평균 ${money(av)} · ${smil(kept(t,s))}</small></td>`;}).join('')}</tr>`).join('')}
      </tbody></table></div>
-     <p class="mfc-table-foot">굵은 %는 제안가가 그 가정의 시장 평균 단가보다 얼마나 높은지, 옆 금액은 시장가 판매 대비 추가 매출입니다. 결론을 가장 크게 바꾸는 가정은 계약 기간 안에 인하가 없는 경우의 비중이며, 위 '불리해지는 조건'에서 확인할 수 있습니다.</p>
+     <p class="mfc-table-foot">굵은 %는 제안가가 그 가정의 시장 평균 단가보다 얼마나 높은지, 옆 금액은 시장가 판매 대비 매출 차이입니다. 결론을 가장 크게 바꾸는 가정은 계약 기간 안에 인하가 없는 경우의 비중이며, 위 '불리해지는 조건'에서 확인할 수 있습니다.</p>
     </div>
    </section>
    </div>
@@ -382,13 +382,12 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
      <p>온디맨드 상품이 처음 잡히는 날이 가격 인하의 기준점(0개월)입니다.</p></section>`:assumeSection()}
     <section><h4>계산 방법</h4>
      <ol class="mfs-steps">
-      <li><b>월별 등락</b> ${volModel()} 온디맨드 공개 가격 이력(GetDeploying, 2025.12~2026.11 월별 중앙값)의 월별 변동 폭에서 추세를 빼고 무작위로 다시 뽑아 매달 가격이 흔들리게 합니다. 모델마다 실제로 출렁인 정도가 달라(추세를 뺀 월 변화율 표준편차 H100 3.7% · B300 5.4% · B200 6.1%) 예측 범위 폭도 달라집니다.${volModel()!==MODEL?` 연결된 백엔드가 모델 선택을 지원하지 않아 이번 계산은 B300 이력을 썼습니다.`:''}</li>
-      <li><b>오를지·내릴지</b> 시나리오마다 인하 전 상승 여부(${pct(P_UP)})와 계약 기간 안에 인하 없음(${pct(P_NONE)})을 뽑고, 인하가 있으면 시점을 ${TIME_TRI[0]}~${TIME_TRI[2]}개월 사이에서 뽑습니다.</li>
-      <li><b>하락 폭</b> 성능당 가격 차이(${pct(SIZE_TRI[0])}~${pct(SIZE_TRI[2])})에서 시나리오마다 뽑습니다.</li>
-      <li><b>판정</b> 시나리오마다 ${M}개월 평균 시장 단가를 구하고, 제안가가 비싼 순으로 상위 몇 %인지(제안가보다 비싼 시나리오 비율) 정합니다. 중앙값 이상이면 고정가 유리, 상위 25% 이내면 매우 유리, 중앙값 미만이면 고정가 불리입니다.</li>
-      <li><b>추가 매출</b> (제안가 − 시장가) × 과금 시간(가동률 반영) × ${GPUS}장을 ${M}개월 누적합니다(현재가치 할인 미적용).</li>
-      <li><b>가격 이력 출처</b> 차트 왼쪽 이력과 월별 등락 폭은 GetDeploying GPU rental price history(<a href="https://getdeploying.com/gpus" target="_blank" rel="noopener">getdeploying.com/gpus</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>)의 ${MODEL} 공개 데이터(3년 약정 주간 중앙값)입니다. 팀 수집 API에 ${MODEL} 약정가 이력이 쌓이면 차트 왼쪽은 수집 시세로 바뀝니다.</li>
-      <li><b>재현성</b> 난수 시드를 ${SEED}로 고정해, 같은 조건·같은 시나리오 수(지금 ${N.toLocaleString()}개)면 누가 언제 돌려도 같은 결과가 나옵니다. 시나리오 수와 시드는 요약 복사 문단에 자동으로 기록됩니다. 계산 엔진: 백엔드 몬테카를로 <span id="mfsEngine">${esc2(META?.algorithmVersion||'—')}</span>.</li>
+      <li><b>월별 시장가 변동</b> ${volModel()} 온디맨드 공개 가격의 월별 중앙값(2025년 12월~2026년 11월)을 사용합니다. 과거 월간 변화율에서 평균 추세를 빼고, 남은 등락을 다시 뽑아 각 시나리오의 월별 가격에 반영합니다(등락 크기는 과거의 ${Math.round(VOL*100)}%로 반영). 과거 등락 폭이 큰 모델일수록 같은 조건에서 시뮬레이션 범위도 넓어집니다(추세를 뺀 월 변화율 표준편차 H100 3.7% · B300 5.4% · B200 6.1%).${volModel()!==MODEL?` 연결된 백엔드가 모델 선택을 지원하지 않아 이번 계산은 B300 이력을 썼습니다.`:''}</li>
+      <li><b>가격 인하 시점과 폭</b> 시나리오마다 인하 전에 가격이 오르는 경우(기본 확률 ${pct(P_UP)}, 상승 폭 ${Math.round(UP_TRI[0]*100)}~${pct(UP_TRI[2])}, 3개월에 걸쳐 오른 뒤 인하 전까지 유지)와 계약 기간 중 가격이 내려가지 않는 경우(${pct(P_NONE)})를 반영합니다. 인하가 있는 시나리오에서는 ${TIME_TRI[0]}~${TIME_TRI[2]}개월 사이에서 인하 시점을, ${Math.round(SIZE_TRI[0]*100)}~${pct(SIZE_TRI[2])} 범위에서 인하 폭을 뽑습니다.</li>
+      <li><b>고정가 계약 판정</b> 시나리오마다 ${M}개월 평균 시장 단가를 구해 제안가와 비교합니다. 예를 들어 제안가가 시나리오의 89%에서 평균 시장 단가보다 높았다면, 같은 수량과 시간으로 판매할 때 그 89%에서 고정가 계약의 매출이 더 높습니다. 제안가가 평균 시장 단가 분포의 상위 25%에 들면 '매우 유리', 그 아래에서 중앙값 이상이면 '유리', <b>중앙값 미만이면 '불리'</b>로 표시합니다.</li>
+      <li><b>시장가 판매 대비 매출 차이</b> 매달 <b>(고정 계약 단가 − 해당 월 시장 단가) × 월 판매 GPU·시간</b>을 계산해 ${M}개월간 더합니다. GPU ${GPUS}장, 월 730시간, 가동률 ${Math.round(UTIL*100)}%라면 월 판매량은 ${Math.round(GPUS*730*UTIL).toLocaleString()} GPU·시간입니다. 양수는 고정가 계약의 매출이 더 높았다는 뜻이고, 음수는 시장가 판매의 매출이 더 높았다는 뜻입니다. 원가와 현재가치 할인은 반영하지 않습니다.</li>
+      <li><b>가격 데이터 출처</b> 차트 왼쪽은 팀이 수집한 ${MODEL} 약정가 이력을 보여줍니다. 팀 수집 이력이 부족하면 GetDeploying의 ${MODEL} 3년 약정 주간 중앙값을 사용합니다. 시뮬레이션의 월별 등락은 GetDeploying의 ${volModel()} 온디맨드 월별 중앙값으로 계산합니다. <a href="https://getdeploying.com/gpus" target="_blank" rel="noopener">GetDeploying GPU 가격 이력</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></li>
+      <li><b>결과 재현</b> 같은 가격 데이터, 계산 엔진 버전, 입력 조건, 시나리오 수, 난수 시드를 사용하면 같은 결과를 얻습니다. 현재 설정은 ${N.toLocaleString()}개 시나리오, 시드 <code>${SEED}</code>, <b>엔진 <code id="mfsEngine">${esc2(META?.algorithmVersion||'실행 후 표시')}</code></b>입니다. 시나리오 수와 시드는 요약을 복사할 때 함께 기록됩니다.</li>
      </ol></section>
    </aside></div>
   </div>`;
@@ -418,7 +417,7 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
      filter:it=>it.datasetIndex===(it.dataIndex<HO?5:SIM?2:3)&&it.raw!=null,
      callbacks:{title:it=>{if(!it.length)return '';const i=it[0].dataIndex,o=i-HO;return o<0?`${labels[i]} 주 · ${HIST.status==='public'?'공개 시세 이력':'수집 시세'}`:`${labels[i]} · ${o===0?'오늘':`${o}개월 뒤`}`;},
       label:c=>{const i=c.dataIndex,o=i-HO;if(o<0)return HIST.status==='public'?[`3년 약정 중앙값 ${money(c.raw)}${M===60?' (5년 환산)':''}`,`사업자 ${H[i].n}곳 · GetDeploying 공개 이력`]:[`수집 시세 중앙값 ${money(c.raw)}`,`약정 상품 ${H[i].n}개 · ${YR}년 약정가로 환산`];
-       const rows=[];if(SIM){const m=SIM.p50[o],d=CONTRACT-m;rows.push(`시장가 중앙값 ${money(m)}  (범위 ${money(SIM.p10[o])}~${money(SIM.p90[o])})`);if(o>0)rows.push(`제안가 ${money(CONTRACT)} · 시장가보다 ${money(Math.abs(d))} ${d>=0?'높음 → 추가 매출':'낮음 → 덜 버는 달'}`);else rows.push(`제안가 ${money(CONTRACT)}`);}
+       const rows=[];if(SIM){const m=SIM.p50[o],d=CONTRACT-m;rows.push(`시장가 중앙값 ${money(m)}  (범위 ${money(SIM.p10[o])}~${money(SIM.p90[o])})`);if(o>0)rows.push(`제안가 ${money(CONTRACT)} · 시장가보다 ${money(Math.abs(d))} ${d>=0?'높음 → 시장가보다 더 받는 달':'낮음 → 덜 버는 달'}`);else rows.push(`제안가 ${money(CONTRACT)}`);}
        else rows.push(`제안가 ${money(CONTRACT)}`);if(o>0)rows.push(`최악의 경우 ${money(risePath()[o])}`);return rows;}}}},
     scales:{x:{grid:{display:false},border:{color:'#dfe3e9'},ticks:{autoSkip:false,maxRotation:0,color:'#8a94a3',font:{size:11,family:FONT},callback:v=>v===0&&HO?[HIST.status==='public'?'공개 이력':'수집 이력',labels[0]]:ticks.has(offs[v])?[ticks.get(offs[v]),labels[v]]:''}},y:{...yRange(),grid:{color:'#f1f3f6',drawTicks:false},border:{display:false},ticks:{color:'#8a94a3',padding:8,font:{size:11,family:FONT},stepSize:1,callback:v=>'$'+v.toFixed(0)}}}}}));
   const cnt=Array(HB).fill(0);
@@ -426,9 +425,9 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
   charts.push(new Chart($('mfsHist'),{type:'bar',data:{labels:mids.map(v=>smil(v)),datasets:[{data:cnt.slice(),backgroundColor:mids.map(v=>v>0?'rgba(234,0,44,.55)':'rgba(102,120,141,.45)'),borderWidth:0,barPercentage:1,categoryPercentage:.96}]},
    plugins:[{id:'pz',afterDatasetsDraw(ch){const {ctx,chartArea:a,scales}=ch;if(!SIM)return;const ends=[],MK=[[SIM.g10,'하위 10%'],[SIM.g50,'중앙값'],[SIM.g90,'상위 10%']],PX=v=>scales.x.getPixelForValue((v-HLO)/HW-.5);ctx.save();ctx.setLineDash([4,3]);ctx.strokeStyle='#262d38';MK.forEach(([v])=>{const x=PX(v);ctx.beginPath();ctx.moveTo(x,a.top);ctx.lineTo(x,a.bottom);ctx.stroke();});ctx.restore();MK.forEach(([v,k])=>{const x=PX(v);ctx.save();ctx.font='11px sans-serif';const t=`${k} ${smil(v)}`,w=ctx.measureText(t).width;let row=0;while(ends[row]!=null&&ends[row]>x-2)row++;ends[row]=x+5+w;const y=a.top+12+row*15;ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(x+2,y-11,w+6,14);ctx.fillStyle='#262d38';ctx.fillText(t,x+5,y);ctx.restore();});}}],
    options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:{callbacks:{
-     title:it=>{const i=it[0].dataIndex;return `추가 매출 ${smil(HLO+HW*i)} ~ ${smil(HLO+HW*(i+1))}`;},
+     title:it=>{const i=it[0].dataIndex;return `매출 차이 ${smil(HLO+HW*i)} ~ ${smil(HLO+HW*(i+1))}`;},
      label:c=>`시나리오 비율: ${c.raw.toFixed(1)}% (${Math.round(c.raw/100*(SIM?SIM.n:0)).toLocaleString()}개)`,
-     footer:it=>{const i=it[0].dataIndex;return HLO+HW*(i+1)<=0?'이 시나리오들은 시장가 판매보다 매출이 적습니다.':'이 시나리오들은 시장가 판매보다 매출이 많습니다.';}}}},scales:{x:{grid:{display:false},ticks:{color:'#7b8594',maxRotation:0,autoSkip:true,maxTicksLimit:8},title:{display:true,text:`시장가 판매 대비 추가 매출 (${M}개월 누적)`,color:'#7b8594',font:{size:11}}},y:{min:0,max:20,grid:{color:'#edf0f4'},border:{display:false},ticks:{color:'#7b8594',callback:v=>`${v}%`},title:{display:true,text:'시나리오 비율',color:'#7b8594',font:{size:11}}}}}}));
+     footer:it=>{const i=it[0].dataIndex;return HLO+HW*(i+1)<=0?'이 시나리오들은 시장가 판매보다 매출이 적습니다.':'이 시나리오들은 시장가 판매보다 매출이 많습니다.';}}}},scales:{x:{grid:{display:false},ticks:{color:'#7b8594',maxRotation:0,autoSkip:true,maxTicksLimit:8},title:{display:true,text:`시장가 판매 대비 매출 차이 (${M}개월 누적)`,color:'#7b8594',font:{size:11}}},y:{min:0,max:20,grid:{color:'#edf0f4'},border:{display:false},ticks:{color:'#7b8594',callback:v=>`${v}%`},title:{display:true,text:'시나리오 비율',color:'#7b8594',font:{size:11}}}}}}));
    }
  function update(){
   SIM=stats();document.querySelectorAll('#v-forecast .mfs-empty,#v-forecast .mfs-hist-empty').forEach(e=>e.hidden=true);{const c=$('mfsCsv');if(c)c.disabled=false;const e=$('mfsEngine');if(e&&META?.algorithmVersion)e.textContent=META.algorithmVersion;}const [main,hist]=charts;const n=SIM.n;
@@ -445,7 +444,7 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
    $('mfsRank').innerHTML=`${rank(SIM.pos)} <small>(비싼 순)</small>`;
    $('mfsRankSub').innerHTML=`<span>시장 중앙값 ${money(SIM.avg50)}보다 ${Math.abs(Math.round(d*100))}% ${d>=0?'높음':'낮음'}</span><span>비교 기준 ${esc2(tierOf(TIER).name)} 사업자</span>`;
    $('mfsYears').querySelectorAll(':scope>div').forEach((el,i)=>{const y=SIM.years[i];if(!y)return;el.querySelector('strong').textContent=rank(y.pos);el.querySelector('em').textContent=`${money(y.p10)}~${money(y.p90)} · ${money(y.p50)}`;el.classList.toggle('is-low',y.pos<0.5);});}
-  $('mfsG50').textContent=smil(SIM.g50);$('mfsWin').innerHTML=`시나리오 ${n.toLocaleString()}개 중 <b>${pct(SIM.win)}</b>에서 시장가 판매보다 유리 · <span class="mfs-nw">불리한 경우(하위 10%) <b>${smil(SIM.g10)}</b></span>`;$('mfsGRange').textContent=`범위 ${smil(SIM.g10)} ~ ${smil(SIM.g90)}`;$('mfsGMeta').textContent=`하위~상위 10% · ${GPUS}장 · 가동률 ${Math.round(UTIL*100)}%`;krwRefresh();
+  $('mfsG50').textContent=smil(SIM.g50);{const z=$('mfsG50Sub');if(z)z.textContent=`${M}개월 누적 · ${SIM.n.toLocaleString()}개 시나리오 중앙값`;}$('mfsWin').innerHTML=`시나리오 ${n.toLocaleString()}개 중 <b>${pct(SIM.win)}</b>에서 시장가 판매보다 유리 · <span class="mfs-nw">불리한 경우(하위 10%) <b>${smil(SIM.g10)}</b></span>`;$('mfsGRange').textContent=`범위 ${smil(SIM.g10)} ~ ${smil(SIM.g90)}`;$('mfsGMeta').textContent=`하위~상위 10% · ${GPUS}장 · 가동률 ${Math.round(UTIL*100)}%`;krwRefresh();
  }
  async function run(){if(running)return;if(!readInputs())return;$('v-forecast').querySelector('.mfs').dataset.results='ready';running=true;for(const k in RES)delete RES[k];for(const k in TERMCMP)delete TERMCMP[k];tierRows();termRows();resetAcc();SIM=null;
   const btn=$('mfsRun');$('mfsOverlay').hidden=true;$('mfsProg').classList.add('is-on');$('v-forecast').querySelector('.review-fields').inert=true;$('v-forecast').querySelector('.review-extras').inert=true;btn.innerHTML='계산 중…';btn.disabled=true;
@@ -488,7 +487,25 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
  function tierRows(){const tb=$('mfsTierRows');if(!tb)return;tb.querySelectorAll('tr').forEach(tr=>{const r=RES[tr.dataset.tier];if(r){tr.children[4].textContent=rank(r.SIM.pos);tr.children[5].textContent=smil(r.SIM.g50);tr.children[6].textContent=pct(r.SIM.win);}});}
  function switchTier(id){if(running||id===TIER)return;setTier(id);const r=RES[id];if(r){ACC.paths=r.ACC.paths;ACC.gains=r.ACC.gains;ACC.times=r.ACC.times;SIM=r.SIM;}else{ACC.paths=[];ACC.gains=[];ACC.times=[];SIM=null;}mount();}
  function renderGuard(price){const g=guard(price),c=$('mfsGuardCell');if(!c)return;c.dataset.k=g.k;$('mfsGuard').textContent=g.t;$('mfsGuardSub').innerHTML=g.s.split(' · ').map(x=>`<span>${esc2(x)}</span>`).join('');}
- function summary(){const v=verdictOf(SIM.pos),g=guard(CONTRACT),k=eok(SIM.g50);return [`[${MODEL} ${YR}년 장기 고정가 검토] 제안가 ${money(CONTRACT)} / GPU·시간 · 판정: ${v.b}`,`- ${v.t}. ${nextStep(SIM.pos,CONTRACT)}`,`- 향후 ${M}개월 시장 단가 대비: ${rank(SIM.pos)} (비싼 순) · 시장 평균 단가 중앙값 ${money(SIM.avg50)} (하위 10% ${money(SIM.avg10)} ~ 상위 10% ${money(SIM.avg90)}) · ${tierOf(TIER).name} 기준`,`- 네오클라우드(GPU 전문) 사업자 견적과 비교: ${g.t} (${g.s})`,`- 불리해지는 조건: ${flipLine()}`,`- 시나리오 ${SIM.n.toLocaleString()}개 중 ${pct(SIM.win)}에서 시장가 판매보다 유리`,`- 시장가 판매 대비 추가 매출 (${GPUS}장 · 가동률 ${Math.round(UTIL*100)}% · ${M}개월 누적): 중앙값 ${smil(SIM.g50)}${k?` (${k})`:''} · 하위 10% ${smil(SIM.g10)}`,`- 가정: 계약 기간 안에 인하가 없는 경우 ${pct(P_NONE)} · 인하 시점 ${TIME_TRI[0]}~${TIME_TRI[2]}개월(유력 ${TIME_TRI[1]}개월) · 인하 폭 ${pct(SIZE_TRI[0])}~${pct(SIZE_TRI[2])} · 선상승 확률 ${pct(P_UP)}(유력 폭 +${pct(UP_TRI[1])}, 최대 +${pct(UP_TRI[2])}) · 시나리오 ${SIM.n.toLocaleString()}개 · 시드 ${SEED}`,...(()=>{const f=flipPoint(),rs=riseStats();return [`- 반대 상황: ${f==null?'판정 기준점 계산 불가':f.flip===0?'인하 시나리오에서도 고정가 불리':f.flip==null?'계약 기간 안에 인하가 없어도 고정가 유리':`계약 기간 안에 인하가 없는 경우가 ${pp(f.flip)}를 넘는다고 보면 고정가 불리 (모델 가정 ${pp(P_NONE)})`} · 최악의 경우(안 떨어지고 +${Math.round(riseG()*100)}% 오른 채 유지) 시장가 판매 대비 ${smil(rs.gain)}`];})(),...(irrOn()?(()=>{const fx=irrFixed(),mk=irrMarket(),mp=irrMinPrice();return [`- 수익성(IRR, ${YR}년, 목표 ${pctIrr(IRR_IN.tgt)}): 제안가 고정 시 ${pctIrr(fx)} · 시장가 판매 시 중앙값 ${mk?pctIrr(mk.p50):'—'}(목표 달성 시나리오 ${mk?pct(mk.hit):'—'}) · 목표 IRR 최저 제안가 ${money(mp)} (투자금 ${mil(IRR_IN.inv)}, 연 운영비 ${mil(IRR_IN.opex)}, 잔존가치 ${mil(IRR_IN.salv)})`];})():[]),`- 출처: GetDeploying 공개 가격 집계 (2026-11-28) · GetDeploying GPU rental price history (CC BY 4.0) · NVIDIA 공개 사양 · AWS 가격 인하 공지 (2025.06)${FX&&fxRate()!=null?` · ${fxNote()}`:''}`].join('\n');}
+ // 요약 복사: 보고서에 바로 붙일 수 있는 문단형(질문 제목 + 답)
+ const usdW=v=>{const a=Math.abs(v);return a>=1e8?`${(a/1e8).toFixed(1)}억 달러`:a>=1e4?`${Math.round(a/1e4).toLocaleString()}만 달러`:`${Math.round(a).toLocaleString()}달러`;};
+ function summary(){const C=CONTRACT,n=SIM.n.toLocaleString(),pts=termPts(TIERS[0].pts).map(q=>q[1]).sort((a,b)=>a-b),lo=pts[0],hi=pts[pts.length-1],md=med(termPts(TIERS[0].pts)),d=C/md-1;
+  const rec=SIM.win>=0.75?'추진할 만합니다':SIM.win>=0.5?'추진할 수 있지만, 불리해지는 경우를 함께 검토해야 합니다':'그대로 추진하기 어렵습니다. 제안가를 다시 검토하세요';
+  const inR=C>=lo-1e-9&&C<=hi+1e-9,medTxt=Math.abs(d)<0.005?'중앙값과 같습니다':`중앙값보다 ${pp(Math.abs(d))} ${d>0?'높습니다':'낮습니다'}`;
+  const L=[`${MODEL} ${YR}년 고정가 검토 — ${money(C)}/GPU·시간`,
+   `현재 가정에서는 ${MODEL} ${YR}년 계약을 ${money(C)}/GPU·시간에 ${rec}. 제안가는 ${TIERS[0].name} ${pts.length}곳의 비교 단가 범위인 ${money(lo)}~${money(hi)} ${inR?'안에 있고':'밖에 있고'}, ${medTxt}. 향후 ${M}개월을 시뮬레이션한 결과, ${n}개 시나리오 중 ${pct(SIM.win)}에서 고정가 계약의 매출이 시장가 판매보다 높았습니다.`,
+   `${YR}년 누적 매출 비교`,
+   `GPU ${GPUS}장을 **가동률 ${Math.round(UTIL*100)}%**로 ${M}개월간 판매한다고 가정하면, 고정가 계약의 매출은 중앙값 기준으로 시장가 판매보다 ${usdW(SIM.g50)} ${SIM.g50>=0?'높았습니다':'낮았습니다'}. 고정가에 가장 불리한 10%의 시나리오에서는 ${SIM.g10<0?`약 ${usdW(SIM.g10)} 이상 낮았습니다`:`그래도 약 ${usdW(SIM.g10)} 이상 높았습니다`}.`,
+   `시나리오별 ${M}개월 평균 시장가의 중앙값은 ${money(SIM.avg50)}/GPU·시간이었고, 가운데 80%는 ${money(SIM.avg10)}~${money(SIM.avg90)}에 분포했습니다.`,
+   '고정가 계약이 불리해지는 조건'];
+  const f=flipPoint(),rs=riseStats(),up=Math.round(riseG()*100);
+  L.push(`${M}개월 평균 시장가가 ${money(C)}을 넘으면 시장가 판매의 매출이 더 높습니다. 예를 들어 시장가가 ${up}% 오른 뒤 계약 종료까지 그 수준을 유지하면, 고정가 계약의 매출은 시장가 판매보다 ${usdW(rs.gain)} ${rs.gain<0?'낮아집니다':'높습니다'}.`);
+  if(f)L.push(`기본 계산은 **계약 기간 중 가격 인하가 없을 확률을 ${pp(P_NONE)}**로 둡니다. ${f.flip===0?'이 확률과 관계없이, 인하가 있는 시나리오에서도 고정가 계약의 매출이 더 낮습니다.':f.flip==null?'이 확률을 100%까지 높여도 모델의 판정은 바뀌지 않습니다.':`다른 조건을 그대로 두고 이 확률만 높이면, ${pp(f.flip)}를 넘는 구간에서 모델의 판정이 고정가에 불리한 쪽으로 바뀝니다.`}`);
+  if(irrOn()){const fx=irrFixed(),mk=irrMarket(),mp=irrMinPrice();
+   L.push('수익성 및 목표 IRR 달성 여부',`초기 투자금 ${usdW(IRR_IN.inv)}, 연 운영비 ${usdW(IRR_IN.opex)}, 잔존가치 ${usdW(IRR_IN.salv)}를 적용하면, **${money(C)} 고정가 계약의 ${YR}년 IRR은 ${pctIrr(fx)}**로 목표 **${pctIrr(IRR_IN.tgt)}**를 ${fx!=null&&fx>=IRR_IN.tgt?'넘습니다':'밑돕니다'}.${mk?` 시장가 판매의 IRR 중앙값은 **${pctIrr(mk.p50)}**였고, 목표를 달성한 시나리오는 **${pct(mk.hit)}**였습니다.`:''}${mp!=null?` 같은 비용 가정에서 목표 IRR을 충족하는 최저 제안가는 ${money(mp)}/GPU·시간입니다.`:''}`);}
+  L.push(`계산 가정 — 계약 중 인하가 없을 확률 ${pp(P_NONE)}, 인하 시점 ${TIME_TRI[0]}~${TIME_TRI[2]}개월(가장 유력한 시점 ${TIME_TRI[1]}개월), 인하 폭 ${Math.round(SIZE_TRI[0]*100)}~${pct(SIZE_TRI[2])}, 인하 전 상승 확률 ${pct(P_UP)}(가장 유력한 상승 폭 ${pct(UP_TRI[1])}, 최대 ${pct(UP_TRI[2])}). 시나리오 ${n}개, 시드 ${SEED}.`,
+   `자료 출처 — GetDeploying 공개 가격 집계(${MD.asOf}) 및 GPU rental price history(CC BY 4.0), NVIDIA 공개 사양, AWS 가격 인하 공지(2025년 6월).${FX&&fxRate()!=null?` ${fxNote()}`:''}`);
+  return L.join('\n');}
  async function copySummary(){if(!SIM)return;const t=summary(),btn=$('mfsCopy');try{await navigator.clipboard.writeText(t);}catch{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();}btn.textContent='복사했습니다 ✓';setTimeout(()=>{if(btn.isConnected)btn.textContent='요약 복사';},1600);}
  function drawer(open){const d=$('mfsDrawer');d.hidden=!open;document.body.classList.toggle('mfs-noscroll',open);}
  function tab(id){document.querySelectorAll('#v-forecast [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===id));document.querySelectorAll('#v-forecast [data-panel]').forEach(p=>p.hidden=p.dataset.panel!==id);charts[1]?.resize();}
