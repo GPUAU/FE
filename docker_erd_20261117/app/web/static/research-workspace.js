@@ -23,7 +23,6 @@
   });
   return [['ALL','전체'],...regions];
  }
- const models=()=>[...new Set(['B300','GB300','VR200',...RW.meta.models])].filter(m=>RW.meta.models.includes(m));
  const heading=(title,accent,description)=>`<header class="cp-hero"><p class="cp-eyebrow">GPU 시세 인덱스</p><h1>${title} <em>${accent}</em></h1><p>${description}</p></header>`;
  const metric=(label,value,note)=>`<div><span>${label}</span><strong>${value}</strong><p>${note}</p></div>`;
  const overview=rows=>`<section class="cp-overview" aria-label="전체 수집 현황">${metric('조사 대상 GPU',RW.meta.models.length+'<small>개 모델</small>',count(rows,'model_name')+'개 모델 가격 확보')}${metric('가격 확보 사업자',count(rows,'provider_id')+'<small>개 사업자</small>',[...new Set(rows.map(r=>r.provider_name))].map(mh).join(' · ')||'자료 없음')}${metric('수집된 가격 오퍼',count(rows,'offer_id').toLocaleString()+'<small>개</small>','온디맨드 · 스팟 · 장기약정')}${cpCollectionCard(rows)}</section>`;
@@ -207,7 +206,7 @@
    const pool=d.candidates.filter(r=>r.contract_type===C.term&&(!detailModel||r.model_name===detailModel)&&(!detailProvider||r.provider_name===detailProvider)&&matchesProvider(r)&&(C.country==='ALL'||r.country_code===C.country)&&(C.region==='ALL'||r.region_code===C.region));
    let rows=pool.filter(r=>!q||`${r.model_name} ${r.provider_name} ${r.original_product_name} ${r.region_code}`.toLowerCase().includes(q));
    rows.sort((a,b)=>C.sort==='price'?cpPriceOrder(a.display_price,b.display_price,false):a.model_name.localeCompare(b.model_name)||a.provider_name.localeCompare(b.provider_name));
-   let modelRows=models().map(model=>{const r=pool.filter(x=>x.model_name===model),prices=r.map(x=>x.display_price).filter(valid).map(Number);return {model,rows:r,prices,lowest:prices.length?Math.min(...prices):null};}).filter(m=>!(shortcutModel && q===shortcutModel.toLowerCase() && m.model!==shortcutModel)).filter(m=>(!q||('NVIDIA 엔비디아 '+m.model+' '+m.rows.map(r=>r.generation).join(' ')).toLowerCase().includes(q))&&(C.status==='all'||(C.status==='priced')===Boolean(m.prices.length)));
+   let modelRows=chipModels().map(model=>{const r=pool.filter(x=>x.model_name===model),prices=r.map(x=>x.display_price).filter(valid).map(Number);return {model,rows:r,prices,lowest:prices.length?Math.min(...prices):null};}).filter(m=>!(shortcutModel && q===shortcutModel.toLowerCase() && m.model!==shortcutModel)).filter(m=>(!q||('NVIDIA 엔비디아 '+m.model+' '+m.rows.map(r=>r.generation).join(' ')).toLowerCase().includes(q))&&(C.status==='all'||(C.status==='priced')===Boolean(m.prices.length)));
    if(C.sort==='price')modelRows.sort((a,b)=>cpPriceOrder(a.lowest,b.lowest,false));
    const providerRows=Object.entries(RW.meta.providers).map(([id,name])=>({id,name,rows:pool.filter(r=>r.provider_name===name)})).filter(p=>!q||(p.name+' '+p.rows.map(r=>r.model_name).join(' ')).toLowerCase().includes(q));
    if(C.sort==='price')providerRows.sort((a,b)=>{const low=p=>{const v=p.rows.map(r=>r.display_price).filter(valid).map(Number);return v.length?Math.min(...v):null;};return cpPriceOrder(low(a),low(b),false);});

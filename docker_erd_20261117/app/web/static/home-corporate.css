@@ -79,7 +79,6 @@ html body.workspace-sidebar .ho-corporate .ho-card-action{margin:4px 0 0;padding
 html body.workspace-sidebar .ho-corporate .ho-card-action:hover{color:#d21b34;background:none}
 html body.workspace-sidebar .ho-corporate .ho-tool-grid{gap:0;margin-top:30px;border-top:1px solid #dddfe2;border-bottom:1px solid #dddfe2}
 html body.workspace-sidebar .ho-corporate .ho-tool{border:0;border-right:1px solid #e3e4e6;border-radius:0;background:none;padding:30px 25px;box-shadow:none}
-html body.workspace-sidebar .ho-corporate .ho-tool:first-child{padding-left:0}
 html body.workspace-sidebar .ho-corporate .ho-tool:last-child{border-right:0}
 html body.workspace-sidebar .ho-corporate .ho-tool:hover{transform:none;background:#faf7f8}
 html body.workspace-sidebar .ho-corporate .ho-tool svg{background:none;padding:0;border:0;border-radius:0;width:27px;height:27px;margin-bottom:22px}
