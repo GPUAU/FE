@@ -371,8 +371,7 @@ window.renderContractMarket = async ({root, embedded = false} = {}) => {
         <button type="button" class="mv-btn" id="contractCSV" ${rows.length?'':'disabled'}>선택 자료 CSV ↓</button>
         </div></section><section class="discount-comparison">
         ${contractSelect('contractBaseline','비교할 상품 · 리전',products.map(item => [item.id,contractProductName(item)]),contractProductId)}
-        ${message || contractResults(product,rows,comparison)}</section>
-        <footer class="mv-sourcebar"><b>Spring PostgreSQL 공개 관측 가격</b><span>원본 요금과 출처는 상세·근거에서 확인하세요.</span><a href="#trend">과거 가격 이력 ↗</a></footer></div>`;
+        ${message || contractResults(product,rows,comparison)}</section></div>`;
 
       for (const [id,,key] of filters) $('#'+id).onchange = event => {
         contractFilters[key] = event.target.value;
