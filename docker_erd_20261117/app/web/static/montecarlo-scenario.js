@@ -66,14 +66,16 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
   const cross=pth.findIndex((v,m)=>m>0&&v>CONTRACT);return {end:pth[M],gain:g,cross:cross>0?cross:null,irrMarket:mk,irrFixed:irrOn()?irrFixed():null};}
  const pp=v=>`${Math.round(v*100)}%`;
  // 판정이 뒤집히는 조건: 민감도 표와 같은 계단식 계산(월별 변동·선상승 제외)으로 경계 시점·폭을 구한다
- function flipCond(){const iv=Number($('mfsPrice')?.value),B=BASE,C=iv>0?iv:CONTRACT,s=SIZE_TRI[1],T=TIME_TRI[1],r=1-C/B,nm=MODEL;
-  if(r<=0)return {k:'safe',t:'시세만 안 오르면 유리',d:`제안가가 지금 ${tierOf(TIER).name} 시세 ${money(B)} 이상이라, ${nm} 가격이 언제·얼마나 내리든 시장 평균보다 높습니다. 위험은 가격이 먼저 오르는 경우입니다.`};
-  const tS=M*(1-r/s);if(tS<=0)return {k:'warn',t:'바로 내려도 불리',d:`${nm} 가격이 지금 당장 ${pct(s)} 내려도 시장 평균이 제안가보다 높습니다. 제안가가 시세보다 많이 낮습니다.`};
-  const tm=Math.floor(tS),sS=T<M?r*M/(M-T):null;
-  const by=sS==null||sS>0.95||sS<0.01?'':` · ${T}개월 뒤에 내려도 <b>${pct(sS)} 미만</b>이면 불리`;
-  return {k:tm<T?'warn':'ok',t:`${tm}개월 넘게 안 내리면 불리`,tm,sS,d:`${nm} 가격이 <b>${tm}개월(${ym(tm)}) 안에 ${pct(s)}</b> 내리지 않으면 고정가가 불리해집니다${by}.`};}
+ function flipCond(){const iv=Number($('mfsPrice')?.value),B=BASE,C=iv>0?iv:CONTRACT,s=SIZE_TRI[1],T=TIME_TRI[1],r=1-C/B;
+  const tail='이때의 차이는 두 판매 방식의 매출 차이이며, 계약의 흑자·적자는 원가를 반영해 별도로 판단합니다.';
+  const gap=Math.abs(r)*100,lead=gap<1?`제안가(${money(C)})는 현재 시세와 거의 같습니다(차이 1% 미만).`:`제안가(${money(C)})는 현재 시세(${money(B)})보다 약 ${Math.round(gap)}% ${r<0?'높습니다':'낮습니다'}.`;
+  if(r<=0)return {k:'safe',t:'시세만 안 오르면 유리',d:`${lead} 시장가격이 오르지만 않으면 언제·얼마나 하락하든, 계약 기간 전체로 볼 때 <b>고정가 계약의 매출이 시장가로 판매했을 때보다 높습니다</b>. 시장가격이 오르면 시장가로 판매했을 때 더 높은 매출을 올릴 수 있습니다. ${tail}`};
+  const tS=M*(1-r/s);
+  if(tS<=0)return {k:'warn',t:'지금 바로 하락해도 불리',d:`${lead} 시장가격이 지금 바로 ${pct(s)} 하락해도, 계약 기간 전체로 볼 때 <b>시장가로 판매했을 때의 매출이 더 높습니다</b>. 제안가가 예상 하락 폭보다 많이 낮다는 뜻입니다. ${tail}`};
+  const tm=Math.floor(tS);
+  return {k:tm<T?'warn':'ok',t:`${tm}개월 안에 하락해야 유리`,tm,d:`${lead} 시장가격이 <b>${tm}개월(${ym(tm)}) 안에 ${pct(s)} 하락하면</b>, 계약 기간 전체로 볼 때 고정가 계약의 매출이 시장가로 판매했을 때보다 높습니다. <b>하락 시점이 ${tm}개월보다 늦으면</b> 시장가로 판매했을 때 더 높은 매출을 올릴 수 있습니다. ${tail}`};}
  function flipLine(){const f=flipCond();return `${f.t.replace(/<[^>]+>/g,'')} — ${f.d.replace(/<[^>]+>/g,'')}`;}
- function renderFlip(){const el=$('mfsFlip');if(!el)return;const f=flipCond();el.dataset.k=f.k;el.innerHTML=`<b>이 계약이 불리해지는 조건</b><span>${f.d}</span><small>이 기간 안에 이만큼 내릴 것 같은지만 판단하면 됩니다 · 기준: 인하 폭 ${pct(SIZE_TRI[1])}, 가장 유력한 인하 시점 ${TIME_TRI[1]}개월('가격 인하 예상 시점'에서 선택) · 매달 등락과 인하 전 상승은 빼고 계산</small>`;}
+ function renderFlip(){const el=$('mfsFlip');if(!el)return;const f=flipCond();el.dataset.k=f.k;el.innerHTML=`<b>이 계약이 불리해지는 조건</b><span>${f.d}</span><small>기준: 하락 폭 ${pct(SIZE_TRI[1])}(신모델 대비 성능당 가격 차이), 가장 유력한 하락 시점 ${TIME_TRI[1]}개월('가격 인하 예상 시점'에서 선택) · 매달 등락과 하락 전 상승은 빼고 계산</small>`;}
  function renderStress(){if(!$('reviewFixed'))return;renderFlip();$('reviewFlipTitle').textContent=flipCond().t;$('reviewFixed').textContent=irrOn()?pctIrr(irrFixed()):'—';$('reviewTarget').textContent=irrOn()?'목표 '+pctIrr(IRR_IN.tgt)+(IRR_EX?' · 예시 원가 기준':' · 입력 원가 기준'):'원가 가정 입력 필요';const box=$('mfsStress');if(!box)return;const f=flipPoint(),rs=riseStats();
   const flipTxt=!SIM?'<strong>—</strong><em>시뮬레이션 실행 후 표시됩니다</em>':f==null?'<strong>—</strong><em>이 조건에서는 계산할 수 없습니다</em>':f.flip===0?`<strong>이미 불리</strong><em>가격이 내려가는 시나리오에서도 제안가가 시장 중앙값보다 낮습니다</em>`:f.flip==null?`<strong>불리해지지 않음</strong><em>가격이 계약 내내 안 내려가도 제안가가 시장 중앙값 이상입니다</em>`:`<strong>${pp(f.flip)} 초과 시 불리</strong><em>계약 기간 안에 인하가 없는 경우가 ${pp(f.flip)}보다 많다고 보면 고정가 불리로 바뀝니다 · 지금 모델은 ${pp(P_NONE)}로 섞었습니다${f.strong!=null&&f.strong>0?` (${pp(f.strong)}까지는 매우 유리)`:''}</em>`;
   box.innerHTML=`<div class="mfs-irr-head"><b>반대 상황 점검</b><span>가격이 안 떨어지거나 오히려 오르면 어떻게 되는지</span></div>
