@@ -53,7 +53,7 @@ export function mountReportSensitivity(host, imported, restoreDetails) {
   const stylesheet = document.createElement("link");
   stylesheet.rel = "stylesheet";
   stylesheet.href = new URL(
-    "./report-sensitivity.css?v=workspace-style",
+    "./report-sensitivity.css?v=flat-gray-1203",
     import.meta.url,
   ).href;
   let basis = normalizeReportBasis(imported);
