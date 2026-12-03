@@ -286,36 +286,48 @@
    return name===row.original_product_name ? row : {...row,original_product_name:name};
   });
  }
- function historySummaryPanel(plotted, daily){
-  const dayMs=86400000, kstOffset=9*3600000;
-  const records=plotted.map(row=>({
-   day:Math.floor((Date.parse(row.chart_at)+kstOffset)/dayMs)*dayMs-kstOffset,
-   offer:row.offer_id, provider:row.provider_name, collected:Date.parse(row.collected_at)
-  }));
-  let previousRange='';
-  function render(min,max){
-   const observedDays=daily.filter(point=>point.x>=min&&point.x<=max);
-   const last=observedDays.at(-1);
-   const range=observedDays.length ? observedDays[0].x+'-'+last.x : 'empty';
-   if(range===previousRange)return;
-   previousRange=range;
-   const offers=new Set(),providers=new Set();
-   let latest=-Infinity;
-   for(const row of records){
-    if(row.day<min||row.day>max)continue;
-    if(row.offer!=null)offers.add(String(row.offer));
-    if(row.provider)providers.add(row.provider);
-    if(Number.isFinite(row.collected))latest=Math.max(latest,row.collected);
-   }
-   const clock=Number.isFinite(latest)?new Date(latest).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})+' KST':'수집 시각 없음';
-   $('#rwHistorySummary').innerHTML=[
-    metric('최근 관측일 중앙값',last?mp(last.median):'—',last?sgDay(last.x)+' · USD / GPU·시간':'유효 관측 없음'),
-    metric('관측 오퍼',offers.size.toLocaleString()+'개','표시 기간 내 중복 오퍼 제외'),
-    metric('관측 사업자',providers.size.toLocaleString()+'곳','유효 단가를 확인한 사업자'),
-    metric('최근 수집 일시',Number.isFinite(latest)?sgDay(latest):'—',clock)
-   ].join('');
+ const historyUnitPrice=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:4});
+ const historyCollectedTime=new Intl.DateTimeFormat('ko-KR',{
+  timeZone:'Asia/Seoul',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit'
+ });
+ function historyTableRow(row,pricingLink){
+  const contracts={ON_DEMAND:'온디맨드',SPOT:'스팟',COMMITMENT:'장기약정'};
+  const type=row.contract_type||row.term;
+  const contract=contracts[type]||MT[row.term]||'계약 유형 미확인';
+  const months=Number(row.commitment_months);
+  const duration=months>0?months+'개월':type==='ON_DEMAND'||type==='SPOT'?'기간 약정 없음':'약정 기간 미확인';
+  const count=Number(row.gpu_count);
+  const collected=Date.parse(row.collected_at);
+  const source=row.source_label==='Spring 저장 관측'?'저장된 관측':row.source_label;
+  return `<tr>
+   <td><b>${mh(row.model_name)}</b><span>${mh(row.original_product_name||'상품명 미확인')}</span><span>${count>0?count+' GPU':'GPU 수 미확인'}</span></td>
+   <td><b>${mh(row.provider_name||'사업자 미확인')}</b><span>${mh(row.region_code||'리전 미확인')}</span></td>
+   <td>${mh(contract)}${row.contract_product_type&&row.contract_product_type!==contract?`<span>${mh(row.contract_product_type)}</span>`:''}<span>${duration}</span></td>
+   <td class="rw-history-price">${valid(row.price)?historyUnitPrice.format(row.price):'—'}</td>
+   <td>${Number.isFinite(collected)?historyCollectedTime.format(collected):'수집 시각 미확인'}${source?`<span>${mh(source)}</span>`:''}</td>
+   <td><button class="mv-btn" data-observation="${mh(row.observation_id)}" data-history-pricing-url="${mh(pricingLink(row)?.url||'')}">상세</button></td>
+  </tr>`;
+ }
+ function historyRecordSummary(rows){
+  const offers=new Set(),providers=new Set();
+  let latest=-Infinity;
+  for(const row of rows){
+   if(row.offer_id!=null && String(row.offer_id).trim())offers.add(String(row.offer_id));
+   const provider=String(row.provider_name??'').trim();
+   if(provider)providers.add(provider);
+   const collected=Date.parse(row.collected_at);
+   if(Number.isFinite(collected))latest=Math.max(latest,collected);
   }
-  return {render,id:'historySummaryPanel',afterUpdate(chart){const {min,max}=chart.scales.x;render(min,max);}};
+  const clock=Number.isFinite(latest)?new Date(latest).toLocaleTimeString('ko-KR',{
+   timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'
+  })+' KST':'수집 시각 없음';
+  const providerNames=[...providers].sort((a,b)=>catalogProviderRank(a)-catalogProviderRank(b)||a.localeCompare(b,'ko'));
+  return [
+   metric('가격 관측 기록',rows.length.toLocaleString()+'건','조회 조건에 맞는 전체 기록'),
+   metric('가격을 수집한 상품',offers.size.toLocaleString()+'개','같은 판매 조건의 반복 수집은 1개로 집계'),
+   metric('기록에 포함된 사업자',providerNames.length.toLocaleString()+'곳',providerNames.length?mh(providerNames.join(' · ')):'해당 사업자 없음'),
+   metric('최근 수집 일시',Number.isFinite(latest)?sgDay(latest):'—',clock)
+  ].join('');
  }
  async function history(){
   const ticket=++RW.seq,root=$('#v-trend');frame(root,'GPU','가격 이력','수집 시점별 가격 변동과 원본 출처를 제공합니다.');
@@ -344,17 +356,17 @@
     ${chartCard('rwHistoryChart','가격 변동 이력',`${plotted.length.toLocaleString()}개 유효 관측 · ${count(rows,'offer_id')}개 오퍼 · ${rows.length?sgDay(rows.at(-1).chart_at)+' ~ '+sgDay(rows[0].chart_at):'기간 미확보'} · KST`)}
     <div id="rwHistoryLegend" role="group" aria-label="가격 그래프 범례" style="display:flex;flex-wrap:wrap;gap:8px 12px;padding:16px 0"></div>
     <div class="rw-chart-note">최근 730일 범위에서 조회한 자료입니다. ${rows.length-plotted.length}개 환산 불가·시각 미확인 기록은 그래프에서 제외됩니다.<button class="rw-text-button" id="rwHistoryReload">저장 데이터 다시 조회</button></div>
-    <section class="rw-history-summary" id="rwHistorySummary" aria-label="그래프 표시 기간 요약"></section>
-    <div class="cp-results-head"><div><h2>가격 관측 기록 <small>${rows.length.toLocaleString()}</small></h2><p>최근 수집 시각순 · 표시 단위 USD / GPU·시간</p></div><button class="mv-btn" id="rwHistoryCSV">전체 선택 기록 CSV</button></div>
-    <div class="mv-tablebox" tabindex="0" role="region" aria-label="가격 관측 기록 표"><table class="mv-table rw-history-table"><thead><tr><th>수집 시각 · KST</th><th>사업자 / 상품</th><th>리전 / 계약</th><th>관측 단가</th><th>가격 근거</th></tr></thead><tbody>${rows.slice(H.page*20,(H.page+1)*20).map(r=>`<tr><td><b>${sgDay(r.chart_at)}</b><span>${mtime(r.chart_at)}</span></td><td><b>${mh(r.provider_name)}</b><span>${mh(r.original_product_name||'상품명 미확인')}</span><span>오퍼 ${mh(r.offer_id)}</span></td><td><b>${mh(r.region_code||'미확인')}</b><span>${mh(r.contract_product_type||MT[r.term]||'계약 미확인')}</span></td><td class="cp-price"><strong>${fxPrice(r.price)}</strong><span>USD / GPU·시간</span></td><td><button class="mv-btn" data-observation="${mh(r.observation_id)}" data-history-pricing-url="${mh(officialPricingLink(r)?.url || '')}">상세·근거</button></td></tr>`).join('')||`<tr><td colspan="5">${empty('선택한 조건의 관측 기록이 없습니다.')}</td></tr>`}</tbody></table></div>${pager('rwHistory',H.page,pages)}</div>`;
+    <section class="rw-history-records" aria-labelledby="rwHistoryRecordTitle">
+    <div class="cp-results-head"><div><h2 id="rwHistoryRecordTitle">가격 관측 기록</h2><p>표와 요약은 조회 조건에 맞는 모든 페이지의 기록을 포함합니다. 그래프에서 기간을 바꿔도 이 범위는 유지됩니다.</p></div><button class="mv-btn" id="rwHistoryCSV">전체 선택 기록 CSV</button></div>
+    <div class="rw-record-summary" role="group" aria-label="가격 관측 기록 요약">${historyRecordSummary(rows)}</div>
+    <div class="mv-tablebox" tabindex="0" role="region" aria-label="가격 관측 기록 표"><table class="mv-table rw-history-table"><thead><tr>${['GPU / 상품','사업자 / 리전','계약 조건','USD / GPU·시간','수집 시각 · KST','출처 / 상세'].map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead><tbody>${rows.slice(H.page*20,(H.page+1)*20).map(row=>historyTableRow(row,officialPricingLink)).join('')||`<tr><td colspan="6">${empty('선택한 조건의 관측 기록이 없습니다.')}</td></tr>`}</tbody></table></div>${pager('rwHistory',H.page,pages)}</section></div>`;
    root.querySelectorAll('[data-rw-history-model]').forEach(b=>b.onclick=async()=>{Object.assign(H,{model:b.dataset.rwHistoryModel,provider:'ALL',region:'ALL',offer:'ALL',page:0});if(!RW.historyRows.some(r=>r.model_name===H.model)){b.setAttribute('aria-busy','true');try{const s=await sgModelHistory(H.model);if(ticket!==RW.seq||H.model!==b.dataset.rwHistoryModel)return;RW.historyRows=namedHistoryRows(s.history,names);SG.historyFailures=s.historyFailures||[];}catch(e){error(root,e,history);return;}}draw();root.querySelector(`[data-rw-history-model="${H.model}"]`).focus({preventScroll:true});});
    for(const [id,key] of [['rwHistoryTerm','term'],['rwHistoryProvider','provider'],['rwHistoryRegion','region'],['rwHistoryOffer','offer']])$('#'+id).onchange=e=>{H[key]=e.target.value;H.page=0;if(key==='term')H.provider='ALL';if(['term','provider'].includes(key)){H.region='ALL';H.offer='ALL';}draw();};
    $('#rwHistorySearch').oninput=e=>{H.q=e.target.value;H.page=0;draw();};$('#rwHistoryPrev').onclick=()=>{H.page--;draw();};$('#rwHistoryNext').onclick=()=>{H.page++;draw();};
    $('#rwHistoryReload').onclick=()=>{RW.promise=null;SG.historyBy=null;SG.data=null;history();};
    $('#rwHistoryCSV').onclick=()=>downloadCSV('GPU_price_history.csv',['관측ID','사업자','모델','상품','리전','계약','표시기준UTC','수집UTC','USD_GPU시간','출처'],rows.map(r=>[r.observation_id,r.provider_name,r.model_name,r.original_product_name,r.region_code,r.contract_product_type,r.chart_at,r.collected_at,r.price,r.original_url]));
    destroyCharts('rwHistoryChart');
-   const panel=historySummaryPanel(plotted,summary);
-   if(!plotted.length){panel.render(-Infinity,Infinity);$('#rwHistoryChartArea').innerHTML=empty('그래프로 표시할 관측 기록이 없습니다.');}
+   if(!plotted.length)$('#rwHistoryChartArea').innerHTML=empty('그래프로 표시할 관측 기록이 없습니다.');
    else{const curve=smoothHistoryRange(summary),first=summary[0].x,last=summary.at(-1).x;
     const fullMin=first===last?first-86400000:first,fullMax=first===last?last+86400000:last;
     const card=$('#rwHistoryChart').closest('.rw-chart-card');card.classList.add('history-price-card');card.querySelector('.cp-results-head').after($('#rwHistoryTools'));
@@ -370,7 +382,7 @@
       gradient.addColorStop(1,'rgba(239,75,35,.02)');return gradient;
      }
     }];
-    const chart=new Chart($('#rwHistoryChart'),{type:'line',plugins:[panel,historyZoom({reset:$('#rwHistoryZoomReset'),zoomIn:$('#rwHistoryZoomIn'),zoomOut:$('#rwHistoryZoomOut'),status:$('#rwHistoryZoomStatus'),format:sgDay,summary,curve,fullMin,fullMax,scopeLabel,medianOnly:true,presets:[...root.querySelectorAll('[data-history-days]')]})],data:{datasets},options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',axis:'x',intersect:false},scales:{x:{type:'linear',min:Math.max(fullMin,fullMax-30*86400000),max:fullMax,afterBuildTicks:axis=>{axis.ticks=historyTicks(axis.min,axis.max);},grid:{display:false},border:{display:false},ticks:{maxTicksLimit:7,maxRotation:0,color:'#798393',padding:10,callback:function(v){return this.max-this.min<=2*86400000?sgDay(v).slice(5)+' '+new Date(v+9*3600000).toISOString().slice(11,16):sgDay(v).slice(5);}}},y:{beginAtZero:false,grid:{color:'#f0f1f4'},border:{display:false},ticks:{maxTicksLimit:6,color:'#798393',padding:12,callback:v=>'$'+Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}}},plugins:{legend:{display:false},tooltip:{enabled:false,backgroundColor:'#252c38',padding:12,itemSort:(a,b)=>b.datasetIndex-a.datasetIndex,callbacks:{title:items=>sgDay(items[0].parsed.x)+' · KST',label:c=>c.dataset.label+': '+mp(c.parsed.y)+' / GPU·시간',footer:items=>'당일 관측 '+items[0].raw.count+'개 오퍼 · 오퍼별 마지막 유효 관측'}}}}});
+    const chart=new Chart($('#rwHistoryChart'),{type:'line',plugins:[historyZoom({reset:$('#rwHistoryZoomReset'),zoomIn:$('#rwHistoryZoomIn'),zoomOut:$('#rwHistoryZoomOut'),status:$('#rwHistoryZoomStatus'),format:sgDay,summary,curve,fullMin,fullMax,scopeLabel,medianOnly:true,presets:[...root.querySelectorAll('[data-history-days]')]})],data:{datasets},options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',axis:'x',intersect:false},scales:{x:{type:'linear',min:Math.max(fullMin,fullMax-30*86400000),max:fullMax,afterBuildTicks:axis=>{axis.ticks=historyTicks(axis.min,axis.max);},grid:{display:false},border:{display:false},ticks:{maxTicksLimit:7,maxRotation:0,color:'#798393',padding:10,callback:function(v){return this.max-this.min<=2*86400000?sgDay(v).slice(5)+' '+new Date(v+9*3600000).toISOString().slice(11,16):sgDay(v).slice(5);}}},y:{beginAtZero:false,grid:{color:'#f0f1f4'},border:{display:false},ticks:{maxTicksLimit:6,color:'#798393',padding:12,callback:v=>'$'+Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}}},plugins:{legend:{display:false},tooltip:{enabled:false,backgroundColor:'#252c38',padding:12,itemSort:(a,b)=>b.datasetIndex-a.datasetIndex,callbacks:{title:items=>sgDay(items[0].parsed.x)+' · KST',label:c=>c.dataset.label+': '+mp(c.parsed.y)+' / GPU·시간',footer:items=>'당일 관측 '+items[0].raw.count+'개 오퍼 · 오퍼별 마지막 유효 관측'}}}}});
     RW.charts.set('rwHistoryChart',chart);
     $('#rwHistoryLegend').innerHTML='<span class="history-line-key"><i aria-hidden="true"></i>일별 중앙값</span><span class="history-series-context">'+summary.length+'개 관측일 · '+mh(H.model)+' · '+mh(MT[H.term])+(summary.length===1?' · 관측일이 1개여서 점으로 표시합니다.':'')+'</span>';
     card.querySelector('.history-chart-actions').append($('#rwHistoryLegend'));
