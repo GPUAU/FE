@@ -156,17 +156,19 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
    noneHelp:'인하가 계약 이후로 넘어가는 경우를'}};
  const MODEL_IDS=['H100','B200','B300'];
  // 가격 인하 상황: 시점·인하 없음 비중만 바꾼다(폭은 성능당 가격 근거 유지). 모두 판단값
- const PRESETS={fast:{label:'빨리 내림',t:[1,3,9],none:0.05},base:{label:'기본',t:[2,6,18],none:0.15},slow:{label:'늦게 내림',t:[6,12,30],none:0.30}};
+ // 버튼 이름은 '빨리/늦게' 같은 주관적 표현 대신 가장 유력한 인하 시점(개월)으로 쓴다
+ const PRESETS={fast:{label:'3개월 뒤',t:[1,3,9],none:0.05},base:{label:'6개월 뒤',t:[2,6,18],none:0.15},slow:{label:'12개월 뒤',t:[6,12,30],none:0.30}};
  let PRESET='base';
  // 가격 인하 상황이 무엇을 뜻하는지: 신모델이 나오면서 지금 고른(구) 모델 가격이 내려가는 상황
  const SUCCESSOR={H100:'B200·B300',B200:'B300·베라루빈',B300:'베라루빈'};
- function presetNote(){return `신모델(${SUCCESSOR[MODEL]||'후속 모델'})이 출시·공급되면서 ${MODEL} 가격이 내려가는 상황입니다. 그 인하가 언제쯤 올지 골라 주세요.`;}
+ function presetNote(){const p=PRESETS[PRESET],head=`신모델(${SUCCESSOR[MODEL]||'후속 모델'})이 출시·공급되면서 ${MODEL} 가격이 내려가는 시점입니다.`;
+  return p?`${head} 가장 유력한 시점을 고르면 계산은 그 앞뒤 범위(${p.t[0]}~${p.t[2]}개월)와 계약 끝까지 안 내리는 경우(${Math.round(p.none*100)}%)를 함께 섞습니다.`:`${head} 지금은 '가격 변동 가정'에서 직접 넣은 값으로 계산합니다.`;}
  function presetHelp(){const p=PRESETS[PRESET];if(!p)return '고급 설정에서 직접 넣은 값으로 계산합니다.';const succ=MODEL==='B300'?'베라루빈':'후속 모델';
   const why={fast:`${succ} 선주문 물량이 예정대로 풀리는 경우`,base:MODEL==='B300'?'베라루빈 온디맨드 0개·선주문 10개인 지금 판매 단계 기준':'B300·베라루빈 근거로 잡은 기본값',slow:`${succ} 공급이 밀리는 경우`}[PRESET];
   return `${why} · 인하 시점 ${p.t[0]}~${p.t[2]}개월(유력 ${p.t[1]}개월) · 계약 끝까지 인하 없음 ${pct(p.none)}`;}
  function setPreset(k){const p=PRESETS[k];if(!p||running)return;PRESET=k;TIME_TRI=[...p.t];P_NONE=p.none;
   [['mfsT0',p.t[0]],['mfsT1',p.t[1]],['mfsT2',p.t[2]],['mfsNone',Math.round(p.none*100)]].forEach(([id,v])=>{const el=$(id);if(el)el.value=v;});
-  document.querySelectorAll('#v-forecast [data-preset]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.preset===k));const h=$('mfsPresetHelp');if(h)h.textContent=presetHelp();renderStress();}
+  document.querySelectorAll('#v-forecast [data-preset]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.preset===k));const h=$('mfsPresetHelp');if(h)h.textContent=presetHelp();{const nt=$('mfsPresetNote');if(nt)nt.textContent=presetNote();}renderStress();}
  let MODEL='B300',MD=MODELS.B300,TIERS=MD.tiers,PEER_FORM=MD.form;
  function useModel(id){MODEL=id;MD=MODELS[id];TIERS=[...MD.tiers,{id:'all',name:'전체 GPUaaS',desc:'4개 유형 합산',pts:MD.tiers.flatMap(t=>t.pts)}];PEER_FORM=MD.form;PUBLIC_HIST=MD.hist.slice(-HIST_WEEKS).map(([d,v])=>[d,v]);PUBLIC_N=Object.fromEntries(MD.hist.map(([d,,n])=>[d,n]));}
  useModel(MODEL);
@@ -244,10 +246,10 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
     <fieldset class="mfc-group"><legend>GPU 모델</legend><div class="mfc-seg mfs-seg3">${MODEL_IDS.map(id=>`<button type="button" data-model="${id}" aria-pressed="${id===MODEL}">${id}</button>`).join('')}</div></fieldset>
     <fieldset class="mfc-group"><legend>계약 기간</legend><div class="mfc-seg">${[36,60].map(m=>`<button type="button" data-term="${m}" aria-pressed="${m===M}">${m/12}년</button>`).join('')}</div></fieldset>
      <label class="review-price">시간당 제안가 ($)<input id="mfsPrice" inputmode="decimal" value="${CONTRACT.toFixed(2)}"></label>
-    <fieldset class="mfc-group"><legend>가격 인하 상황</legend><div class="mfc-seg mfs-seg3">${Object.entries(PRESETS).map(([k,v])=>`<button type="button" data-preset="${k}" aria-pressed="${k===PRESET}">${v.label}</button>`).join('')}</div></fieldset>
+    <fieldset class="mfc-group"><legend>가격 인하 예상 시점</legend><div class="mfc-seg mfs-seg3">${Object.entries(PRESETS).map(([k,v])=>`<button type="button" data-preset="${k}" aria-pressed="${k===PRESET}" title="가장 유력 ${v.t[1]}개월 · 범위 ${v.t[0]}~${v.t[2]}개월 · 계약 끝까지 인하 없음 ${Math.round(v.none*100)}%">${v.label}</button>`).join('')}</div></fieldset>
     <button type="button" class="mfc-run" id="mfsRun">시뮬레이션 실행 <span aria-hidden="true">→</span></button>
     </div>
-    <p class="mfs-preset-note"><b>가격 인하 상황이란?</b> ${presetNote()}</p>
+    <p class="mfs-preset-note"><b>가격 인하 예상 시점이란?</b> <span id="mfsPresetNote">${presetNote()}</span></p>
     <div class="review-extras">
     <details class="mf-settings"><summary>세부 설정 <span>수량 · 가동률 · 시나리오 수</span></summary><div class="mfc-fields mfs-tri">
      <div class="mfc-pair"><label>수량 (장)<input id="mfsGpus" type="number" min="1" step="1" value="${GPUS}"></label><label>가동률 (%)<input id="mfsUtil" type="number" min="1" max="100" step="any" value="${Math.round(UTIL*100)}"></label></div>
@@ -492,7 +494,7 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
   root.querySelectorAll('[data-preset]').forEach(el=>el.onclick=()=>{setPreset(el.dataset.preset);markChanged();});
   function markChanged(){if(!running&&SIM){root.querySelector('.mfs').dataset.results='idle';$('mfsProgMsg').textContent='조건이 변경되었습니다. 다시 실행해 결과를 확인하세요.';}}
   root.querySelector('.review-controls').addEventListener('input',markChanged);
-  ['mfsT0','mfsT1','mfsT2','mfsNone'].forEach(id=>$(id)?.addEventListener('input',()=>{const v=x=>Number($(x).value);const t=[v('mfsT0'),v('mfsT1'),v('mfsT2')];if(t.every(Number.isFinite))TIME_TRI=t;PRESET=Object.keys(PRESETS).find(k=>PRESETS[k].t.join()===t.join()&&Math.round(PRESETS[k].none*100)===v('mfsNone'))||null;document.querySelectorAll('#v-forecast [data-preset]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.preset===PRESET));const h=$('mfsPresetHelp');if(h)h.textContent=presetHelp();renderStress();}));
+  ['mfsT0','mfsT1','mfsT2','mfsNone'].forEach(id=>$(id)?.addEventListener('input',()=>{const v=x=>Number($(x).value);const t=[v('mfsT0'),v('mfsT1'),v('mfsT2')];if(t.every(Number.isFinite))TIME_TRI=t;PRESET=Object.keys(PRESETS).find(k=>PRESETS[k].t.join()===t.join()&&Math.round(PRESETS[k].none*100)===v('mfsNone'))||null;document.querySelectorAll('#v-forecast [data-preset]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.preset===PRESET));const h=$('mfsPresetHelp');if(h)h.textContent=presetHelp();{const nt=$('mfsPresetNote');if(nt)nt.textContent=presetNote();}renderStress();}));
   ['mfsS1'].forEach(id=>$(id)?.addEventListener('input',()=>{const z=Number($(id).value)/100;if(z>0&&z<=0.95){SIZE_TRI=[SIZE_TRI[0],z,SIZE_TRI[2]];renderStress();}}));
   renderStress();
   $('mfsCsv').onclick=exportCsv;root.querySelectorAll('[data-run]').forEach(b=>b.onclick=run);$('mfsCopy').onclick=copySummary;$('mfsEvidence').onclick=()=>drawer(true);
