@@ -57,7 +57,7 @@
     const view = document.getElementById('v-cost');
     view.innerHTML = `<div class="${pageClass} cp-page">
       <header class="cp-hero">
-        <p class="cp-eyebrow">GPU 시세 인덱스</p>
+        
         <h1>${esc(title)} <em>${esc(emphasis)}</em></h1>
         <p>${esc(description)}</p>
       </header>

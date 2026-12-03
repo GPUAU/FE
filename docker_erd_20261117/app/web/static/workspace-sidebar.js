@@ -13,7 +13,7 @@
  document.body.classList.add('workspace-sidebar');
  if(standalone)document.body.classList.add('workspace-data');
  const aside=document.createElement('aside');aside.id='workspaceSidebar';aside.setAttribute('aria-label','업무 메뉴');
- aside.innerHTML=`<span class="ws-caption">업무 메뉴</span>${topLink('home','홈','grid-3x3-gap')}<nav aria-label="전체 업무">${groups.map(([name,i,items],n)=>`<details class="ws-group" ${n===0?'open':''}><summary>${icon(i)}<span>${name}</span></summary>${items.map(link).join('')}</details>`).join('')}${topLink('agent','Pricing Copilot','chat-square-text')}</nav><div class="ws-foot">GPU 시세 인덱스</div>`;
+ aside.innerHTML=`<span class="ws-caption">업무 메뉴</span>${topLink('home','홈','grid-3x3-gap')}<nav aria-label="전체 업무">${groups.map(([name,i,items],n)=>`<details class="ws-group" ${n===0?'open':''}><summary>${icon(i)}<span>${name}</span></summary>${items.map(link).join('')}</details>`).join('')}${topLink('agent','Pricing Copilot','chat-square-text')}</nav>`;
  document.body.append(aside);
  const toggle=document.createElement('button');toggle.id='workspaceMenuToggle';toggle.type='button';toggle.textContent='☰ 메뉴';toggle.setAttribute('aria-controls','workspaceSidebar');toggle.setAttribute('aria-expanded','false');
  const header=document.querySelector('.gnb-in')||document.querySelector('body > nav');header.prepend(toggle);

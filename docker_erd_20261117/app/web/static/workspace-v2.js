@@ -25,7 +25,7 @@ function prepareReadableNav(){
 }
 function updateReadableShell(view){
  const previousView=document.body.dataset.page;document.body.dataset.page=view;prepareReadableNav();
- const pg=READABLE_PAGES[view];$('#pageEyebrow').textContent=pg?.[0]||'GPU 시세 인덱스';
+ const pg=READABLE_PAGES[view];$('#pageEyebrow').textContent=pg?.[0]||'';
  if(pg&&lang==='ko'){$('#pageTitle').textContent=pg[1];$('#pageDesc').textContent=pg[2];}
  $('#currencyLabel').textContent=state.cur;
  $('#displaySettings').hidden=!PAGES[view]?.tools;

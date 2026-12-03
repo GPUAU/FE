@@ -156,7 +156,7 @@ async function renderGpuComparison(options = {}) {
     : '';
 
   el.innerHTML=`<div class="mv cp-page ${embedded?'gx-detail-prices':''}">
-   ${!embedded?`<header class="cp-hero"><p class="cp-eyebrow">GPU 시세 인덱스</p><h1>클라우드 GPU <em>가격 비교</em></h1><p>GPU 모델과 계약 조건별 공개 요금을 비교합니다.</p></header>
+   ${!embedded?`<header class="cp-hero"><h1>클라우드 GPU <em>가격 비교</em></h1><p>GPU 모델과 계약 조건별 공개 요금을 비교합니다.</p></header>
    <section class="cp-overview" aria-label="전체 수집 현황">
     <div><span>조사 대상 GPU</span><strong>${modelNames.length}<small>개 모델</small></strong><p>사업자 ${catalog.providers.length}곳 · 리전 ${catalog.regions.length}곳</p></div>
     <div><span>${mh(CP.model)} 가격 사업자</span><strong>${modelProviders.length}<small>개 사업자</small></strong><p>${mh(modelProviders.join(' · '))||'확보된 사업자 없음'}</p></div>
