@@ -208,7 +208,10 @@
 .ca-checks{display:grid;grid-template-columns:auto;justify-items:end;gap:2px;text-align:right}
 .ca-checks-k{font-size:12px;color:var(--ca-muted)}
 .ca-verdict-word{font-size:26px;line-height:1.2;font-weight:500;color:var(--ca-ink)}
-.ca-checks[data-level="high"] .ca-verdict-word{color:var(--ca-bad)}
+/* 승인 판정 신호등: 승인 권고 초록 · 조건부 주황 · 재검토 빨강 */
+.ca-checks[data-level="ok"] .ca-verdict-word{color:#16784a}
+.ca-checks[data-level="mid"] .ca-verdict-word{color:#b45309}
+.ca-checks[data-level="high"] .ca-verdict-word{color:#c0122f}
 .ca-checks-count{font-size:13px;color:var(--ca-ink2)}
 
 .ca-figures{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;border-top:1px solid var(--ca-ink);border-bottom:1px solid var(--ca-line)}
@@ -514,3 +517,56 @@
 .ca-fixctx small{display:block;margin-top:6px;font-size:12px;color:var(--ca-muted)}
 .ca-rv-todo{display:block;margin:4px 0 0;font-size:12.5px;font-weight:600;color:var(--ca-ink2)}
 .ca-rv-todo[hidden]{display:none}
+
+/* 에이전트 검토 기록: 단계별 한 줄 결론 + 펼치면 에이전트 근거 | 담당자 확인·수정 */
+.ca-review-log{margin-top:36px;border-top:1px solid var(--ca-ink);padding-top:16px}
+html body .ca .ca-review-log .ca-log-head h4{margin:0;padding:0;border:0;font-size:17px;font-weight:600;color:var(--ca-ink)}
+.ca-log-head p{margin:4px 0 0;font-size:13px;color:var(--ca-muted)}
+.ca-log-steps{margin:14px 0 0;padding:0;list-style:none;border-top:1px solid var(--ca-line)}
+.ca-log-step{border-bottom:1px solid var(--ca-line)}
+.ca-log-step>details>summary{display:grid;grid-template-columns:32px minmax(0,1fr) auto 16px;align-items:center;gap:12px;padding:13px 4px;cursor:pointer;list-style:none}
+.ca-log-step>details>summary::-webkit-details-marker{display:none}
+.ca-log-step>details>summary::after{content:"";width:7px;height:7px;border-right:1.5px solid #8a93a0;border-bottom:1.5px solid #8a93a0;transform:rotate(45deg);justify-self:center;margin-top:-4px;transition:transform .15s}
+.ca-log-step>details[open]>summary::after{transform:rotate(225deg);margin-top:4px}
+.ca-log-step>details.is-empty>summary{cursor:default}
+.ca-log-step>details.is-empty>summary::after{visibility:hidden}
+.ca-log-step>details>summary:hover{background:#fafbfc}
+.ca-log-no{font-size:12px;font-weight:600;color:#8a93a0;font-variant-numeric:tabular-nums}
+.ca-log-step[data-level="high"] .ca-log-no{color:#c0122f}
+.ca-log-step[data-level="mid"] .ca-log-no{color:#b45309}
+.ca-log-title{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;min-width:0}
+.ca-log-title b{font-size:14px;font-weight:600;color:var(--ca-ink)}
+.ca-log-title span{font-size:13px;color:var(--ca-ink2);overflow-wrap:anywhere}
+.ca-log-badges{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.ca-log-level,.ca-log-human{padding:2px 8px;font-size:12px;font-weight:500;white-space:nowrap}
+.ca-log-level[data-level="high"]{background:#f8e0dc;color:#8d3830}
+.ca-log-level[data-level="mid"]{background:#fef1d1;color:#634617}
+.ca-log-level[data-level="note"]{background:#eef0f3;color:#4b5563}
+.ca-log-human{border:1px solid #c9ced4;color:#30363d}
+.ca-log-human[data-kind="edit"]{border-color:#202124;background:#202124;color:#fff}
+.ca-log-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;padding:0 4px 16px 48px}
+.ca-log-col{padding:12px 14px;border:1px solid var(--ca-line)}
+.ca-log-col[data-who="human"]{background:#f6f7f9;border-color:#e3e6ea}
+.ca-log-who{margin:0 0 8px;font-size:12px;font-weight:600;color:var(--ca-muted)}
+.ca-log-col ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.ca-log-col li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;font-size:13px;line-height:1.55;color:var(--ca-ink2)}
+.ca-log-col li em{font-style:normal;font-size:12px;color:var(--ca-muted)}
+.ca-log-col li[data-tone="warn"] span{color:#b45309}
+.ca-log-col li[data-kind="edit"] span b{color:#202124;font-weight:600}
+.ca-log-col li[data-kind="edit"] span s{color:#8a93a0}
+.ca-review-log .ca-summary{margin-top:14px;border-top:0;padding-top:0}
+@media(max-width:640px){.ca-log-step>details>summary{grid-template-columns:26px minmax(0,1fr) 14px}.ca-log-badges{grid-column:2;justify-content:flex-start}.ca-log-body{padding-left:4px}}
+/* 결과 다음 흐름 (청구서 분석 → 제안가 × 수익성 분석 → 장기계약 시뮬레이션) */
+.ca .ca-next{margin-top:20px;padding:20px 22px;border:1px solid var(--ca-line);border-radius:12px;background:var(--ca-soft)}
+.ca .ca-flow{display:flex;flex-wrap:wrap;gap:6px 0;margin:0 0 16px;padding:0;list-style:none;font-size:12.5px;font-weight:700;color:var(--ca-muted)}
+.ca .ca-flow li{display:inline-flex;align-items:center;gap:6px;margin:0;padding:0}
+.ca .ca-flow li+li::before{content:"";width:28px;height:1px;margin:0 10px;background:#c9ced6}
+.ca .ca-flow b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1px solid #c9ced6;background:#fff;color:inherit;font-size:11px;font-weight:800}
+.ca .ca-flow .is-done{color:var(--ca-ok)}.ca .ca-flow .is-done b{border-color:var(--ca-ok);background:var(--ca-ok);color:#fff}
+.ca .ca-flow .is-next{color:var(--ca-ink)}.ca .ca-flow .is-next b{border-color:var(--ca-ink);background:var(--ca-ink);color:#fff}
+.ca .ca-next-body{display:flex;align-items:center;justify-content:space-between;gap:16px 24px;flex-wrap:wrap}
+.ca .ca-next-body>div{flex:1 1 320px;min-width:0}
+.ca .ca-next .ca-eyebrow{margin:0}
+.ca .ca-result .ca-next h4,.ca .ca-next h4{margin:4px 0 6px;padding:0;border:0;font-size:16px;font-weight:700;color:var(--ca-ink)}
+.ca .ca-btn-next{flex-direction:row;gap:8px;background:var(--ca-ink);color:#fff;white-space:nowrap}
+.ca .ca-btn-next:hover{filter:brightness(1.25)}

@@ -5,7 +5,7 @@ import {
   missingReportDetails,
   normalizeReportBasis,
   reportHeatmapPrices,
-} from "./report-sensitivity.mjs?v=report-margin-target";
+} from "./report-sensitivity.mjs?v=term-basis1204";
 
 const number = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 2 });
 const price = new Intl.NumberFormat("en-US", {
@@ -47,13 +47,13 @@ const minimumQuote = (value) => {
   );
 };
 
-export function mountReportSensitivity(host, imported, restoreDetails) {
+export function mountReportSensitivity(host, imported, restoreDetails, { onSimulate } = {}) {
   const root = host.attachShadow({ mode: "open" });
   host.replaceChildren();
   const stylesheet = document.createElement("link");
   stylesheet.rel = "stylesheet";
   stylesheet.href = new URL(
-    "./report-sensitivity.css?v=flat-gray-1203",
+    "./report-sensitivity.css?v=term-basis1204",
     import.meta.url,
   ).href;
   let basis = normalizeReportBasis(imported);
@@ -63,6 +63,11 @@ export function mountReportSensitivity(host, imported, restoreDetails) {
       basis
         ? `<section class="panel controls" aria-labelledby="report-conditions-title">
       <h2 id="report-conditions-title">검토 조건</h2>
+      <div class="price-basis" role="group" aria-labelledby="priceBasisLabel">
+        <span class="report-field-label" id="priceBasisLabel">가격 기준</span>
+        <div class="price-basis-options" id="priceBasis"></div>
+        <p class="hint" id="priceBasisHint"></p>
+      </div>
       <div class="core-fields report-fields">
         <div><span class="report-field-label">GPU 모델</span><p id="reportModel"></p></div>
         <div><label for="reportPrice">검토 판매가</label>
@@ -133,6 +138,11 @@ export function mountReportSensitivity(host, imported, restoreDetails) {
           <p class="hint" id="heatmapUnit"></p>
         </details>
       </section>
+      <section class="panel section handoff" aria-labelledby="handoff-title" id="handoff">
+        <div class="section-head"><div><h2 id="handoff-title">다음 단계 · 장기계약 시뮬레이션</h2>
+          <p>계약 기간을 고르면 그 기간의 계약가로 시장 단가 변동 시뮬레이션을 엽니다. GPU 수와 기준 가동률도 함께 넘어가고, 화면 사용 방법 안내부터 열립니다.</p></div></div>
+        <div class="handoff-actions" id="handoffActions"></div>
+      </section>
     </div>`
         : `<section class="panel controls" aria-labelledby="report-empty-title">
       <h2 id="report-empty-title">적용할 청구서 보고서가 없습니다</h2>
@@ -164,6 +174,10 @@ export function mountReportSensitivity(host, imported, restoreDetails) {
   );
   const unit = basis.fx ? "억 원" : "USD";
   let priceUsd = basis.proposalUsd;
+  // 가격 기준: 온디맨드(보고서 제안가)와 보고서의 계약 기간별 가격
+  const termPrice = (years) => (years ? basis.termPrices?.[years] ?? null : basis.proposalUsd);
+  const BASIS_TERMS = [0, 3, 5];
+  const basisLabel = (years) => (years ? `${years}년 계약가` : "온디맨드");
   const amount = (value) => {
     if (value === null) return "—";
     const displayed = basis.fx ? (value * basis.fx) / KRW_PER_EOK : value;
@@ -206,7 +220,36 @@ export function mountReportSensitivity(host, imported, restoreDetails) {
       : "보고서 통화인 USD로 표시합니다.",
   );
 
+  function pinFor(value) {
+    if (value === basis.proposalUsd) return '<small class="quote-pin">보고서 제안가</small>';
+    const years = BASIS_TERMS.find((y) => y && termPrice(y) === value);
+    return years ? `<small class="quote-pin">${years}년 계약가</small>` : "";
+  }
+
+  function renderPriceBasis() {
+    const missing = BASIS_TERMS.filter((y) => termPrice(y) === null);
+    get("priceBasis").innerHTML = BASIS_TERMS.map((years) => {
+      const price = termPrice(years);
+      return `<button type="button" data-term="${years}" aria-pressed="${price !== null && price === priceUsd}" ${price === null ? 'disabled title="보고서에 이 계약 기간의 가격이 없습니다"' : ""}>
+        <span>${basisLabel(years)}</span><b>${price === null ? "—" : usd(price)}</b></button>`;
+    }).join("");
+    put(
+      "priceBasisHint",
+      missing.length
+        ? "계약 기간별 가격이 없는 보고서입니다. 청구서 분석을 다시 완료하면 3년·5년 계약가로도 볼 수 있습니다."
+        : "선택한 가격으로 아래 표와 히트맵을 다시 계산합니다.",
+    );
+    get("handoffActions").innerHTML = [3, 5].map((years) => {
+      const price = termPrice(years) ?? priceUsd;
+      const label = termPrice(years) === null ? "검토 판매가" : `${years}년 계약가`;
+      return `<button type="button" class="handoff-go" data-simulate="${years}" ${price > 0 ? "" : "disabled"}>
+        <span>${years}년 계약 시뮬레이션</span><b>${label} ${price > 0 ? usd(price) : "—"}</b><i aria-hidden="true">→</i></button>`;
+    }).join("");
+    get("handoff").hidden = !onSimulate;
+  }
+
   function render() {
+    renderPriceBasis();
     const reportMargin =
       Number.isFinite(basis.targetMarginRate) && !basis.targetMarginInferred
         ? rateLabel(basis.targetMarginRate * 100)
@@ -249,7 +292,7 @@ export function mountReportSensitivity(host, imported, restoreDetails) {
       priceUsd > 0 &&
       Number.isFinite(priceUsd * basis.gpuCount * HOURS_YEAR * (basis.fx ?? 1));
     get("reportPriceError").hidden = valid;
-    get("resetReportPrice").hidden = priceUsd === basis.proposalUsd;
+    get("resetReportPrice").hidden = BASIS_TERMS.some((years) => termPrice(years) === priceUsd);
     get("dashboard").hidden = !valid;
     if (!valid) {
       input.setAttribute("aria-invalid", "true");
@@ -328,7 +371,7 @@ export function mountReportSensitivity(host, imported, restoreDetails) {
         .map(
           (value) =>
             `<th scope="col" class="${current(value)}"><button type="button" data-price="${value}" aria-pressed="${value === priceUsd}">
-        ${usd(value)}${value === basis.proposalUsd ? '<small class="quote-pin">보고서 제안가</small>' : ""}</button></th>`,
+        ${usd(value)}${pinFor(value)}</button></th>`,
         )
         .join("")}</tr>`;
     get("heatmapBody").innerHTML = heatmapRows
@@ -388,6 +431,25 @@ export function mountReportSensitivity(host, imported, restoreDetails) {
     displayReviewPrice();
     render();
     input.focus();
+  });
+  get("priceBasis").addEventListener("click", (event) => {
+    const choice = event.target.closest("[data-term]");
+    const price = choice && termPrice(Number(choice.dataset.term));
+    if (!price) return;
+    priceUsd = price;
+    displayReviewPrice();
+    render();
+    get("priceBasis").querySelector(`[data-term="${choice.dataset.term}"]`)?.focus({ preventScroll: true });
+  });
+  get("handoffActions").addEventListener("click", (event) => {
+    const choice = event.target.closest("[data-simulate]");
+    if (!choice || !onSimulate) return;
+    const years = Number(choice.dataset.simulate);
+    const fromTerm = termPrice(years);
+    onSimulate({
+      years, priceUsd: fromTerm ?? priceUsd, priceSource: fromTerm === null ? "review" : "term",
+      model: basis.model, gpuCount: basis.gpuCount, utilization: basis.utilization,
+    });
   });
   get("heatmapHead").addEventListener("click", (event) => {
     const choice = event.target.closest("[data-price]");

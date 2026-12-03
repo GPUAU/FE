@@ -2,6 +2,7 @@
  *   #cost            청구서로 산정 (AI 원가 에이전트) — 기본
  *   #cost/simulation 청구서 보고서의 제안가를 적용한 손익 민감도
  *   #cost/manual, #cost/datacenter 이전 링크도 같은 검토 화면으로 연결
+ *   #cost/forecast   장기계약 시뮬레이션 (montecarlo-scenario.js 화면을 이 탭 안에 둔다). 이전 #forecast 링크도 여기로 연결
  * data-center-launcher.js 다음에 불러야 한다.
  */
 (() => {
@@ -19,17 +20,45 @@
   }
   const TABS = [
     { id: 'agent', title: '청구서 분석' },
-    { id: 'simulation', title: '제안가 × 수익성 분석' }
+    { id: 'simulation', title: '제안가 × 수익성 분석' },
+    { id: 'forecast', title: '장기계약 시뮬레이션' }
   ];
+  // 제안가 × 수익성 분석에서 고른 계약 기간·계약가를 장기계약 시뮬레이션 탭으로 넘긴다 (새로고침해도 한 번은 적용)
+  const handoffKey = 'gpuau.contract-handoff.v1';
+  function saveHandoff(value) {
+    try {
+      if (value) sessionStorage.setItem(handoffKey, JSON.stringify(value));
+      else sessionStorage.removeItem(handoffKey);
+    } catch { /* The same-page handoff still works through window.GpuContractScenario. */ }
+  }
+  function takeHandoff() {
+    let value = null;
+    try { value = JSON.parse(sessionStorage.getItem(handoffKey)); } catch { /* Optional. */ }
+    saveHandoff(null);
+    return value;
+  }
+  // 장기계약 시뮬레이션 화면(#v-forecast)은 이 탭에 있는 동안만 원가 화면 안으로 옮기고, 떠나면 원래 자리로 돌려놓는다.
+  const forecastView = document.getElementById('v-forecast');
+  const forecastHome = forecastView && { parent: forecastView.parentNode, next: forecastView.nextSibling };
+  function restoreForecastView() {
+    if (!forecastView || forecastView.parentNode === forecastHome.parent) return;
+    forecastHome.parent.insertBefore(forecastView, forecastHome.next?.parentNode === forecastHome.parent ? forecastHome.next : null);
+    forecastView.hidden = true;
+  }
+  window.addEventListener('hashchange', () => { if (!/^#cost\/forecast$/.test(location.hash)) restoreForecastView(); });
+  // 이전 장기계약 시뮬레이션 주소는 원가·제안가의 탭으로 보낸다.
+  if (typeof RENDER.forecast === 'function') RENDER.forecast = () => { location.replace('#cost/forecast'); };
   const syncPageStyle = () => {
     document.body.classList.toggle('cost-workbench', /^#cost(?:\/|$)/.test(location.hash));
-    document.body.classList.toggle('invoice-analysis', /^#cost(?:\/|$)/.test(location.hash) && !/^#cost\/(simulation|manual|datacenter)$/.test(location.hash));
-    document.body.classList.toggle('lease-simulation', /^#cost\/(simulation|manual|datacenter)$/.test(location.hash));
+    document.body.classList.toggle('invoice-analysis', /^#cost(?:\/|$)/.test(location.hash) && !/^#cost\/(simulation|manual|datacenter|forecast)$/.test(location.hash));
+    document.body.classList.toggle('contract-forecast', /^#cost\/forecast$/.test(location.hash));
+    document.body.classList.toggle('lease-simulation', /^#cost\/(simulation|manual|datacenter|forecast)$/.test(location.hash));
   };
   window.addEventListener('hashchange', syncPageStyle);
   syncPageStyle();
   const current = () => {
     const m = location.hash.split('/')[1];
+    if (m === 'forecast') return 'forecast';
     return ['manual', 'datacenter', 'simulation'].includes(m) ? 'simulation' : 'agent';
   };
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -74,7 +103,7 @@
       description: '청구 내역을 확인하고 GPU 원가와 판매가격의 근거를 정리합니다.',
       hostId: 'costAgentHost', loading: '청구서 분석을 불러오고 있습니다.'
     });
-    const { mountAgentWorkspace } = await import('/static/cost-agent-ui.mjs?v=back-step-1203c');
+    const { mountAgentWorkspace } = await import('/static/cost-agent-ui.mjs?v=flow1204');
     if (ticket !== revision || state.view !== 'cost' || current() !== 'agent') return;
     let models = [];
     try { models = (await api('/api/v1/catalog'))?.result?.models || []; } catch { /* 모델 목록 없이도 시작 가능 */ }
@@ -106,8 +135,8 @@
     });
     try {
       const [{ mountReportSensitivity }, { missingReportDetails, normalizeReportBasis, reportBasis, reportSessionIdFromLink, sameReportBasis }] = await Promise.all([
-        import('/static/gpuaas-simulator/report-sensitivity-ui.mjs?v=flat-gray-1203'),
-        import('/static/gpuaas-simulator/report-sensitivity.mjs?v=report-margin-target')
+        import('/static/gpuaas-simulator/report-sensitivity-ui.mjs?v=flow1204'),
+        import('/static/gpuaas-simulator/report-sensitivity.mjs?v=term-basis1204')
       ]);
       if (ticket !== revision || state.view !== 'cost' || current() !== 'simulation') return;
       const initial = normalizeReportBasis(report);
@@ -129,11 +158,35 @@
         const sessionId = reportSessionIdFromLink(link, location.origin);
         if (!sessionId) throw new Error('이 사이트의 보고서 PDF 또는 엑셀 링크를 입력해 주세요.');
         return restoreDetails(sessionId);
+      }, {
+        onSimulate(handoff) {
+          saveHandoff(handoff);
+          location.hash = '#cost/forecast';
+        }
       });
     } catch (error) {
       if (ticket !== revision || current() !== 'simulation') return;
       (host.shadowRoot || host).textContent = '시뮬레이터를 불러오지 못했습니다. ' + error.message;
     }
+  }
+
+  function renderForecast(ticket) {
+    const description = '계약 기간 동안 시장 단가가 움직이는 범위에서 제안가가 어느 수준인지 확인합니다.';
+    const host = mountCostPage({
+      pageClass: 'forecast-page', label: '장기계약 검토', title: '장기계약 ·', emphasis: '가격 변동 시뮬레이션', description,
+      hostId: 'costForecastHost', loading: '장기계약 시뮬레이션을 불러오고 있습니다.'
+    });
+    if (!forecastView || !window.GpuContractScenario) {
+      host.textContent = '장기계약 시뮬레이션을 불러오지 못했습니다. 새로고침해 주세요.';
+      return;
+    }
+    if (ticket !== revision) return;
+    host.replaceChildren(forecastView);
+    forecastView.hidden = false;
+    const handoff = takeHandoff();
+    if (handoff) window.GpuContractScenario.apply(handoff);
+    window.GpuContractScenario.render();
+    calculatorFrame('장기계약 시뮬레이션', description);
   }
 
   RENDER.cost = async () => {
@@ -142,7 +195,9 @@
     const m = current();
     const view = document.getElementById('v-cost');
     if (view) { view.onclick = null; view.oninput = null; view.onkeydown = null; }   // 에이전트 화면의 이벤트를 다른 탭에 남기지 않는다
+    if (m !== 'forecast') restoreForecastView();
     if (m === 'simulation') return renderSimulation(ticket);
+    if (m === 'forecast') return renderForecast(ticket);
     return renderAgent(ticket);
   };
 })();
