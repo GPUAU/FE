@@ -1,19 +1,26 @@
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 
-// 새 Vue 화면은 /app/ 아래에서 서비스한다. 기존 화면(/, /static/)은 이전이 끝날 때까지 그대로 둔다.
-// 개발 서버는 /api/v1을 Spring으로 넘긴다(기본: 로컬 Spring 18092, GPU_SPRING_BASE_URL로 변경).
+// Vue 앱이 사이트 전체(/)를 맡는다. 이미지·글꼴은 public/static/ 에 두어 기존 /static/... 주소를 그대로 쓴다.
+// 개발 서버는 Spring(/api/v1), 원가 에이전트(/agent), 가격 질의 에이전트(/query)로 요청을 넘긴다.
+const spring = process.env.GPU_SPRING_BASE_URL || 'http://127.0.0.1:18092';
+const costAgent = process.env.GPU_COST_AGENT_URL || 'http://127.0.0.1:18096';
+const queryAgent = process.env.GPU_QUERY_AGENT_URL || 'http://127.0.0.1:18097';
+
 export default defineConfig({
-  base: '/app/',
+  base: '/',
   plugins: [vue()],
   server: {
     port: 5173,
     proxy: {
-      '/api/v1': process.env.GPU_SPRING_BASE_URL || 'http://127.0.0.1:18092',
+      '/api/v1': spring,
+      '/agent': { target: costAgent, rewrite: path => path.replace(/^\/agent/, '') },
+      '/query': { target: queryAgent, rewrite: path => path.replace(/^\/query/, '') },
     },
   },
   build: {
     outDir: 'dist',
     assetsDir: 'assets',
+    chunkSizeWarningLimit: 900,
   },
 });
