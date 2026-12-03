@@ -660,3 +660,36 @@ test('a step reopened from review says why and what to change', () => {
   const html = renderQuestion(q, {});
   assert.ok(html.includes('class="ca-rv-todo"') && html.includes("'기간별 가격'에서: 할인율을 낮추세요") && /ca-rv-todo"[^>]*hidden/.test(html));
 });
+
+import { humanActions, renderReviewLog } from '../docker_erd_20261117/app/web/static/cost-agent-ui.mjs';
+
+test('review log groups agent work by step and separates what the reviewer confirmed or changed', () => {
+  const s = {
+    board: [
+      { key: 'ANALYZE', title: '청구서 분석', status: 'DONE', summary: '총액 대조 일치', details: ['합계 일치'] },
+      { key: 'MISSING', title: '누락 확인', status: 'DONE', summary: '운영비 확인', details: [] },
+      { key: 'ASSUMPTIONS', title: '가정값 확인', status: 'DONE', summary: '', details: [] },
+      { key: 'REVIEW', title: '승인 검토', status: 'DONE', summary: '조건부', details: ['숨김'] },
+      { key: 'REPORT', title: '견적 근거서', status: 'PENDING', summary: '', details: [] },
+    ],
+    events: [
+      { step: 'ANALYZE', kind: 'tool', message: '표 분류' },
+      { step: 'MISSING', kind: 'answer', message: '연 1.8억 원 <입력>' },
+    ],
+    assumptions: { confirmed: true, gpu_count: 64 },
+    sheet: { cells: { gpu_count: { key: 'gpu_count', value: 32, unit: '장', status: 'filled' } } },
+    approval: { verdict: '조건부', findings: [{ level: '조건부', message: '전력 단가', reason: '별첨 확인' }, { level: '조건부', message: 'x', reason: '참고 확인' }] },
+    summary: ['요약 한 줄'],
+  };
+  assert.deepEqual(humanActions(s, 'MISSING').map(a => a.kind), ['answer']);
+  assert.equal(humanActions(s, 'ASSUMPTIONS')[0].kind, 'edit');
+  assert.match(humanActions(s, 'ASSUMPTIONS')[0].html, /GPU 수 <s>32장<\/s> → <b>64장<\/b>/);
+  assert.deepEqual(humanActions(s, 'REVIEW').map(a => a.text), ['전력 단가 — 진행 사유: 별첨 확인']);  // 자동 '참고 확인'은 뺀다
+  const html = renderReviewLog(s);
+  assert.equal((html.match(/class="ca-log-step"/g) || []).length, 4);  // 대기 단계는 넣지 않는다
+  assert.match(html, /담당자 수정 1/);
+  assert.match(html, /연 1\.8억 원 &lt;입력&gt;/);  // 답변은 이스케이프
+  assert.doesNotMatch(html, /숨김/);  // 승인 검토의 details는 위쪽 확인할 점 표와 겹치므로 뺀다
+  assert.match(html, /에이전트 판단 요약/);
+  assert.equal(renderReviewLog({}), '');
+});
