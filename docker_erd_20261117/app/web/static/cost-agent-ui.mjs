@@ -521,25 +521,63 @@ export function renderChecks(s) {
     : ap.verdict === '조건부' ? '조건부 사유는 승인 보고서에 사유와 함께 남습니다.' : '';
   const tone = ap.verdict === '재검토' ? 'high' : ap.verdict === '조건부' ? 'mid' : 'ok';  // CSS 선택자에는 한글을 쓰지 않는다 (인코딩)
   return `<section class="ca-checks" data-level="${tone}" aria-label="승인 검토 결과">
-    <div class="ca-checks-head"><b>권고: ${esc(ap.verdict)}</b><span>${fs.length ? `확인할 점 ${fs.length}개${tally ? ` · ${tally}` : ''}` : '확인할 점 없음'}</span></div>
+    <div class="ca-checks-head"><h4>승인 검토 사항</h4><span>${fs.length ? `확인할 점 ${fs.length}개${tally ? ` · ${tally}` : ''}` : '확인할 점 없음'}</span></div>
     ${fs.length ? `<ol>${fs.map(f => `<li data-level="${levelOfFinding(f)}"><span class="ca-lv" data-level="${levelOfFinding(f)}">${esc(f.level)}</span>
       <div><p>${esc(f.message)}</p>${f.reason || f.fix_step ? `<small>${f.reason ? `진행 사유: ${esc(f.reason)}` : ''}${f.reason && f.fix_step ? ' · ' : ''}${f.fix_step ? `관련 단계: ${esc(STEP_TITLES[f.fix_step] || f.fix_step)}` : ''}</small>` : ''}</div></li>`).join('')}</ol>` : ''}
     ${note ? `<p class="ca-checks-note">${esc(note)}</p>` : ''}
   </section>`;
 }
 
-export function renderResult(s) {
+const VERDICT_TONE = { 재검토: 'high', 조건부: 'mid' };
+const num = v => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+const signedUsd = d => (d == null ? '—' : `${d < 0 ? '−' : '+'}${usd(Math.abs(d))}`);
+
+/** 가격 구성: 원가 + 마진 = 제안가, 그 아래 계약 기간별 가격과 원가 대비 차이. */
+function renderPricing(s) {
   const r = s.simulation || {};
   const a = s.assumptions || {};
+  const cost = num(r.hourlyCost), price = num(r.candidatePrice);
+  const margin = cost != null && price != null ? price - cost : null;
+  const marginRate = margin != null && price > 0 ? Math.round((margin / price) * 100) : null;
+  const target = a.target_rate != null ? Math.round(a.target_rate * 100) : null;
+  const marginNote = [marginRate != null ? `매출 대비 ${marginRate}%` : '', target != null ? `목표 ${target}%` : ''].filter(Boolean).join(' · ');
+  const rows = [{ label: '온디맨드 (제안가)', discount: null, price }, ...(s.terms || []).map(t => ({ label: `${t.years}년 계약가`, discount: t.discount_rate, price: num(t.price) }))];
+  const termRows = rows.map(t => {
+    const diff = cost != null && t.price != null ? t.price - cost : null;
+    const loss = diff != null && diff < 0;
+    return `<tr${loss ? ' data-loss' : ''}><th scope="row">${esc(t.label)}</th>
+      <td>${t.discount != null ? `${Math.round(t.discount * 100)}%` : '—'}</td>
+      <td class="ca-num">${usd(t.price)}</td>
+      <td class="ca-num">${signedUsd(diff)}${loss ? '<small>원가 미달</small>' : ''}</td></tr>`;
+  }).join('');
+  return `<section class="ca-kpis" aria-label="가격 구성">
+      <div class="ca-build">
+        <div><span>GPU·시간당 원가</span><strong data-count="${esc(r.hourlyCost)}" data-fmt="usd">${usd(r.hourlyCost)}</strong></div>
+        <i aria-hidden="true">+</i>
+        <div><span>마진</span><strong>${usd(margin)}</strong>${marginNote ? `<small>${esc(marginNote)}</small>` : ''}</div>
+        <i aria-hidden="true">=</i>
+        <div class="ca-kpi-main"><span>제안가</span><strong data-count="${esc(r.candidatePrice)}" data-fmt="usd">${usd(r.candidatePrice)}</strong></div>
+      </div>
+    </section>
+    <h4>계약 기간별 가격</h4>
+    <table class="ca-terms"><thead><tr><th scope="col">구분</th><th scope="col">할인</th><th scope="col" class="ca-num">GPU·시간당 가격</th><th scope="col" class="ca-num">원가 대비</th></tr></thead>
+      <tbody>${termRows}</tbody></table>`;
+}
+
+export function renderResult(s) {
+  const r = s.simulation || {};
+  const ap = s.approval;
+  const tone = ap ? VERDICT_TONE[ap.verdict] || 'ok' : null;
+  const findings = ap ? (ap.findings?.length || ap.reasons?.length || 0) : 0;
   return `<div class="ca-card ca-result">
-    <p class="ca-step-label">완료 · 견적 근거서 준비됨</p>
-    <h3>제안가 ${usd(r.candidatePrice)} <small>/ GPU·시간</small></h3>
-    <div class="ca-kpis">
-      <div><span>GPU·시간당 원가</span><strong data-count="${esc(r.hourlyCost)}" data-fmt="usd">${usd(r.hourlyCost)}</strong></div>
-      <div class="ca-kpi-main"><span>제안가</span><strong data-count="${esc(r.candidatePrice)}" data-fmt="usd">${usd(r.candidatePrice)}</strong></div>
-      <div><span>목표 마진</span><strong ${a.target_rate != null ? `data-count="${Math.round(a.target_rate * 100)}" data-fmt="pct"` : ''}>${a.target_rate != null ? Math.round(a.target_rate * 100) + '%' : '—'}</strong></div>
-      ${(s.terms || []).map(t => `<div><span>${t.years}년 계약가 · 할인 ${Math.round(t.discount_rate * 100)}%</span><strong data-count="${esc(t.price)}" data-fmt="usd">${usd(t.price)}</strong></div>`).join('')}
-    </div>
+    <header class="ca-result-head">
+      <p class="ca-step-label">완료 · 견적 근거서 준비됨</p>
+      <div class="ca-headline">
+        <h3><span>GPU·시간당 제안가</span><strong>${usd(r.candidatePrice)}</strong></h3>
+        ${ap ? `<dl class="ca-verdict" data-level="${tone}"><dt>승인 검토</dt><dd>${esc(ap.verdict)}</dd><dd class="ca-verdict-sub">${findings ? `확인할 점 ${findings}개` : '확인할 점 없음'}</dd></dl>` : ''}
+      </div>
+    </header>
+    ${renderPricing(s)}
     ${renderChecks(s)}
     <h4>시장에서의 위치</h4>${renderMarket(s.market)}
     ${renderSheet(s)}

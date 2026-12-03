@@ -165,23 +165,52 @@
 .ca-spinner{width:28px;height:28px;border-radius:50%;border:3px solid #f1d3da;border-top-color:var(--ca-accent);will-change:transform;animation:ca-spin 1.2s cubic-bezier(.45,.05,.55,.95) infinite;flex:none}
 @keyframes ca-spin{to{transform:rotate(360deg)}}
 
-/* 결과 */
-.ca-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;margin-top:16px}
-.ca-kpis div{padding:14px 16px;border-radius:12px;background:var(--ca-soft)}
-.ca-kpis span{display:block;font-size:12px;color:var(--ca-muted);font-weight:600}
-.ca-kpis strong{display:block;font-size:22px;font-weight:800;margin-top:4px;letter-spacing:-.02em}
-.ca-kpis .ca-kpi-main{background:#fff1f3}
-.ca-kpis .ca-kpi-main strong{color:var(--ca-accent)}
+/* 결과: 보고서처럼 얇은 선과 표로 정리한다 (색 박스·알약 배지 없이) */
+.ca-result h4{margin:40px 0 0;padding-top:14px;border-top:1px solid var(--ca-ink);font-size:16px;font-weight:600;color:var(--ca-ink)}
+.ca-result-head{padding-bottom:22px;border-bottom:1px solid var(--ca-line)}
+.ca-headline{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 32px;margin-top:10px}
+.ca-headline h3{margin:0;display:flex;flex-direction:column;gap:2px;font-weight:400}
+.ca-headline h3 span{font-size:13px;color:var(--ca-muted)}
+.ca-headline h3 strong{font-size:48px;line-height:1.1;font-weight:300;letter-spacing:-.04em;color:var(--ca-ink);font-variant-numeric:tabular-nums}
+.ca-verdict{display:grid;grid-template-columns:auto auto;align-items:baseline;gap:2px 14px;margin:0;padding-left:18px;border-left:1px solid var(--ca-line)}
+.ca-verdict dt{grid-column:1/-1;font-size:12px;color:var(--ca-muted)}
+.ca-verdict dd{margin:0;font-size:20px;font-weight:600;color:var(--ca-ok)}
+.ca-verdict dd::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;vertical-align:3px;background:currentColor}
+.ca-verdict[data-level="mid"] dd{color:var(--ca-warn)}
+.ca-verdict[data-level="high"] dd{color:var(--ca-bad)}
+.ca-verdict dd.ca-verdict-sub{font-size:13px;font-weight:400;color:var(--ca-ink2)}
+.ca-verdict dd.ca-verdict-sub::before{display:none}
+
+.ca-build{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:start;margin-top:0}
+.ca-build>div{padding:22px 0 20px;min-width:0}
+.ca-build>i{font-style:normal;font-size:20px;font-weight:300;color:var(--ca-muted);padding:50px 20px 0}
+.ca-build span{display:block;font-size:12.5px;color:var(--ca-muted)}
+.ca-build strong{display:block;margin-top:4px;font-size:28px;font-weight:300;letter-spacing:-.03em;color:var(--ca-ink);font-variant-numeric:tabular-nums}
+.ca-build small{display:block;margin-top:2px;font-size:12px;color:var(--ca-ink2)}
+.ca-build .ca-kpi-main strong{color:var(--ca-accent);font-weight:400}
+
+.ca-terms{width:100%;border-collapse:collapse;font-size:14px;margin-top:4px}
+.ca-terms th,.ca-terms td{padding:11px 0;border-bottom:1px solid var(--ca-line);text-align:left;font-weight:400}
+.ca-terms th:first-child{width:34%}.ca-terms th:nth-child(2){width:16%}
+.ca-terms thead th{font-size:12px;color:var(--ca-muted);padding:10px 0 8px}
+.ca-terms tbody th{color:var(--ca-ink)}
+.ca-terms .ca-num{text-align:right;font-variant-numeric:tabular-nums}
+.ca-terms td small{margin-left:8px;font-size:12px}
+.ca-terms tr[data-loss] td{color:var(--ca-bad)}
+
 .ca-market{padding:6px 0 0}
-.ca-track{position:relative;height:64px;margin:6px 8px 4px}
-.ca-track::before{content:"";position:absolute;left:0;right:0;top:30px;height:4px;border-radius:999px;background:#eef0f3}
-.ca-range{position:absolute;top:28px;height:8px;border-radius:999px;background:#d9dee6}
-.ca-tick{position:absolute;top:24px;width:2px;height:16px;background:#9aa3af;transform:translateX(-50%)}
-.ca-tick small{position:absolute;top:20px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11.5px;color:var(--ca-muted)}
+.ca-track{position:relative;height:72px;margin:6px 8px 4px}
+.ca-track::before{content:"";position:absolute;left:0;right:0;top:38px;height:1px;background:var(--ca-line)}
+.ca-range{position:absolute;top:37px;height:3px;background:#b9bfc7}
+.ca-tick{position:absolute;top:32px;width:1px;height:14px;background:#9aa3af;transform:translateX(-50%)}
+.ca-tick small{position:absolute;top:18px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11.5px;color:var(--ca-muted)}
 .ca-tick-mid{background:var(--ca-ink)}
-.ca-me{position:absolute;top:22px;width:14px;height:14px;border-radius:50%;background:var(--ca-accent);border:3px solid #fff;box-shadow:0 0 0 1px var(--ca-accent);transform:translateX(-50%)}
-.ca-me b{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;color:#fff;background:var(--ca-accent);padding:3px 8px;border-radius:6px}
-.ca-summary-list{margin:0;padding-left:18px;color:var(--ca-ink2);font-size:13.5px;line-height:1.7}
+.ca-me{position:absolute;top:32px;width:13px;height:13px;transform:translateX(-50%)}
+.ca-me::before{content:"";position:absolute;inset:0;background:var(--ca-accent);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.ca-me b{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12.5px;font-weight:600;color:var(--ca-accent)}
+.ca-summary-list{margin:12px 0 0;padding:0;list-style:none;color:var(--ca-ink2);font-size:14px;line-height:1.7}
+.ca-summary-list li{position:relative;padding:3px 0 3px 18px}
+.ca-summary-list li::before{content:"";position:absolute;left:2px;top:15px;width:8px;height:1px;background:var(--ca-muted)}
 
 /* 확인된 내용 */
 .ca-side{position:sticky;top:96px;padding:20px}
@@ -282,12 +311,12 @@
 @media (prefers-reduced-motion:reduce){.ca-issues li,.ca-live-feed li.ca-live-issue{animation:none;opacity:1}}
 
 /* ---------- 원가 기준표 ---------- */
-.ca-sheet{margin:18px 0;border:1px solid var(--ca-line);border-radius:12px;background:#fff}
-.ca-sheet>summary{cursor:pointer;padding:12px 16px;font-weight:800;font-size:14px}
-.ca-sheet-notices{margin:0 16px 8px;padding:8px 12px;border-radius:8px;background:#fff8eb;color:var(--ca-warn);font-size:13px;list-style:none}
-.ca-sheet-wrap{overflow-x:auto;padding:0 8px 10px}
+.ca-sheet{margin:40px 0 0;border-top:1px solid var(--ca-ink);background:#fff}
+.ca-sheet>summary{cursor:pointer;padding:14px 0 6px;font-weight:600;font-size:16px}
+.ca-sheet-notices{margin:0 0 8px;padding:8px 0 8px 12px;border-left:2px solid var(--ca-warn);color:var(--ca-warn);font-size:13px;list-style:none}
+.ca-sheet-wrap{overflow-x:auto;padding:0}
 .ca-sheet table{width:100%;border-collapse:collapse;font-size:13px}
-.ca-sheet th,.ca-sheet td{padding:8px;border-top:1px solid var(--ca-line);text-align:left;vertical-align:top}
+.ca-sheet th,.ca-sheet td{padding:10px 8px 10px 0;border-top:0;border-bottom:1px solid var(--ca-line);text-align:left;vertical-align:top}
 .ca-sheet thead th{color:var(--ca-muted);font-weight:700;font-size:12px;border-top:0}
 .ca-sheet td small{display:block;color:var(--ca-muted);font-size:11px;margin-top:2px}
 .ca-sheet tr[data-status="conflict"] .ca-cell-status{color:var(--ca-bad);font-weight:800}
@@ -323,23 +352,20 @@
 .ca-lv[data-level="mid"]{background:#fff4e5;color:var(--ca-warn)}
 
 /* 결과: 권고와 확인할 점 */
-.ca-checks{margin:16px 0 20px;padding:16px 18px;border-radius:12px;border:1px solid #cfe8da;background:#f3faf6}
-.ca-checks[data-level="mid"]{border-color:#f8d9a8;background:#fffaf1}
-.ca-checks[data-level="high"]{border-color:#f5c2ca;background:#fff6f7}
-.ca-checks-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
-.ca-checks-head b{font-size:16px}
-.ca-checks[data-level="ok"] .ca-checks-head b{color:var(--ca-ok)}
-.ca-checks[data-level="mid"] .ca-checks-head b{color:var(--ca-warn)}
-.ca-checks[data-level="high"] .ca-checks-head b{color:var(--ca-bad)}
+.ca-checks{margin:0}
+.ca-checks-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 12px;margin-top:40px;padding-top:14px;border-top:1px solid var(--ca-ink)}
+.ca-result .ca-checks-head h4{margin:0;padding:0;border:0}
 .ca-checks-head span{font-size:13px;color:var(--ca-ink2)}
-.ca-checks ol{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
-.ca-checks li{display:grid;grid-template-columns:max-content 1fr;gap:10px;align-items:baseline}
+.ca-checks ol{list-style:none;margin:8px 0 0;padding:0}
+.ca-checks li{display:grid;grid-template-columns:72px 1fr;gap:12px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--ca-line)}
 .ca-checks li p{margin:0;font-size:14px;line-height:1.55}
-.ca-checks li[data-level="high"] p{color:var(--ca-bad);font-weight:650}
+.ca-checks li[data-level="high"] p{color:var(--ca-ink);font-weight:600}
 .ca-checks li small{display:block;margin-top:2px;color:var(--ca-ink2);font-size:12.5px}
-.ca-checks-note{margin:10px 0 0;font-size:12.5px;color:var(--ca-ink2)}
-.ca-summary-list li[data-tone]::marker{content:"\25CF  ";font-size:10px}
-.ca-summary-list li[data-tone="bad"]{color:var(--ca-bad);font-weight:650}
+.ca-checks .ca-lv{padding:0;background:none;border-radius:0;font-size:13px;font-weight:600}
+.ca-checks .ca-lv::before{content:"";display:inline-block;width:6px;height:6px;margin-right:6px;vertical-align:2px;background:currentColor}
+.ca-checks-note{margin:12px 0 0;font-size:12.5px;color:var(--ca-ink2)}
+.ca-summary-list li[data-tone]::before{background:currentColor;height:2px}
+.ca-summary-list li[data-tone="bad"]{color:var(--ca-bad);font-weight:500}
 .ca-summary-list li[data-tone="warn"]{color:var(--ca-warn)}
 
 /* ---------- 승인 검토 카드: 사내 결재 양식처럼 (각진 칸, 표 머리, 회색 바탕 라벨) ---------- */
@@ -404,3 +430,13 @@
 .ca-rv-left{font-size:13px;color:var(--ca-muted)}
 .ca-btn[disabled]{opacity:.45;cursor:not-allowed}
 @media(max-width:600px){.ca-rv-actions{grid-template-columns:1fr}.ca-rv-act{border-left:0;border-top:1px solid var(--ca-line)}.ca-rv-act:first-child{border-top:0}.ca-rv-sug{grid-template-columns:1fr}.ca-rv-sug-k{border-right:0;border-bottom:1px solid var(--ca-line)}.ca-rv-note{flex-direction:column;align-items:flex-start}}
+
+@media(max-width:640px){
+  .ca-build{grid-template-columns:1fr}
+  .ca-build>i{display:none}
+  .ca-build>div{padding:14px 0;border-top:1px solid var(--ca-line)}
+  .ca-build>div:first-child{border-top:0}
+  .ca-headline h3 strong{font-size:40px}
+  .ca-verdict{padding-left:0;border-left:0}
+}
+.ca-result .ca-doc{padding:0;background:none;border-radius:0;color:var(--ca-ink2)}
