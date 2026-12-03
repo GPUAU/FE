@@ -335,3 +335,12 @@
  #v-forecast .mfs-guide-foot:hover{color:#262d38}
  /* 오른쪽 열을 화면에 고정해 '결과 확인 순서'가 스크롤해도 보이게 하고, 입력칸은 열 안에서 스크롤 */
  @media(min-width:1101px){#v-forecast .mfs .mf-sidebar{position:sticky;top:84px;max-height:calc(100vh - 100px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}}
+/* 판정이 뒤집히는 조건 (사용자가 판단할 수 있는 문장) */
+#v-forecast .mfs-flip{display:flex;flex-direction:column;gap:4px;margin:14px 0 0;padding:12px 14px;border-left:3px solid #8a94a3;background:#f5f6f8;font-size:13px;line-height:1.55;color:#2b3440}
+#v-forecast .mfs-flip[data-k="warn"]{border-left-color:var(--mf-red);background:#fff1f4}
+#v-forecast .mfs-flip[data-k="safe"]{border-left-color:#2f6f4f}
+#v-forecast .mfs-flip b{font-size:12px;color:#5b6573;font-weight:600}
+#v-forecast .mfs-flip span b{font-size:13px;color:#11161d;font-weight:700}
+#v-forecast .mfs-flip small{font-size:11px;color:#8a94a3}
+#v-forecast .mfs-legend-note{font-weight:400;color:#8a94a3;font-size:11px;margin-left:4px}
+#v-forecast .mfs-adv summary{color:#5b6573}
