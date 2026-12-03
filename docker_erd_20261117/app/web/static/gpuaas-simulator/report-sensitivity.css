@@ -10,14 +10,19 @@
   --table-grid: #c5cdd6;
   --deep: #282e37;
   --accent: var(--cp-red, #df1b36);
-  --mint: #f9edf0;
+  --mint: #eef1f4;
   --soft: #f5f6f7;
-  --negative: #8f302b;
-  --loss-bg: #f8e0dc;
-  --nonnegative: #684b18;
-  --nonnegative-bg: #fff0ca;
-  --target: #18543d;
-  --target-bg: #d8efdf;
+  /* 보고서형 손익 색상: 손실(벽돌) · 손익분기 이상(회청) · 목표 달성(남색) */
+  --negative: #8a3326;
+  --loss-bg: #f5ebe8;
+  --loss-strong: #d9aa9f;
+  --nonnegative: #47505c;
+  --nonnegative-bg: #f1f2f4;
+  --nonnegative-strong: #d5d9df;
+  --target: #1e3a56;
+  --target-bg: #e8eef4;
+  --target-strong: #9fb6cc;
+  --highlight-col: #f7f8fa;
   font-family: var(--sk-type, Pretendard, system-ui, sans-serif);
   font-size: 16px;
   font-variant-numeric: tabular-nums;
@@ -40,7 +45,7 @@ h2, p, dl, dd { margin: 0; }
 .controls h2, .section h2 { font-size: clamp(1.2rem, 2vw, 1.5rem); font-weight: 500; line-height: 1.4; letter-spacing: -.03em; }
 .controls h2 { margin-bottom: 17px; }
 
-.quote-pin { display: block; width: max-content; max-width: 100%; margin: 2px auto 0; padding: 1px 4px; border-radius: 4px; background: var(--mint); color: var(--deep); font-weight: 700; font-size: .73rem; }
+.quote-pin { display: block; width: max-content; max-width: 100%; margin: 2px auto 0; padding: 0 4px; border: 1px solid #b9c0c9; background: var(--white); color: var(--deep); font-weight: 600; font-size: .7rem; letter-spacing: -.01em; }
 
 .core-fields { display: grid; grid-template-columns: minmax(0, .75fr) repeat(2, minmax(0, 1fr)); align-items: start; gap: 12px 18px; }
 label, .report-field-label { display: block; font-size: .875rem; font-weight: 500; line-height: 1.4; }
@@ -77,8 +82,8 @@ summary::marker { color: var(--accent); }
 .section, .method { scroll-margin-top: 95px; }
 .section-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
 .section-head p { margin-top: 5px; font-size: .875rem; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
-.bep-chip { flex: 0 0 auto; padding: 4px 8px; font-size: .81rem; font-weight: 500; color: #735015; background: #fff1d6; }
-.bep-chip.bep-unreachable { color: var(--negative); background: #fff0ee; }
+.bep-chip { flex: 0 0 auto; padding: 3px 8px; font-size: .81rem; font-weight: 600; color: var(--deep); border: 1px solid #b9c0c9; background: var(--white); }
+.bep-chip.bep-unreachable { color: var(--negative); border-color: var(--loss-strong); }
 
 .table-scroll { max-width: 100%; overflow: auto; border: 1px solid var(--line); }
 table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: .875rem; }
@@ -104,19 +109,31 @@ tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
 .profit-fill.profit-loss { background: var(--loss-bg); }
 .profit-fill.profit-nonnegative { background: var(--nonnegative-bg); }
 .profit-fill.profit-target { background: var(--target-bg); }
-.sensitivity-table .bep-column:not(.profit-fill.profit-target) { background: #fff5dc; }
-.sensitivity-table .bep-pin { background: var(--nonnegative-bg); color: var(--nonnegative); }
-.profit-legend { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; }
-.profit-legend li { border-radius: 4px; padding: 3px 7px; font-size: .8rem; font-weight: 700; }
+.sensitivity-table .bep-column:not(.profit-fill) { background: var(--highlight-col); }
+.sensitivity-table thead .bep-column { box-shadow: inset 0 -2px var(--deep); }
+.sensitivity-table .bep-pin { border-color: var(--deep); }
+.profit-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 0 0 10px; padding: 0; list-style: none; }
+.profit-legend li { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 600; }
+.profit-legend li.profit-fill { background: transparent; color: var(--ink); }
+.profit-legend li.profit-fill::before { content: ""; width: 22px; height: 12px; border: 1px solid rgb(0 0 0 / .08); }
+.profit-legend li.profit-loss::before { background: linear-gradient(90deg, var(--loss-bg), var(--loss-strong)); }
+.profit-legend li.profit-nonnegative::before { background: var(--nonnegative-bg); }
+.profit-legend li.profit-target::before { background: linear-gradient(90deg, var(--target-bg), var(--target-strong)); }
+.profit-legend .profit-legend-note { color: var(--muted); font-weight: 400; margin-inline-start: auto; }
 
 .heatmap-table { min-width: 690px; }
 .heatmap-table thead th:not(:first-child) { padding: 3px 5px; }
 .heatmap-table th:first-child { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--white); }
 .heatmap-table thead th:first-child { background: #f5f6f8; }
 .heatmap-table button { min-width: 100%; padding: 4px 6px; border: 1px solid transparent; background: transparent; color: var(--deep); font-weight: 600; }
-.heatmap-table button:hover { background: var(--mint); border-color: #d9a8b2; }
-.heatmap-table button[aria-pressed="true"] { background: var(--accent); color: var(--white); }
-.heatmap-table .heat-current { box-shadow: inset 1px 0 #a34a5a, inset -1px 0 #a34a5a; font-weight: 740; }
+.heatmap-table button:hover { background: var(--mint); border-color: #b9c0c9; }
+.heatmap-table button[aria-pressed="true"] { background: var(--deep); color: var(--white); }
+.heatmap-table button[aria-pressed="true"] .quote-pin { border-color: transparent; }
+.heatmap-table td.profit-fill { font-weight: 550; }
+.heatmap-table td.profit-fill.profit-loss { background: color-mix(in srgb, var(--loss-strong) calc(var(--heat, 0) * 100%), var(--loss-bg)); }
+.heatmap-table td.profit-fill.profit-nonnegative { background: color-mix(in srgb, var(--nonnegative-strong) calc(var(--heat, 0) * 100%), var(--nonnegative-bg)); }
+.heatmap-table td.profit-fill.profit-target { background: color-mix(in srgb, var(--target-strong) calc(var(--heat, 0) * 100%), var(--target-bg)); }
+.heatmap-table .heat-current { box-shadow: inset 1px 0 var(--deep), inset -1px 0 var(--deep); font-weight: 700; }
 
 .equations { margin-top: 8px; }
 .equation { display: grid; grid-template-columns: minmax(165px, .8fr) minmax(0, 2fr); gap: 3px 12px; padding: 6px 9px; font-size: .875rem; line-height: 1.42; }

@@ -53,7 +53,7 @@ export function mountReportSensitivity(host, imported, restoreDetails) {
   const stylesheet = document.createElement("link");
   stylesheet.rel = "stylesheet";
   stylesheet.href = new URL(
-    "./report-sensitivity.css?v=workspace-style",
+    "./report-sensitivity.css?v=report-palette",
     import.meta.url,
   ).href;
   let basis = normalizeReportBasis(imported);
@@ -119,6 +119,7 @@ export function mountReportSensitivity(host, imported, restoreDetails) {
           <li class="profit-fill profit-loss">영업손실</li>
           <li id="nonnegativeLegend" class="profit-fill profit-nonnegative">손익분기 이상</li>
           <li id="targetLegend" class="profit-fill profit-target" hidden></li>
+          <li class="profit-legend-note">색이 진할수록 손익 금액이 큽니다</li>
         </ul>
         <div class="table-scroll" tabindex="0" role="region" aria-label="임대단가와 가동률별 연간 영업이익">
           <table class="heatmap-table"><caption id="heatmapCaption" class="sr-only"></caption>
@@ -331,12 +332,23 @@ export function mountReportSensitivity(host, imported, restoreDetails) {
         ${usd(value)}${value === basis.proposalUsd ? '<small class="quote-pin">보고서 제안가</small>' : ""}</button></th>`,
         )
         .join("")}</tr>`;
+    const heatPoints = heatmapRows.map((rate) =>
+      grid.map((value) => forecastReport(scenario, value, rate)),
+    );
+    const profits = heatPoints.flat().map(({ profit }) => profit);
+    const maxLoss = Math.max(0, ...profits.map((profit) => -profit));
+    const maxGain = Math.max(0, ...profits);
+    // 칸의 진하기: 손실은 최대 손실 대비, 흑자는 최대 이익 대비 크기(0~1).
+    const heat = (profit) => {
+      const scale = profit < 0 ? maxLoss : maxGain;
+      return scale > 0 ? Math.min(1, Math.abs(profit) / scale).toFixed(3) : "0";
+    };
     get("heatmapBody").innerHTML = heatmapRows
       .map(
-        (rate) =>
+        (rate, rowIndex) =>
           `<tr><th scope="row">${rateLabel(rate)}${rate === basis.utilization ? reportPin : ""}</th>${grid
-            .map((value) => {
-              const point = forecastReport(scenario, value, rate);
+            .map((value, columnIndex) => {
+              const point = heatPoints[rowIndex][columnIndex];
               const { profit, margin } = point;
               const formatted = amount(profit);
               const sign = profit > 0 && !formatted.startsWith("+") ? "+" : "";
@@ -345,7 +357,7 @@ export function mountReportSensitivity(host, imported, restoreDetails) {
                 margin === null
                   ? status
                   : `영업이익률 ${rateLabel(margin)} · ${status}`;
-              return `<td class="profit-fill ${profitTone(point)}${current(value)}" title="${detail}">${sign}${formatted}</td>`;
+              return `<td class="profit-fill ${profitTone(point)}${current(value)}" style="--heat:${heat(profit)}" title="${detail}">${sign}${formatted}</td>`;
             })
             .join("")}</tr>`,
       )
