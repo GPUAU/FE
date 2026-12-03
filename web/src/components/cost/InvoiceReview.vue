@@ -141,6 +141,7 @@ const verdict = computed(
             v-if="f.options.some((o) => o.value === 'fix')"
             type="button"
             class="ca-btn ca-btn-text ca-rv-fix"
+            :title="`'${f.meta.fix_step}' 단계로 돌아가 고쳐요`"
             :aria-pressed="values[f.name] === 'fix'"
             @click="set(f.name, values[f.name] === 'fix' ? 'ack' : 'fix')"
           >

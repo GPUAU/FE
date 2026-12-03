@@ -1,4 +1,5 @@
 <script setup>
+import { vSectionEnter } from '../directives/workspaceMotion.js';
 import { openOffer } from '../stores/evidence.js';
 // 사업자 비교 (#/dashboard, #/dashboard/general|specialist[/aws-oracle]). 기존 research-workspace.js dashboard().
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
@@ -32,9 +33,16 @@ const groupProviders = computed(() => providerGroups[P.group].providers);
 watch(groupProviders, providers => { P.providers = P.providers.map((p, i) => providers.includes(p) ? p : providerGroups[P.group].defaultPair[i]); }, { immediate: true });
 
 const pools = computed(() => P.providers.map(p => candidates.value.filter(r => r.model_name === P.model && r.contract_type === P.term && r.provider_name === p)));
-const regions = computed(() => pools.value.map((rows, i) => (P.regions[i] !== 'ALL' && !rows.some(r => r.region_code === P.regions[i]) ? 'ALL' : P.regions[i])));
-const choices = computed(() => pools.value.map((rows, i) => rows.filter(r => regions.value[i] === 'ALL' || r.region_code === regions.value[i]).sort((a, b) => priceOrder(a.display_price, b.display_price, false))));
-const picked = computed(() => choices.value.map((rows, i) => rows.find(r => String(r.observation_id) === P.picks[i]) || rows[0]));
+watch(pools, available => {
+  if (!snapshot.value) return;
+  available.forEach((rows, i) => {
+    if (P.regions[i] !== 'ALL' && !rows.some(r => r.region_code === P.regions[i])) P.regions[i] = 'ALL';
+  });
+});
+const choices = computed(() => pools.value.map((rows, i) => rows.filter(r => P.regions[i] === 'ALL' || r.region_code === P.regions[i]).sort((a, b) => priceOrder(a.display_price, b.display_price, false))));
+// 관측값이 없는 상품도 서로 다른 오퍼로 선택할 수 있어야 한다.
+const pickKey = row => row.observation_id == null ? 'offer:' + row.offer_id : String(row.observation_id);
+const picked = computed(() => choices.value.map((rows, i) => rows.find(r => pickKey(r) === P.picks[i]) || rows[0]));
 
 function regionOptions(rows) {
   const byRegion = new Map();
@@ -48,7 +56,7 @@ function regionOptions(rows) {
   return [['ALL', '전체'], ...[...byRegion.keys()].sort().map(region => [region, ([...byRegion.get(region)].map(countryLabel).join(' / ') || '국가 미확인') + ' · ' + region])];
 }
 const offerOptions = rows => rows.length
-  ? rows.map(r => [String(r.observation_id), `${r.original_product_name} · ${r.commitment_months ? r.commitment_months + '개월 · ' : ''}${r.contract_type === 'commitment' && !['해당 없음', 'NOT_APPLICABLE'].includes(r.payment_option) ? (r.payment_option || r.contract_product_type) + ' · ' : ''}${money(r.display_price)}`])
+  ? rows.map(r => [pickKey(r), `${r.original_product_name} · ${r.commitment_months ? r.commitment_months + '개월 · ' : ''}${r.contract_type === 'commitment' && !['해당 없음', 'NOT_APPLICABLE'].includes(r.payment_option) ? (r.payment_option || r.contract_product_type) + ' · ' : ''}${money(r.display_price)}`])
   : [['', '확보된 상품 없음']];
 
 // 요약 줄 (기존 pairOverview)
@@ -110,11 +118,11 @@ const providerOptions = computed(() => groupProviders.value.map(p => [p, p]));
     </div>
     <div v-else class="mv cp-page rw-page rw-pair-page">
       <header class="cp-hero"><span class="banner-label">사업자별 요금 비교</span><h1>클라우드 <em>사업자 비교</em></h1><p>사업자별 상품 구성과 시간당 이용 요금을 비교합니다.</p></header>
-      <section class="cp-overview rw-kpis" aria-label="선택한 사업자 비교 요약">
+      <section v-section-enter class="cp-overview rw-kpis" aria-label="선택한 사업자 비교 요약">
         <div><span>비교 중인 사업자</span><strong>{{ P.providers.join(' · ') }}</strong><p>{{ providerGroups[P.group].label }}</p></div>
         <div><span>선택한 GPU</span><strong>{{ P.model }}</strong><p>{{ termLabels[P.term] }}</p></div>
         <div><span>사업자별 최저 단가</span>
-          <p v-for="(row, i) in cheapest" :key="i" class="rw-kpi-price"><b>{{ row ? money(prices[i]) : '미확보' }}</b> {{ P.providers[i] }} · {{ row?.region_code || (regions[i] === 'ALL' ? '전체 리전' : regions[i]) }}</p>
+          <p v-for="(row, i) in cheapest" :key="i" class="rw-kpi-price"><b>{{ row ? money(prices[i]) : '미확보' }}</b> {{ P.providers[i] }} · {{ row?.region_code || (P.regions[i] === 'ALL' ? '전체 리전' : P.regions[i]) }}</p>
           <p>USD / GPU·시간</p>
         </div>
         <div><span>최저 단가 차이</span><strong>{{ comparable ? money(difference) : '—' }}</strong><p>{{ differenceNote }}</p></div>
@@ -125,13 +133,13 @@ const providerOptions = computed(() => groupProviders.value.map(p => [p, p]));
         <label>계약 유형<RegionPicker id="rwPairTerm" label="계약 유형" kind="plain" pair :options="termOptions" :model-value="P.term" @update:model-value="setTerm" /></label>
       </div>
       <div class="rw-pair-grid">
-        <section v-for="i in [0, 1]" :key="i" class="rw-pair-card" :data-side="i">
+        <section v-for="i in [0, 1]" :key="i" v-section-enter class="rw-pair-card" :data-side="i">
           <div class="cp-results-head"><h2><i class="rw-pair-key" aria-hidden="true"></i>{{ P.providers[i] || '사업자' }}</h2><span class="rw-muted">{{ pools[i].length }}개 오퍼</span></div>
           <div class="rw-pair-selects">
             <label>사업자<RegionPicker :id="`rwPairProvider${i}`" :label="`${i ? '오른쪽' : '왼쪽'} 사업자`" kind="plain" pair :options="providerOptions" :model-value="P.providers[i]" @update:model-value="setSide('providers', i, $event)" /></label>
-            <label>리전<RegionPicker :id="`rwPairRegion${i}`" :label="`${i ? '오른쪽' : '왼쪽'} 리전`" kind="pair-region" pair :options="regionOptions(pools[i])" :model-value="regions[i]" @update:model-value="setSide('regions', i, $event)" /></label>
+            <label>리전<RegionPicker :id="`rwPairRegion${i}`" :label="`${i ? '오른쪽' : '왼쪽'} 리전`" kind="pair-region" pair :options="regionOptions(pools[i])" :model-value="P.regions[i]" @update:model-value="setSide('regions', i, $event)" /></label>
           </div>
-          <label>비교 상품<RegionPicker :id="`rwPairOffer${i}`" :label="`${i ? '오른쪽' : '왼쪽'} 비교 상품`" kind="plain" pair :options="offerOptions(choices[i])" :model-value="picked[i] ? String(picked[i].observation_id) : ''" @update:model-value="setSide('picks', i, $event)" /></label>
+          <label>비교 상품<RegionPicker :id="`rwPairOffer${i}`" :label="`${i ? '오른쪽' : '왼쪽'} 비교 상품`" kind="plain" pair :options="offerOptions(choices[i])" :model-value="picked[i] ? pickKey(picked[i]) : ''" @update:model-value="setSide('picks', i, $event)" /></label>
           <div class="rw-pair-price">
             <template v-if="picked[i]">
               <strong><FxPrice :usd="picked[i].display_price" /></strong><span>USD / GPU·시간</span>

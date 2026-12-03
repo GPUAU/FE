@@ -56,7 +56,14 @@ export function normalizeReportBasis(basis) {
   const impliedMargin = 1 - annualCostUsd / referenceRevenue;
   const targetMarginRate = hasTarget ? basis.targetMarginRate
     : Number.isFinite(impliedMargin) && impliedMargin < 1 ? impliedMargin : null;
+  const capital = basis.investmentAssumptions;
+  const investment = {
+    initial: optionalCost(capital?.initial), salvage: optionalCost(capital?.salvage),
+    years: Number.isInteger(capital?.years) && capital.years > 0 && capital.years <= 100 ? capital.years : null,
+  };
   return {
+    ...(Object.values(investment).some(value => value !== null) ? { investmentAssumptions: investment } : {}),
+    ...(basis.costConfirmed === true ? { costConfirmed: true } : {}),
     model: model.trim(), proposalUsd, gpuCount, utilization, annualCostUsd, targetMarginRate,
     targetMarginInferred: targetMarginRate !== null && (!hasTarget || basis.targetMarginInferred === true),
     sessionId: validSessionId(basis.sessionId) ? basis.sessionId : null,
@@ -83,6 +90,11 @@ export function reportBasis(session) {
   return normalizeReportBasis({
     sessionId: session.id,
     model: assumptions?.model_name || session.market?.model_name || assumptions?.model_id || session.goal?.model_id,
+    investmentAssumptions: {
+      initial: decimal(applied?.acquisitionCostUsd), salvage: decimal(applied?.residualValueUsd),
+      years: decimal(applied?.depreciationYears),
+    },
+    costConfirmed: simulation?.costCompleteness === 'COMPLETE',
     proposalUsd: decimal(simulation?.candidatePrice),
     gpuCount: decimal(applied?.gpuCount ?? assumptions?.gpu_count),
     utilization: Number((rate * 100).toFixed(8)),

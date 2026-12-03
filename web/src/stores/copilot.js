@@ -9,6 +9,8 @@ export const copilot = reactive({
   busy: false,
   threadId: null,
   status: '',
+  draft: '',
+  miniScrollTop: null,
 });
 
 export const copilotExamples = [
@@ -50,6 +52,8 @@ export async function askCopilot(text) {
 export function resetConversation() {
   if (copilot.busy || !copilot.messages.length) return;
   copilot.threadId = null;
+  copilot.draft = '';
+  copilot.miniScrollTop = null;
   copilot.messages.splice(0);
   copilot.history.splice(0);
   copilot.status = '새 대화를 시작할 수 있습니다.';

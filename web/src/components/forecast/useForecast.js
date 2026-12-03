@@ -1,6 +1,6 @@
 import { computed, ref, shallowRef, watch, onBeforeUnmount, reactive, onMounted } from 'vue';
 import { MODELS, PRESETS, F60, TERM, SEED, EX_PER_GPU } from './forecast-data.js';
-import { termsBase, termPrices, money, analyze, simulate } from './forecast-engine.js';
+import { termsBase, termPrices, money, rank, analyze, simulate } from './forecast-engine.js';
 import { loadHistory } from './forecast-history.js';
 import { takeContractHandoff } from '../../stores/contract-handoff.js';
 import { fxState, loadFx } from '../../stores/fx.js';
@@ -29,6 +29,13 @@ const form = ref({
 const tier = ref('gpuaas'),
   results = shallowRef({}),
   periods = shallowRef({});
+// The workspace can unmount this tab while its comparison requests are still running.
+const progress = ref(0),
+  running = ref(false),
+  live = shallowRef(null),
+  message = ref(''),
+  error = ref(false);
+let activeController;
 const backend = reactive({ supportsModel: true });
 const nullable = (v) => (v === '' || v == null ? null : Number(v));
 function validate(f) {
@@ -59,14 +66,9 @@ function validate(f) {
 }
 export function useForecast() {
   const history = shallowRef({ pts: [], status: 'loading' }),
-    progress = ref(0),
-    running = ref(false);
-  const message = ref(''),
-    error = ref(false),
-    live = shallowRef(null),
     tour = ref(false),
     from = ref('');
-  let controller, tourTimer;
+  let tourTimer;
   const modelData = computed(() => MODELS[form.value.model]);
   const tiers = computed(() => [
     ...modelData.value.tiers,
@@ -172,25 +174,51 @@ export function useForecast() {
   );
   function select(model, months) {
     if (running.value || (model === form.value.model && months === form.value.months)) return;
+    if (model !== form.value.model) tier.value = 'gpuaas';
     Object.assign(form.value, { model, months, price: startPrice(model, months) });
-    tier.value = 'gpuaas';
   }
   function applyHandoff(h) {
-    if (!h || ![3, 5].includes(Number(h.years)) || !(h.priceUsd > 0 && h.priceUsd < 1000)) return;
+    if (!h) return;
+    const decision = h.source === 'decision';
+    const supportedTerm = [3, 5].includes(Number(h.years));
+    const validPrice = h.priceUsd > 0 && h.priceUsd < 1000;
+    if (!decision && (!supportedTerm || !validPrice)) return;
+    activeController?.abort();
+    activeController = null;
+    running.value = false;
+    results.value = {};
+    periods.value = {};
+    live.value = null;
+    progress.value = 0;
+    error.value = false;
     const id = String(h.model || '')
       .trim()
       .toUpperCase();
-    select(Object.hasOwn(MODELS, id) ? id : form.value.model, h.years * 12);
-    form.value.price = Number(h.priceUsd);
+    const supportedModel = Object.hasOwn(MODELS, id);
+    select(supportedModel ? id : form.value.model, supportedTerm ? Number(h.years) * 12 : form.value.months);
+    form.value.price = validPrice ? Number(h.priceUsd) : '';
     if (Number.isInteger(Number(h.gpuCount)) && h.gpuCount > 0) form.value.gpus = Number(h.gpuCount);
     if (h.utilization > 0 && h.utilization <= 100) form.value.util = Number(h.utilization);
-    from.value =
-      (h.priceSource === 'review' ? '검토 판매가' : h.years + '년 계약가') + ' ' + money(form.value.price);
-    message.value =
-      `제안가 × 수익성 분석에서 ${from.value}, ${h.years}년 계약, GPU ${form.value.gpus}장 · 가동률 ${form.value.util}%를 가져왔습니다.` +
-      (Object.hasOwn(MODELS, id)
-        ? ''
-        : ` ${id} 모델은 시뮬레이션 대상이 아니라 ${form.value.model} 시세로 비교합니다.`);
+    if (decision && h.irr) {
+      const { initial, opex, salvage, target } = h.irr;
+      const fields = [initial, opex, salvage, target];
+      if (fields.every(v => v !== '' && v != null && Number.isFinite(Number(v))) &&
+          initial > 0 && opex >= 0 && salvage >= 0 && target > -100 && target < 1000) {
+        Object.assign(form.value, {
+          exampleCost: false, inv: Number(initial), opex: Number(opex), salvage: Number(salvage), target: Number(target),
+        });
+      }
+    }
+    const source = decision ? '가동률·가격 검토' : '제안가 × 수익성 분석';
+    const priceLabel = decision ? '후보가격' : h.priceSource === 'review' ? '검토 판매가' : h.years + '년 계약가';
+    const inputs = [`GPU ${form.value.gpus.toLocaleString()}장 · 가동률 ${form.value.util}%`];
+    if (validPrice) inputs.unshift(`${priceLabel} ${money(form.value.price)}`);
+    if (supportedTerm) inputs.push(`${h.years}년 계약`);
+    from.value = `${source}에서 ${inputs.join(', ')} 조건을 가져왔습니다.`;
+    if (!supportedTerm) from.value += ` 분석 기간 ${h.years}년은 지원하지 않아 계약 기간은 ${form.value.months / 12}년으로 유지했습니다.`;
+    if (!validPrice) from.value += ' 시뮬레이션에 사용할 시간당 제안가를 입력하세요.';
+    if (!supportedModel) from.value += ` ${id} 모델은 시뮬레이션 대상이 아니라 ${form.value.model} 시세로 비교합니다.`;
+    message.value = from.value + ' 시뮬레이션을 실행해 결과를 확인하세요.';
   }
   onMounted(() => {
     applyHandoff(takeContractHandoff());
@@ -205,6 +233,7 @@ export function useForecast() {
       }, 400);
   });
   function closeTour() {
+    clearTimeout(tourTimer);
     tour.value = false;
     from.value = '';
     try {
@@ -220,8 +249,8 @@ export function useForecast() {
       return;
     }
     clearTimeout(tourTimer);
-    controller = new AbortController();
-    const { signal } = controller;
+    activeController = new AbortController();
+    const { signal } = activeController;
     const c = ctx.value;
     error.value = false;
     live.value = null;
@@ -234,6 +263,7 @@ export function useForecast() {
       const primary = await simulate(c, signal, (batch) => {
         live.value = batch;
         progress.value = batch.sim.n;
+        message.value = `시나리오 계산 중 · 제안가 수준 ${rank(batch.sim.pos)} · 시장 평균 중앙값 ${money(batch.sim.avg50)}`;
       });
       results.value = { [tier.value]: primary };
       message.value = '기간별·사업자 유형별 비교표를 계산하고 있습니다…';
@@ -256,13 +286,15 @@ export function useForecast() {
         message.value = e.message;
       }
     } finally {
-      running.value = false;
-      live.value = null;
-      if (!results.value[tier.value]) progress.value = 0;
+      if (activeController?.signal === signal) {
+        activeController = null;
+        running.value = false;
+        live.value = null;
+        if (!results.value[tier.value]) progress.value = 0;
+      }
     }
   }
   onBeforeUnmount(() => {
-    controller?.abort();
     clearTimeout(tourTimer);
   });
   return {

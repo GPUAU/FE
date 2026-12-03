@@ -1,4 +1,5 @@
 <script setup>
+import { vSectionEnter } from '../../directives/workspaceMotion.js';
 import { openOffer } from '../../stores/evidence.js';
 // 모델 상세의 '상품 조건' 필터와 전체 상품 표 (기존 comparison-v02.js renderGpuComparison, 모델 상세에 넣는 형태)
 import { computed, ref, watch } from 'vue';
@@ -85,7 +86,7 @@ watch(() => [S.term, S.provider, S.country, S.region, catalog.value], () => { if
   <p v-if="busy && !catalog" role="status">상품 가격을 불러오는 중입니다.</p>
   <div v-else-if="error" class="rw-empty"><p>{{ error }}</p><button class="mv-btn" type="button" @click="load">다시 조회</button></div>
   <div v-else class="mv cp-page gx-detail-prices">
-    <section class="cp-explorer" aria-labelledby="cpExplorerTitle">
+    <section v-section-enter class="cp-explorer" aria-labelledby="cpExplorerTitle">
       <div class="cp-explorer-head"><h2 id="cpExplorerTitle">상품 조건</h2><button id="cpReset" type="button" class="cp-reset" @click="reset">필터 초기화</button></div>
       <div class="cp-filterbar">
         <label class="cp-search"><span>상품 검색</span><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 4.5 4.5" /></svg><input id="cpSearch" type="search" :value="S.query" placeholder="사업자, 상품, 리전 검색" @input="set('query', $event.target.value)"></div></label>

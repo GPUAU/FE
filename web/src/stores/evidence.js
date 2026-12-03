@@ -47,5 +47,10 @@ export function retryEvidence() {
 export function closeEvidence() {
   ticket++;
   evidence.open = false;
+}
 
+export function restoreEvidenceFocus() {
+  if (evidence.open) return;
+  if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+  trigger = null;
 }

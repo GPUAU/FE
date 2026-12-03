@@ -155,7 +155,61 @@ def check_routes(base):
         assert not uncaught, (location, uncaught)
 
 
+def check_workspace_motion(base):
+    # Sample the actual animations on the first frame of a new Vue view.
+    script = """
+        const [target, back, done] = arguments;
+        const main = document.querySelector('#content');
+        const before = main.querySelector(':scope > .view');
+        const observer = new MutationObserver(() => {
+          const view = main.querySelector(':scope > .view');
+          if (!view || view === before) return;
+          observer.disconnect();
+          requestAnimationFrame(() => {
+            const page = view.getAnimations().find(a => a.id === 'workspace-enter');
+            const band = document.querySelector('#band');
+            done({
+              view: view.id,
+              duration: page?.effect.getTiming().duration ?? 0,
+              banner: !!band?.getAnimations().some(a => a.id === 'workspace-enter'),
+              shell: main.getAnimations().length + document.querySelector('.gnb').getAnimations().length,
+            });
+          });
+        });
+        observer.observe(main, {childList: true});
+        if (back) history.back();
+        else location.hash = target;
+    """
+
+    def navigate(target, view, duration=460, *, back=False, banner=False):
+        actual = webdriver(base + "/execute/async", {"script": script, "args": [target, back]})
+        assert actual == {"view": view, "duration": duration, "banner": banner, "shell": 0}, actual
+
+    navigate("/catalog", "v-catalog")
+    replayed = webdriver(base + "/execute/sync", {
+        "script": """
+            const banner = document.querySelector('#gpuExplorer > .gx-hero');
+            const enter = banner.getAnimations().find(a => a.animationName === 'catalog-banner-enter');
+            const view = document.querySelector('#v-catalog');
+            const page = view.getAnimations().find(a => a.id === 'workspace-enter');
+            enter.finish();
+            document.querySelector('[data-ws-route="catalog"]').click();
+            return enter.currentTime === 0 && view.getAnimations().some(a => a.id === 'workspace-enter' && a !== page);
+        """,
+        "args": [],
+    })
+    assert replayed, "Selecting the open catalog did not replay its banner"
+    navigate("/agent", "v-agent", banner=True)
+    navigate("/catalog", "v-catalog", back=True)
+    webdriver(base + "/goog/cdp/execute", {"cmd": "Emulation.setEmulatedMedia", "params": {
+        "features": [{"name": "prefers-reduced-motion", "value": "reduce"}],
+    }})
+    navigate("/agent", "v-agent", duration=0)
+    print("Vue page entrance, catalog replay, history and reduced motion OK", flush=True)
+
+
 if __name__ == "__main__":
     check_http()
     with chrome() as session_base:
         check_routes(session_base)
+        check_workspace_motion(session_base)

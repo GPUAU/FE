@@ -9,6 +9,13 @@ const groups = [
   { name: '원가·견적 분석', icon: 'calculator', items: [['cost', '원가·제안가'], ['discounts', '계약 할인·견적']] },
 ];
 const route = useRoute();
+const emit = defineEmits(['reselect']);
+function onMenuClick(event) {
+  const link = event.target.closest('a');
+  if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+  if (route.path === '/' + link.dataset.wsRoute) emit('reselect');
+  closeMenu();
+}
 const open = reactive(groups.map((_, index) => index === 0));
 const current = computed(() => {
   const view = route.path.split('/')[1] || 'home';
@@ -26,7 +33,7 @@ const icon = name => `/static/icons/${name}.svg`;
 </script>
 
 <template>
-  <aside id="workspaceSidebar" aria-label="업무 메뉴" @click="event => event.target.closest('a') && closeMenu()">
+  <aside id="workspaceSidebar" aria-label="업무 메뉴" @click="onMenuClick">
     <span class="ws-caption">업무 메뉴</span>
     <a class="ws-home" href="#/home" data-ws-route="home" :aria-current="current === 'home' ? 'page' : null"><img :src="icon('grid-3x3-gap')" alt="" width="18" height="18">홈</a>
     <nav aria-label="전체 업무">

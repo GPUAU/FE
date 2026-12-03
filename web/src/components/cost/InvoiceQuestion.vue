@@ -114,7 +114,8 @@ const back = () => emit('answer', { question_id: question.value.id, choice: BACK
         ><small v-if="o.description">{{ o.description }}</small>
       </button>
     </div>
-    <div v-if="question.fields.length" :class="table ? 'ca-ftable' : 'ca-fields'">
+    <div v-if="question.fields.length" :class="table ? 'ca-ftable' : 'ca-fields'"
+      :role="table ? 'group' : undefined" :aria-label="table ? question.title : undefined">
       <div v-if="table" class="ca-ftable-head" aria-hidden="true">
         <span>항목</span><span>값</span><span>근거 문서</span><span>교차 확인</span>
       </div>

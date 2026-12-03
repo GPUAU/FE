@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   invoice,
@@ -11,6 +11,7 @@ import {
   togglePlayback,
 } from '../../stores/invoice.js';
 import { reportBasis } from '../../lib/report-sensitivity.js';
+import { marketCatalog } from '../../lib/market-data.js';
 import { saveCostReport } from '../../stores/cost-report.js';
 import {
   KIND_ICON,
@@ -32,10 +33,14 @@ import InvoiceSummary from './InvoiceSummary.vue';
 const router = useRouter();
 const s = computed(() => invoice.display || invoice.session);
 const busy = computed(() => invoice.waiting || invoice.replaying);
+const models = shallowRef([]);
 const chips = computed(() => {
   const { assumptions: a, draft: d, goal } = s.value;
+  const goalModel = models.value.find(model => String(model.id) === String(goal?.model_id));
+  const gpu = a?.model_name ? a.model_name + ' · ' + a.gpu_count + '장'
+    : goalModel ? goalModel.name + (goal.gpu_count ? ' · ' + goal.gpu_count + '장' : '') : 'GPU 미정';
   return [
-    a?.model_name ? a.model_name + ' · ' + a.gpu_count + '장' : 'GPU 미정',
+    gpu,
     MAPPER_LABEL[d?.mapper] || d?.mapper,
     goal?.terms_years?.length ? goal.terms_years.join('·') + '년 계약가' : '',
   ].filter(Boolean);
@@ -46,20 +51,30 @@ const elapsed = computed(() => {
   return ms < 500 && !invoice.since ? '' : (invoice.since ? '작업 ' : '에이전트 작업 ') + fmtElapsed(ms);
 });
 const hint = computed(() => {
+  if (!invoice.waiting) return '';
   const hints = WAIT_HINTS[s.value?.step] || ['처리하는 중'];
-  const index = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const index = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
     ? 0
     : Math.floor(Math.max(0, clock.value - invoice.since) / 1800) % hints.length;
   return invoice.serverHint || hints[index];
 });
 const heading = ref(null);
+const workspace = ref(null);
 const list = ref(null);
+const enteredSession = shallowRef(null);
+const hintChanged = ref(false);
 let timer;
+watch(() => invoice.session, session => { enteredSession.value = session; });
+watch(hint, (current, previous) => {
+  hintChanged.value = invoice.waiting && !!previous && current !== previous;
+});
 watch(
   () => invoice.waiting,
   (waiting) => {
     clearInterval(timer);
     if (waiting) {
+      enteredSession.value = null;
+      hintChanged.value = false;
       clock.value = Date.now();
       timer = setInterval(() => {
         clock.value = Date.now();
@@ -90,7 +105,13 @@ watch(
     }
   },
 );
-onMounted(() => setInvoiceMounted(true));
+onMounted(() => {
+  setInvoiceMounted(true);
+  watch(() => !s.value?.assumptions?.model_name && s.value?.goal?.model_id, async id => {
+    if (!id || models.value.length) return;
+    try { models.value = (await marketCatalog()).models; } catch { /* The invoice is usable without market data. */ }
+  }, { immediate: true });
+});
 onUnmounted(() => {
   setInvoiceMounted(false);
   clearInterval(timer);
@@ -102,10 +123,18 @@ function sensitivity() {
     router.push('/cost/simulation');
   }
 }
+async function start(files) {
+  beginInvoice(files);
+  await nextTick();
+  workspace.value?.scrollIntoView({
+    block: 'start',
+    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+  });
+}
 </script>
 <template>
-  <InvoiceUpload v-if="!s" :error="invoice.error" @start="beginInvoice" />
-  <section v-else class="ca ca-run">
+  <InvoiceUpload v-if="!s" :error="invoice.error" @select="invoice.error = ''" @start="start" />
+  <section v-else ref="workspace" class="ca ca-run">
     <header class="ca-runhead">
       <div>
         <p class="ca-eyebrow">원가 에이전트</p>
@@ -118,7 +147,7 @@ function sensitivity() {
     </header>
     <InvoiceProgress :session="s" :elapsed="elapsed" :busy="invoice.waiting" />
     <div class="ca-grid">
-      <div ref="heading" class="ca-main">
+      <div ref="heading" class="ca-main" :class="{ 'ca-enter': !busy && enteredSession === s }">
         <div
           v-if="busy"
           class="ca-card ca-live"
@@ -149,7 +178,7 @@ function sensitivity() {
               </li></template
             >
             <li v-else class="ca-live-wait">
-              <i aria-hidden="true">…</i><span class="ca-live-hint">{{ hint }}</span
+              <i aria-hidden="true">…</i><span :key="hint" class="ca-live-hint" :class="{ 'ca-live-in': hintChanged }">{{ hint }}</span
               ><span class="ca-dots" aria-hidden="true"><b /><b /><b /></span>
             </li>
           </ol>
@@ -188,7 +217,7 @@ function sensitivity() {
           />
           <div v-else class="ca-card">
             <h3>에이전트가 멈췄습니다</h3>
-            <p class="ca-desc">단계 표시줄에서 중단된 이유를 확인하고 새 문서로 다시 시작하세요.</p>
+            <p class="ca-desc">단계 표시줄에서 중단된 이유를 확인하고 {{ s.docs?.length ? '새 문서로' : '새 청구서로' }} 다시 시작하세요.</p>
             <div class="ca-actions">
               <button class="ca-btn ca-btn-primary" type="button" @click="resetInvoice">{{ resetLabel(s) }}</button>
             </div>

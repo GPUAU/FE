@@ -1,6 +1,5 @@
-import { Chart } from '../../lib/chart.js';
 import { money, ym, today, mil, dw } from './forecast-engine.js';
-export function drawChart(canvas, kind, ctx, ACC, HIST, onDivide) {
+export function chartConfig(canvas, kind, ctx, ACC, HIST) {
   const { M, YR, BASE, CONTRACT, N, MODEL, SIZE_TRI, UP_TRI } = ctx;
   const HLO = M === 60 ? -4e6 : -2e6,
     HHI = M === 60 ? 7e6 : 4e6,
@@ -67,9 +66,6 @@ export function drawChart(canvas, kind, ctx, ACC, HIST, onDivide) {
 
   const divider = {
     id: 'd',
-    afterDraw(ch) {
-      onDivide(HO ? ch.scales.x.getPixelForValue(HO) : 0);
-    },
     beforeDatasetsDraw(ch) {
       const { ctx, chartArea: a, scales } = ch,
         xt = scales.x.getPixelForValue(HO);
@@ -121,7 +117,7 @@ export function drawChart(canvas, kind, ctx, ACC, HIST, onDivide) {
   const E = offs.map(() => null),
     PADH = Array(HO).fill(null);
   if (kind === 'line')
-    return new Chart(canvas, {
+    return {
       type: 'line',
       data: {
         labels,
@@ -277,11 +273,11 @@ export function drawChart(canvas, kind, ctx, ACC, HIST, onDivide) {
           },
         },
       },
-    });
+    };
   const cnt = Array(HB).fill(0);
   if (SIM) for (const gain of ACC.gains) cnt[Math.max(0, Math.min(HB - 1, Math.floor((gain - HLO) / HW)))]++;
   const mids = cnt.map((_, i) => HLO + HW * (i + 0.5));
-  return new Chart(canvas, {
+  return {
     type: 'bar',
     data: {
       labels: mids.map((v) => smil(v)),
@@ -383,5 +379,5 @@ export function drawChart(canvas, kind, ctx, ACC, HIST, onDivide) {
         },
       },
     },
-  });
+  };
 }

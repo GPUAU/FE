@@ -1,6 +1,6 @@
 <script setup>
 // 대화 영역 (기존 index-erd.html #v-agent .feedwrap + spring-copilot.js + agent-launcher.js 입력창 처리)
-import { nextTick, onMounted, ref, watch } from 'vue';
+import { nextTick, onMounted, ref, toRef, watch } from 'vue';
 import AnswerMarkdown from './AnswerMarkdown.js';
 import AnswerSources from './AnswerSources.vue';
 import ResultChart from './ResultChart.vue';
@@ -8,7 +8,7 @@ import { askCopilot, copilot, resetConversation } from '../../stores/copilot.js'
 
 const props = defineProps({ withReset: { type: Boolean, default: false }, scrollFeed: { type: Boolean, default: true } });
 const feed = ref(null), input = ref(null);
-const question = ref('');
+const question = toRef(copilot, 'draft');
 const intents = [
   ['B300 온디맨드 가격 범위와 출처 알려줘', 'bar-chart-line', '시장 가격 확인', 'B300 가격 범위와 출처'],
   ['미국 H100 온디맨드 최저가 사업자는?', 'sliders', '사업자·지역 비교', '미국 H100 최저가 사업자'],
@@ -26,7 +26,6 @@ function submit() {
   if (copilot.busy || !question.value.trim()) return;
   const text = question.value;
   question.value = '';
-  nextTick(resizeInput);
   askCopilot(text);
 }
 function onKey(event) {
@@ -37,13 +36,26 @@ function onKey(event) {
 }
 function reset() {
   resetConversation();
-  question.value = '';
-  input.value?.focus();
+  input.value?.focus({ preventScroll: true });
 }
 const scrollToEnd = () => { if (props.scrollFeed && feed.value) feed.value.scrollTop = feed.value.scrollHeight; };
 watch(() => { const last = copilot.messages.at(-1); return [copilot.messages.length, last?.text, last?.progress, last?.error, last?.result]; }, () => nextTick(scrollToEnd));
-onMounted(() => { resizeInput(); scrollToEnd(); });
-defineExpose({ focus: () => input.value?.focus({ preventScroll: true }) });
+watch(question, resizeInput, { flush: 'post' });
+watch(() => copilot.busy, (busy, wasBusy) => {
+  if (wasBusy && !busy && !props.scrollFeed && feed.value?.getClientRects().length) {
+    feed.value.lastElementChild?.scrollIntoView({ block: 'nearest' });
+  }
+}, { flush: 'post' });
+onMounted(resizeInput);
+function showMini() {
+  feed.value.scrollTop = copilot.miniScrollTop ?? feed.value.scrollHeight;
+  resizeInput();
+  input.value.focus({ preventScroll: true });
+}
+function hideMini() {
+  copilot.miniScrollTop = feed.value.scrollTop;
+}
+defineExpose({ showMini, hideMini, reset });
 </script>
 
 <template>
@@ -83,7 +95,7 @@ defineExpose({ focus: () => input.value?.focus({ preventScroll: true }) });
     </div>
     <form id="askForm" class="askbar" :class="{ 'has-question': question.trim() }" @submit.prevent="submit">
       <label for="askIn" class="sr">Copilot에게 질문</label>
-      <textarea id="askIn" ref="input" v-model="question" rows="1" maxlength="500" placeholder="질문을 입력하세요 (Enter 전송)" @input="resizeInput" @keydown="onKey"></textarea>
+      <textarea id="askIn" ref="input" v-model="question" rows="1" maxlength="500" placeholder="질문을 입력하세요 (Enter 전송)" @keydown="onKey"></textarea>
       <button class="btn primary" type="submit" aria-label="질문 전송" title="질문 전송" :disabled="copilot.busy">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 3-6.5 18-4-7.5L3 9.5 21 3Z" /><path d="M10.5 13.5 21 3" /></svg>
       </button>

@@ -445,6 +445,7 @@ export async function simulate(ctx, signal, onChunk) {
       const reasons = (payload?.errors || []).map((e) => e.reason).filter(Boolean);
       throw Error(reasons.join(' · ') || payload?.message || '시나리오 계산에 실패했습니다.');
     }
+    signal.throwIfAborted();
     const { paths, metadata } = payload.result;
     if (paths.length !== n || paths.some((p) => p.prices?.length !== M + 1 || !p.prices.every(Number.isFinite)))
       throw Error('시나리오 응답의 경로 수 또는 월별 단가를 확인할 수 없습니다.');

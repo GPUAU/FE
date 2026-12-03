@@ -20,6 +20,11 @@ const selected = computed(() => props.session.board.find((b) => b.key === open.v
 const level = computed(() => stepLevel(selected.value, props.session));
 const findings = computed(() => stepFindings(props.session, open.value));
 const steps = ref(null);
+function closeFlag() {
+  const key = open.value;
+  open.value = null;
+  steps.value?.querySelector(`[data-ca-flag="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
+}
 watch(
   () => props.session.step,
   async () => {
@@ -85,6 +90,7 @@ watch(
             v-if="stepLevel(b, session)"
             type="button"
             class="ca-step-flag"
+            :data-ca-flag="b.key"
             :data-level="stepLevel(b, session)"
             :aria-expanded="open === b.key"
             aria-controls="ca-flag-panel"
@@ -106,7 +112,7 @@ watch(
         <div class="ca-flag-head">
           <b>{{ selected.title }}</b
           ><span class="ca-lv" :data-level="level">{{ FLAG_LABEL[level] }}</span
-          ><button type="button" class="ca-flag-close" aria-label="닫기" @click="open = null">×</button>
+          ><button type="button" class="ca-flag-close" aria-label="닫기" @click="closeFlag">×</button>
         </div>
         <ul v-if="findings.length || (selected.key !== 'REVIEW' && selected.details?.length)">
           <li v-for="(detail, i) in selected.key === 'REVIEW' ? [] : selected.details" :key="'detail' + i">

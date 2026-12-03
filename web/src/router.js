@@ -16,8 +16,8 @@ export const routes = [
   { path: '/discounts', name: 'discounts', component: () => import('./views/DiscountsView.vue'), meta: { body: ['research-catalog'], market: false } },
   { path: '/forecast', redirect: '/cost/forecast' },
   { path: '/cost/forecast', name: 'cost-forecast', component: () => import('./views/CostView.vue'), meta: { body: ['cost-workbench', 'lease-simulation', 'contract-forecast'] } },
-  { path: '/bizcase', name: 'bizcase', component: () => import('./views/BizcaseView.vue'), meta: { band: ['사업성 검토', '투자수익률 IRR', '연간 현금흐름과 목표 IRR 기준가격을 검토합니다.'] } },
-  { path: '/decision', name: 'decision', component: () => import('./views/DecisionView.vue'), meta: { band: ['가격 검토', '가동률·가격 검토', '원가 · 가동률 · IRR · 시뮬레이션을 같은 입력으로 검토합니다.'] } },
+  { path: '/bizcase', name: 'bizcase', component: () => import('./views/BizcaseView.vue'), meta: { investmentPage: '사업성 분석', band: ['사업성 검토', '투자수익률 IRR', '연간 현금흐름과 목표 IRR 기준가격을 검토합니다.'] } },
+  { path: '/decision', name: 'decision', component: () => import('./views/DecisionView.vue'), meta: { investmentPage: '가격 검토', band: ['PRICE REVIEW', '가격 검토', '원가 · 가동률 · IRR · 시뮬레이션을 같은 입력으로 검토합니다.'] } },
   { path: '/agent', name: 'agent', component: () => import('./views/AgentView.vue'), meta: { market: false, band: ['AI 질의', 'Pricing Copilot', 'GPU 가격과 상품 조건을 질문하고 출처를 확인합니다.'] } },
   // 예전 메뉴 주소
   { path: '/qa', redirect: '/trend' },

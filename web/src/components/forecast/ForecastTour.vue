@@ -1,4 +1,5 @@
 <script setup>
+import { money } from './forecast-engine.js';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 
 const props = defineProps({ ctx: { type: Object, required: true }, from: { type: String, default: '' } });
@@ -10,8 +11,8 @@ const steps = [
     '.review-fields .mfc-group:nth-of-type(1), .review-fields .mfc-group:nth-of-type(2), .review-price',
   ],
   ['② 가격이 언제쯤 내릴지 고릅니다', '[data-preset]'],
-  ['③ 실행하면 미래 가격을 5,000번 그려 봅니다', '#mfsRun'],
-  ['④ 결과에서 확인하는 세 가지', '.review-baseline'],
+  ['', '#mfsRun'],
+  ['④ 결과에서 확인하는 세 가지', '.review-baseline, .mfs-verdict'],
 ];
 const successors = { H100: 'B200·B300', B200: 'B300·베라루빈', B300: '베라루빈' };
 const paths = [
@@ -135,11 +136,11 @@ onUnmounted(() => {
         </svg>
         <svg v-if="step === 1" viewBox="0 0 320 120" class="mft-art" aria-hidden="true">
           <rect x="20" y="22" width="80" height="30" rx="2" class="chip on" />
-          <text x="60" y="42" class="lab c">B300</text>
+          <text x="60" y="42" class="lab c">{{ ctx.MODEL }}</text>
           <rect x="120" y="22" width="80" height="30" rx="2" class="chip on" />
-          <text x="160" y="42" class="lab c">3년</text>
+          <text x="160" y="42" class="lab c">{{ ctx.YR }}년</text>
           <rect x="220" y="22" width="80" height="30" rx="2" class="chip" />
-          <text x="260" y="42" class="lab c type">$5.51</text>
+          <text x="260" y="42" class="lab c type">{{ ctx.CONTRACT > 0 ? money(ctx.CONTRACT) : '—' }}</text>
           <text x="160" y="90" class="lab c mute">모델 · 기간 · 시간당 제안가</text>
         </svg>
         <svg v-if="step === 2" viewBox="0 0 320 120" class="mft-art" aria-hidden="true">
@@ -160,7 +161,7 @@ onUnmounted(() => {
             :d="`M20 44 L${time + 20} 44 L${time + 40} ${value + 10} L300 ${value + 14}`"
           />
           <line class="fixed" x1="20" y1="44" x2="300" y2="44" />
-          <text x="160" y="24" class="lab c">미래 가격 경로 5,000개</text>
+          <text x="160" y="24" class="lab c">미래 가격 경로 {{ ctx.N.toLocaleString() }}개</text>
         </svg>
         <svg v-if="step === 4" viewBox="0 0 320 120" class="mft-art" aria-hidden="true">
           <rect x="20" y="40" width="280" height="10" class="bar" />
@@ -171,7 +172,7 @@ onUnmounted(() => {
           <text x="300" y="70" class="lab mute" text-anchor="end">유리</text>
           <text x="160" y="102" class="lab c">괜찮은가 → 언제 불리해지나 → 오르면 어떻게 손실?</text>
         </svg>
-        <h3 id="mftTitle">{{ steps[step][0] }}</h3>
+        <h3 id="mftTitle">{{ step === 3 ? `③ 실행하면 미래 가격을 ${ctx.N.toLocaleString()}번 그려 봅니다` : steps[step][0] }}</h3>
         <p v-if="step === 0">
           지금 단가로 {{ ctx.MODEL }} GPU를 3년·5년 <b>고정 계약</b>했을 때, 앞으로의 <b>시장 가격</b>보다 비싸게 받는
           건지 싸게 받는 건지 판정합니다. 신모델이 나오면 시장 가격은 내려가지만 계약 단가는 그대로이기 때문입니다.
@@ -179,8 +180,7 @@ onUnmounted(() => {
         <p v-else-if="step === 1">
           GPU 모델, 계약 기간, 시간당 제안가를 정합니다.
           <template v-if="props.from"
-            >제안가 × 수익성 분석에서 고른 <b>{{ props.from }}</b
-            >과 계약 기간·GPU 수·가동률이 이미 채워져 있습니다. 다른 단가를 보고 싶으면 바꿔 넣으세요.</template
+            >{{ props.from }} 다른 단가를 보고 싶으면 바꿔 넣으세요.</template
           ><template v-else
             >제안가 칸에는 비교 사업자 시세 중앙값이 미리 들어 있으니, 검토할 단가가 있으면 바꿔 넣으세요.</template
           >
@@ -191,7 +191,7 @@ onUnmounted(() => {
           따져 봅니다.
         </p>
         <p v-else-if="step === 3">
-          인하 시점·폭과 매달의 등락을 조금씩 다르게 뽑아 앞으로 {{ ctx.M }}개월 시장 가격 경로를 5,000개 만들고, 각
+          인하 시점·폭과 매달의 등락을 조금씩 다르게 뽑아 앞으로 {{ ctx.M }}개월 시장 가격 경로를 {{ ctx.N.toLocaleString() }}개 만들고, 각
           경로의 평균 시장 가격을 제안가와 비교합니다.
         </p>
         <p v-else>

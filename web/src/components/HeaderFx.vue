@@ -2,11 +2,12 @@
 // 머리글 환율 버튼과 상세 패널 (기존 fx-header.js + requirements-v02.js paintFx)
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
+import InterestRatesDialog from './InterestRatesDialog.vue';
 import { appliedRate, headerSummary, positiveNumber } from '../lib/fx.js';
 import { fxState, loadFx, setManualFx } from '../stores/fx.js';
 
 const host = ref(null), button = ref(null), panel = ref(null), closeButton = ref(null), input = ref(null);
-const open = ref(false);
+const open = ref(false), ratesOpen = ref(false);
 const panelStyle = ref({});
 const draft = ref('');
 const note = ref('');
@@ -54,6 +55,7 @@ async function toggle() {
 function close(returnFocus = false) {
   if (!open.value) return;
   open.value = false;
+  ratesOpen.value = false;
   if (returnFocus) button.value?.focus({ preventScroll: true });
 }
 function applyManual() {
@@ -69,7 +71,7 @@ function resetManual() {
   note.value = '';
 }
 const onPointer = event => {
-  if (open.value && !host.value?.contains(event.target) && !panel.value?.contains(event.target)) close();
+  if (open.value && !ratesOpen.value && !host.value?.contains(event.target) && !panel.value?.contains(event.target)) close();
 };
 const onKey = event => {
   if (event.key === 'Escape' && !event.isComposing && open.value
@@ -138,6 +140,7 @@ watch(() => route.fullPath, () => close());
               </template>
               <p v-else>{{ fx?.status === 'failed' ? '자동 환율 조회 실패' : '자동 환율 미확보' }}</p>
               <p>원화는 표시 환율로 재계산한 참고값이며, 과거 관측 당시의 원화 가격이 아닙니다. 차트와 CSV의 가격 기준은 USD입니다.</p>
+              <button id="v02Interest" type="button" class="mv-btn" aria-haspopup="dialog" @click="ratesOpen = true">금리 자료 보기</button>
             </div>
             <form id="v02FxForm" @submit.prevent="applyManual">
               <label for="v02FxInput">사용자 환율 <span>KRW / USD</span></label>
@@ -152,5 +155,6 @@ watch(() => route.fullPath, () => close());
         </details>
       </section>
     </section>
+    <InterestRatesDialog :open="ratesOpen" @close="ratesOpen = false" />
   </Teleport>
 </template>

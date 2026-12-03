@@ -98,7 +98,7 @@ html body.workspace-sidebar .ho-corporate .ho-trust b{font-weight:500;font-size:
 html body.workspace-sidebar .ho-corporate .ho-trust p{font-weight:300;font-size:14px;color:#6b6e74}
 html body.workspace-sidebar .ho-corporate .ho-footer{padding:30px 0 40px;gap:20px;font-size:12px;color:#6b6e74}
 @media(prefers-reduced-motion:no-preference){
- .hc-hero-image{animation:hc-intro 4s ease-out}
+ .hc-hero-image{animation:hc-intro 4s ease-out both}
  .hc-scroll-line:before{content:'';position:absolute;top:0;height:11px;width:1px;background:#fff;animation:hc-scroll 1.8s ease-in-out 2 forwards}
  html body.workspace-sidebar .ho-corporate .ho-reveal{transition:opacity .8s ease var(--ho-delay,0ms),translate 1s cubic-bezier(.2,.65,.2,1) var(--ho-delay,0ms)}
  @keyframes hc-intro{from{transform:scale(1.045)}to{transform:scale(1.02)}}

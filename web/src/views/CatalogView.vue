@@ -1,4 +1,5 @@
 <script setup>
+import { vSectionEnter } from '../directives/workspaceMotion.js';
 import { openOffer } from '../stores/evidence.js';
 // GPU 탐색·가격 비교 (#/catalog). 기존 gpu-explorer.js + research-workspace.js catalog()/modelDetail().
 //  #/catalog                      모델·사업자 목록
@@ -157,18 +158,18 @@ function onComparisonChange(current) {
   </section>
   <section id="v-catalog" class="view">
     <div v-if="error" class="mv cp-page rw-page">
-      <header class="cp-hero"><span class="banner-label">GPU 상품 탐색</span><h1>자료 <em>조회 실패</em></h1><p>연결 상태를 확인한 뒤 다시 시도해 주세요.</p></header>
+      <header v-section-enter class="cp-hero"><span class="banner-label">GPU 상품 탐색</span><h1>자료 <em>조회 실패</em></h1><p>연결 상태를 확인한 뒤 다시 시도해 주세요.</p></header>
       <div class="rw-empty"><p>{{ error }}</p><button id="rwRetry" class="mv-btn" type="button" @click="load">다시 조회</button></div>
     </div>
     <div v-else-if="!meta" class="mv cp-page rw-page">
-      <header class="cp-hero"><span class="banner-label">GPU 상품 탐색</span><h1>GPU <em>카탈로그</em></h1><p>GPU 모델별 사양과 수집 가격을 제공합니다.</p></header>
+      <header v-section-enter class="cp-hero"><span class="banner-label">GPU 상품 탐색</span><h1>GPU <em>카탈로그</em></h1><p>GPU 모델별 사양과 수집 가격을 제공합니다.</p></header>
       <div class="rw-loading" role="status">저장된 자료를 불러오고 있습니다.</div>
     </div>
 
     <!-- 모델 상세 -->
     <div v-else-if="detailModel" :key="detailModel" class="mv cp-page rw-page gx-model-detail">
       <div class="rw-catalog-top">
-        <header class="cp-hero"><p class="cp-eyebrow">GPU 모델 · 상품과 공개 요금</p><h1>{{ detailModel }} <em>상품·가격 비교</em></h1><p>국가와 사업자, 계약 유형을 선택해 상품 구성과 가격을 확인하세요.</p><div class="gx-model-meta"><span>NVIDIA GPU</span><span>USD / GPU·시간</span></div></header>
+        <header v-section-enter class="cp-hero"><p class="cp-eyebrow">GPU 모델 · 상품과 공개 요금</p><h1>{{ detailModel }} <em>상품·가격 비교</em></h1><p>국가와 사업자, 계약 유형을 선택해 상품 구성과 가격을 확인하세요.</p><div class="gx-model-meta"><span>NVIDIA GPU</span><span>USD / GPU·시간</span></div></header>
         <div id="gxTrendHost"><CatalogTrendCard v-if="trendScope" :key="`${trendScope.provider}|${trendScope.country}|${trendScope.region}`" :model="detailModel" v-bind="trendScope" :candidates="candidates" /></div>
       </div>
       <div id="gxPriceHost" role="region" :aria-label="`${detailModel} 상품 조건과 가격`"><GpuComparison :selection="selection" @change="onComparisonChange" /></div>
@@ -176,11 +177,11 @@ function onComparisonChange(current) {
 
     <!-- 목록 · 사업자 상품 목록 -->
     <div v-else class="mv cp-page rw-page">
-      <header class="cp-hero"><span class="banner-label">GPU 상품 탐색</span>
+      <header v-section-enter class="cp-hero"><span class="banner-label">GPU 상품 탐색</span>
         <h1 v-if="detailProvider">{{ detailProvider }} <em>상품 카탈로그</em></h1><h1 v-else>GPU <em>카탈로그</em></h1>
         <p>{{ detailProvider ? '상품별 GPU 구성, 리전, 계약 조건과 수집 가격을 제공합니다.' : 'GPU 모델별 사양과 공개 요금, 이용 조건을 제공합니다.' }}</p>
       </header>
-      <section class="cp-overview" aria-label="전체 수집 현황">
+      <section v-section-enter class="cp-overview" aria-label="전체 수집 현황">
         <div><span>조사 대상 GPU</span><strong>{{ overview.models }}<small>개 모델</small></strong><p>{{ overview.pricedModels }}개 모델 가격 확보</p></div>
         <div><span>가격 확보 사업자</span><strong>{{ overview.providers }}<small>개 사업자</small></strong><p>{{ overview.providerNames }}</p></div>
         <div><span>수집된 가격 오퍼</span><strong>{{ overview.offers }}<small>개</small></strong><p>온디맨드 · 스팟 · 장기약정</p></div>

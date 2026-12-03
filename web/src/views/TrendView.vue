@@ -1,7 +1,8 @@
 <script setup>
+import { vSectionEnter } from '../directives/workspaceMotion.js';
 import { openObservation } from '../stores/evidence.js';
 // 가격 이력 (#/trend). 기존 research-workspace.js history().
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import ModelTabs from '../components/catalog/ModelTabs.vue';
 import HistoryTools from '../components/trend/HistoryTools.vue';
 import { Chart } from '../lib/chart.js';
@@ -34,16 +35,18 @@ const named = (rows, names) => rows.map(row => {
   return name === row.original_product_name ? row : { ...row, original_product_name: name };
 });
 
+const requestedModel = ref(H.model);
 let requestId = 0;
 async function load() {
   const ticket = ++requestId;
-  const model = H.model;
+  const model = requestedModel.value;
   busyModel.value = model;
   error.value = '';
   failures.value = [];
   try {
     const [snap, history] = await Promise.all([marketSnapshot(), modelHistory(model)]);
     if (ticket !== requestId) return;
+    if (model !== H.model) Object.assign(H, { model, provider: 'ALL', region: 'ALL', offer: 'ALL', page: 0 });
     snapshot.value = snap;
     historyRows.value = named(history.history, productNames(snap.comparison.candidates));
     failures.value = history.historyFailures || [];
@@ -61,8 +64,8 @@ onBeforeUnmount(() => {
 });
 
 function selectModel(model) {
-  if (model === H.model) return;
-  Object.assign(H, { model, provider: 'ALL', region: 'ALL', offer: 'ALL', page: 0 });
+  if (model === requestedModel.value) return;
+  requestedModel.value = model;
   load();
 }
 function reload() {
@@ -79,6 +82,9 @@ const region = computed(() => H.region !== 'ALL' && !source.value.some(r => (pro
 const pool = computed(() => source.value.filter(r => (provider.value === 'ALL' || r.provider_name === provider.value) && (region.value === 'ALL' || r.region_code === region.value)));
 const ids = computed(() => [...new Set(pool.value.map(r => String(r.offer_id)))]);
 const offer = computed(() => H.offer !== 'ALL' && !ids.value.includes(H.offer) ? 'ALL' : H.offer);
+watch([historyRows, provider, region, offer], ([, validProvider, validRegion, validOffer]) => {
+  if (snapshot.value) Object.assign(H, { provider: validProvider, region: validRegion, offer: validOffer });
+});
 const rows = computed(() => {
   const q = H.q.trim().toLowerCase();
   return pool.value.filter(r => offer.value === 'ALL' || String(r.offer_id) === offer.value)
@@ -207,7 +213,7 @@ function drawChart() {
 }
 // 조건이 바뀌면 그래프를 새로 만든다 (확대 상태도 처음으로).
 const chartKey = computed(() => snapshot.value ? [H.model, H.term, provider.value, region.value, offer.value, H.q, plotted.value.length, historyRows.value.length].join('|') : '');
-watch(chartKey, async () => { await nextTick(); drawChart(); }, { immediate: true });
+watch([chartKey, canvas, historyRows], drawChart, { flush: 'post' });
 </script>
 
 <template>
@@ -235,7 +241,7 @@ watch(chartKey, async () => { await nextTick(); drawChart(); }, { immediate: tru
       <div class="cp-context"><p><b>참고 자료</b>{{ note }}</p></div>
       <div v-if="failures.length" class="rw-warning" role="status">일부 모델 이력 조회 실패: {{ failures.map(r => r.model + ' (' + r.reason + ')').join(' · ') }}</div>
       <HistoryTools v-if="!plotted.length" :key="`t${chartKey}`" />
-      <section class="rw-chart-card" :class="{ 'history-price-card': plotted.length }" aria-labelledby="rwHistoryChartTitle">
+      <section v-section-enter class="rw-chart-card" :class="{ 'history-price-card': plotted.length }" aria-labelledby="rwHistoryChartTitle">
         <div class="cp-results-head"><div><h2 id="rwHistoryChartTitle">가격 변동 이력</h2><p>{{ chartDesc }}</p></div><span class="rw-muted">USD / GPU·시간</span></div>
         <HistoryTools v-if="plotted.length" :key="`t${chartKey}`" :legend="legend" />
         <div id="rwHistoryChartArea" :key="chartKey" class="rw-chart">

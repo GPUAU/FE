@@ -1,4 +1,5 @@
 <script setup>
+import { vSectionEnter } from '../directives/workspaceMotion.js';
 import { computed, defineAsyncComponent } from 'vue';
 import { useRoute } from 'vue-router';
 
@@ -27,7 +28,7 @@ const page = computed(() => sections.find(item => item.path === route.path.repla
 <template>
   <section id="v-cost" class="view">
     <div class="cp-page" :class="page.className">
-      <header class="cp-hero">
+      <header v-section-enter class="cp-hero">
         <span class="banner-label">{{ page.label }}</span>
         <h1>{{ page.title }} <em>{{ page.emphasis }}</em></h1>
         <p>{{ page.description }}</p>

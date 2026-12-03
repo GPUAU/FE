@@ -15,7 +15,7 @@ const modelHelpText = 'GPU 모델을 선택하세요.';
 const modelHelp = ref(modelHelpText);
 const importStatus = ref(''), error = ref(''), exportStatus = ref(''), message = ref('');
 const priceView = ref('quote'), marketLoaded = ref(false);
-const benchmark = ref(null), modelInput = ref(null);
+const benchmark = ref(null), modelInput = ref(null), assumptions = ref(null);
 const examples = { price: '예: 5.00', cost: '예: 3.00', quantity: '예: 8', monthlyHours: '예: 360', discount3: '예: 10', discount5: '예: 20' };
 const modelChoice = ref('');
 const syncChoice = () => { modelChoice.value = (quote.models || []).some(model => model.name === d.model) ? d.model : d.model ? '__custom__' : ''; };
@@ -35,10 +35,13 @@ const result = computed(() => quote.result);
 function invalidate(text = '조건이 변경되었습니다. 예상 견적을 다시 계산하세요.') {
   quote.result = null;
   error.value = '';
+  exportStatus.value = '';
   message.value = text;
 }
 function onInput(event) {
-  const name = event.target.name;
+  const { name, type, value } = event.target;
+  // Keep the typed decimal string for the quote's precision and integer checks.
+  if (type === 'number') d[name] = value;
   if (['price', 'cost'].includes(name)) { quote.sourceId = null; d.sourceLabel = '사용자 직접 입력' + (d.sourceLabel.includes('가상 예시') ? ' · 가상 예시에서 수정' : ''); }
   invalidate();
 }
@@ -51,6 +54,7 @@ function chooseModel(event) {
 }
 function submit() {
   quote.result = null;
+  exportStatus.value = '';
   if (stale()) { error.value = '변경된 원가·제안가 결과를 다시 가져오세요.'; return; }
   try {
     quote.result = calculateContractQuote(d);
@@ -61,15 +65,18 @@ function submit() {
     error.value = e.message;
   }
 }
-function applyExample() {
-  Object.assign(d, quoteDefaults(), { model: 'B300 · 가상 예시', price: '5', cost: '3', quantity: '8', discount3: '10', discount5: '20', sourceLabel: '가상 예시 · 실제 시세나 권장 할인율이 아님' });
-  quote.sourceId = null; quote.result = null; message.value = ''; error.value = '';
+function resetForm(values = {}) {
+  Object.assign(d, quoteDefaults(), values);
+  quote.sourceId = null;
+  invalidate('');
+  importStatus.value = '';
+  selectView('quote');
+  marketLoaded.value = false;
+  assumptions.value.open = false;
   syncChoice();
 }
-function clear() {
-  Object.assign(d, quoteDefaults());
-  quote.sourceId = null; quote.result = null; message.value = ''; error.value = '';
-  syncChoice();
+function applyExample() {
+  resetForm({ model: 'B300 · 가상 예시', price: '5', cost: '3', quantity: '8', discount3: '10', discount5: '20', sourceLabel: '가상 예시 · 실제 시세나 권장 할인율이 아님' });
 }
 function selectView(view) {
   priceView.value = view;
@@ -81,8 +88,11 @@ function showBenchmark() {
   benchmark.value.focus({ preventScroll: true });
 }
 async function copy() {
-  try { await navigator.clipboard.writeText(quoteText(quote.result)); exportStatus.value = '견적 요약을 복사했습니다.'; }
-  catch { exportStatus.value = '자동 복사를 사용할 수 없습니다. 견적 TXT 저장을 이용하세요.'; }
+  const copiedQuote = quote.result;
+  let status;
+  try { await navigator.clipboard.writeText(quoteText(copiedQuote)); status = '견적 요약을 복사했습니다.'; }
+  catch { status = '자동 복사를 사용할 수 없습니다. 견적 TXT 저장을 이용하세요.'; }
+  if (quote.result === copiedQuote) exportStatus.value = status;
 }
 function download() {
   const url = URL.createObjectURL(new Blob([quoteText(quote.result)], { type: 'text/plain;charset=utf-8' }));
@@ -147,17 +157,17 @@ function costStatus(row, i) {
                 <label for="cq-model-choice">견적 대상 GPU·상품<select id="cq-model-choice" :value="modelChoice" name="modelChoice" @change="chooseModel"><option value="">GPU 모델 선택</option><option v-for="model in quote.models || []" :key="model.name" :value="model.name">{{ model.name }}</option><option value="__custom__">직접 입력</option></select><small data-model-help>{{ modelHelp }}</small></label>
                 <label v-show="modelChoice === '__custom__'" for="cq-model" data-model-custom>상품명·세부 사양<input id="cq-model" ref="modelInput" v-model="d.model" name="model" maxlength="120" placeholder="예: B300 · 8 GPU 서버"></label>
               </div>
-              <label for="cq-price">기준 판매단가 (USD / GPU·시간)<input id="cq-price" v-model="d.price" name="price" type="number" min="0" step="any" :placeholder="examples.price"><small>할인 적용 전 우리 판매단가</small></label>
-              <label for="cq-quantity">계약 GPU 수량<input id="cq-quantity" v-model="d.quantity" name="quantity" type="number" min="0" step="1" :placeholder="examples.quantity"></label>
-              <label for="cq-cost">참고 원가 (USD / GPU·시간, 선택)<input id="cq-cost" v-model="d.cost" name="cost" type="number" min="0" step="any" :placeholder="examples.cost"><small>할인 단가와 비교할 원가를 입력하세요.</small></label>
+              <label for="cq-price">기준 판매단가 (USD / GPU·시간)<input id="cq-price" :value="d.price" name="price" type="number" min="0" step="any" :placeholder="examples.price"><small>할인 적용 전 우리 판매단가</small></label>
+              <label for="cq-quantity">계약 GPU 수량<input id="cq-quantity" :value="d.quantity" name="quantity" type="number" min="0" step="1" :placeholder="examples.quantity"></label>
+              <label for="cq-cost">참고 원가 (USD / GPU·시간, 선택)<input id="cq-cost" :value="d.cost" name="cost" type="number" min="0" step="any" :placeholder="examples.cost"><small>할인 단가와 비교할 원가를 입력하세요.</small></label>
               <label for="cq-billing">과금 기준<select id="cq-billing" v-model="d.billing" name="billing"><option value="full">24시간 전체 예약 · 연 8,760시간</option><option value="monthly">월 과금 시간 직접 입력</option></select><small>예약 계약은 실제 사용률과 별개로 전체 시간 과금을 가정합니다.</small></label>
-              <div v-show="d.billing !== 'full'" data-monthly><label for="cq-monthlyHours">GPU당 월 과금 시간<input id="cq-monthlyHours" v-model="d.monthlyHours" name="monthlyHours" type="number" min="0" step="0.01" :placeholder="examples.monthlyHours"><small>월 평균 0 초과~730시간 · 소수 2자리까지</small></label></div>
+              <div v-show="d.billing !== 'full'" data-monthly><label for="cq-monthlyHours">GPU당 월 과금 시간<input id="cq-monthlyHours" :value="d.monthlyHours" name="monthlyHours" type="number" min="0" step="0.01" :placeholder="examples.monthlyHours"><small>월 평균 0 초과~730시간 · 소수 2자리까지</small></label></div>
             </div>
             <fieldset class="cq-discounts"><legend>계약기간별 할인율</legend><p>확인할 기간만 입력하세요.</p><div class="cq-fields">
-              <label for="cq-discount3">3년 계약 할인율 (%)<input id="cq-discount3" v-model="d.discount3" name="discount3" type="number" min="0" step="0.01" :placeholder="examples.discount3"><small>사용자 지정 · 0~100%</small></label>
-              <label for="cq-discount5">5년 계약 할인율 (%)<input id="cq-discount5" v-model="d.discount5" name="discount5" type="number" min="0" step="0.01" :placeholder="examples.discount5"><small>사용자 지정 · 0~100%</small></label>
+              <label for="cq-discount3">3년 계약 할인율 (%)<input id="cq-discount3" :value="d.discount3" name="discount3" type="number" min="0" step="0.01" :placeholder="examples.discount3"><small>사용자 지정 · 0~100%</small></label>
+              <label for="cq-discount5">5년 계약 할인율 (%)<input id="cq-discount5" :value="d.discount5" name="discount5" type="number" min="0" step="0.01" :placeholder="examples.discount5"><small>사용자 지정 · 0~100%</small></label>
             </div></fieldset>
-            <div class="cq-actions"><button type="submit" class="mv-btn primary cq-calculate">예상 견적 계산</button><button type="button" class="mv-btn" data-example @click="applyExample">가상 예시 적용</button><button type="button" class="mv-btn" data-clear @click="clear">초기화</button></div>
+            <div class="cq-actions"><button type="submit" class="mv-btn primary cq-calculate">예상 견적 계산</button><button type="button" class="mv-btn" data-example @click="applyExample">가상 예시 적용</button><button type="button" class="mv-btn" data-clear @click="resetForm()">초기화</button></div>
             <p data-error role="alert" class="cq-error">{{ error }}</p>
           </form>
         </section>
@@ -183,7 +193,7 @@ function costStatus(row, i) {
               <p data-export-status role="status">{{ exportStatus }}</p>
             </template>
           </div>
-          <details class="cq-assumptions"><summary>계산 방식</summary>
+          <details ref="assumptions" class="cq-assumptions"><summary>계산 방식</summary>
             <p>할인 단가 = 기준 판매단가 × (1 − 할인율 ÷ 100)</p>
             <p>예상 GPU 이용료 = 할인 단가 × GPU 수 × GPU당 연간 과금 시간 × 계약 연수</p>
             <p>24시간 전체 예약은 GPU당 연 8,760시간(365일), 월평균 730시간입니다. 월 과금 시간을 직접 입력하면 입력값 × 12개월을 연간 과금 시간으로 사용합니다.</p>

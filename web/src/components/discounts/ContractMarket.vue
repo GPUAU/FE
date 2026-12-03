@@ -1,4 +1,5 @@
 <script setup>
+import { vSectionEnter } from '../../directives/workspaceMotion.js';
 import { openObservation } from '../../stores/evidence.js';
 // 견적 화면의 '요금제별 가격 조회' (기존 erd-preview.js renderContractMarket, embedded)
 import { computed, ref, shallowRef } from 'vue';
@@ -161,7 +162,7 @@ const evidenceId = offer => `spring-${offer.observationId}-${offer.effective?.no
       <label v-for="[id, label, key, options] in filters" :key="id">{{ label }}<select :id="id" :value="V.filters[key]" :disabled="!options.length" @change="setFilter(key, $event.target.value)"><option v-for="[value, text] in options" :key="value" :value="value">{{ text }}</option></select></label>
       <button id="contractCSV" type="button" class="mv-btn" :disabled="!rows.length" @click="csv">선택 자료 CSV ↓</button>
     </div></section>
-    <section class="discount-comparison">
+    <section v-section-enter class="discount-comparison">
       <label>비교할 상품 · 리전<select id="contractBaseline" :value="V.productId" :disabled="!products.length" @change="setProduct($event.target.value)"><option v-for="item in products" :key="item.id" :value="item.id">{{ productName(item) }}</option><option v-if="!products.length">해당 상품 없음</option></select></label>
       <div v-if="state === 'no-products'" class="mv-empty" role="status"><h3>선택 조건의 상품이 없습니다.</h3><p>GPU 모델, 사업자 또는 요금제를 변경해 보세요.</p></div>
       <div v-else-if="state === 'loading'" class="mv-note" role="status">계약 비교를 조회하고 있습니다.</div>

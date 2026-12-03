@@ -1,4 +1,5 @@
 <script setup>
+import { vSectionEnter } from '../../directives/workspaceMotion.js';
 // 모델 상세의 '가격 추이' 카드 (기존 research-workspace.js catalogTrendCard + renderCatalogTrend)
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { Chart } from '../../lib/chart.js';
@@ -89,7 +90,7 @@ onBeforeUnmount(() => chart?.destroy());
 </script>
 
 <template>
-  <section class="rw-catalog-trend rw-median-card" :aria-label="`${model} 사업자별 가격 추이`">
+  <section v-section-enter class="rw-catalog-trend rw-median-card" :aria-label="`${model} 사업자별 가격 추이`">
     <div class="rw-mini-heading"><h2>가격 추이</h2><span>최근 3개월</span></div>
     <p class="rw-median-subtitle">사업자 중앙값 기준 · USD / GPU·시간</p>
     <div id="rwCommitmentControls" class="rw-median-controls">

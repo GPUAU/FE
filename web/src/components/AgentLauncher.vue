@@ -4,11 +4,11 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import CopilotPanel from './copilot/CopilotPanel.vue';
-import { copilot, resetConversation } from '../stores/copilot.js';
+import { copilot } from '../stores/copilot.js';
 
 const route = useRoute();
 const open = ref(false);
-const launcher = ref(null), mini = ref(null), resizer = ref(null);
+const launcher = ref(null), mini = ref(null), resizer = ref(null), panel = ref(null);
 const onAgent = computed(() => route.path.split('/')[1] === 'agent');
 const resize = ref({ min: 320, max: 800, now: 380 });
 let drag = null;
@@ -51,12 +51,13 @@ function keyResize(event) {
 
 async function setOpen(value, returnFocus = false) {
   if (value === open.value) return;
+  if (!value) panel.value?.hideMini();
   open.value = value;
   document.body.classList.toggle('agent-mini-open', value);
   if (value) {
     await nextTick();
     updateResizeState();
-    document.getElementById('askIn')?.focus({ preventScroll: true });
+    panel.value?.showMini();
   } else {
     stopResize();
     if (returnFocus) launcher.value?.focus({ preventScroll: true });
@@ -117,10 +118,10 @@ watch(onAgent, value => {
         @pointerdown="startResize" @pointermove="moveResize" @pointerup="stopResize" @pointercancel="stopResize" @lostpointercapture="stopResize" @keydown="keyResize"></div>
       <header class="agent-mini-header">
         <h2 id="agentMiniTitle">GPU AI 에이전트</h2>
-        <button v-if="!onAgent" id="agentReset" type="button" class="btn" :disabled="!copilot.messages.length || copilot.busy" @click="resetConversation">새 대화</button>
+        <button v-if="!onAgent" id="agentReset" type="button" class="btn" :disabled="!copilot.messages.length || copilot.busy" @click="panel?.reset()">새 대화</button>
       </header>
       <div class="agent-mini-body copilot-layout">
-        <CopilotPanel v-if="open && !onAgent" />
+        <CopilotPanel v-if="open && !onAgent" ref="panel" />
       </div>
     </section>
   </Teleport>

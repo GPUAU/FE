@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { checkUpload, fileLabel } from '../../lib/invoice.js';
 defineProps({ error: String });
-defineEmits(['start']);
+const emit = defineEmits(['start', 'select']);
 const picker = ref(null);
 const files = ref([]);
 const validation = ref('');
@@ -10,6 +10,7 @@ const over = ref(false);
 function choose(list) {
   const selected = Array.from(list || []);
   if (!selected.length) return;
+  emit('select');
   validation.value = checkUpload(selected) || '';
   files.value = validation.value ? [] : selected;
 }

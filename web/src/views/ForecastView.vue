@@ -132,8 +132,9 @@ function exportCsv() {
                 · CC BY 4.0 ·
                 <template v-if="history.reason === 'thin'"
                   >팀 수집 이력은 {{ history.teamProviders.join(', ') }} {{ history.teamProviders.length }}곳뿐이라
-                  공개 이력으로 표시 · </template
-                >수집 사업자가 3곳 이상이 되면 수집 시세로 자동 전환</template
+                  네오클라우드 {{ ctx.TIERS[0].pts.length }}곳 기준 출발점과 비교할 수 없어 공개 이력으로 표시 ·
+                  수집 사업자가 3곳 이상이 되면 수집 시세로 자동 전환</template
+                ><template v-else>팀 수집 이력이 쌓이면 수집 시세로 자동 전환</template></template
               >
             </p>
             <div class="mf-chart-tools">

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   forecastReport, HOURS_YEAR, KRW_PER_EOK, missingReportDetails,
@@ -12,17 +12,20 @@ const router = useRouter();
 const basis = ref(normalizeReportBasis(costReport()));
 const amountFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 });
 const priceFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+const quoteFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const reviewPriceFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
 const usd = value => value == null ? '—' : '$' + (value > 0 && value < 0.0001 ? value.toPrecision(3) : priceFormat.format(value));
 const pct = value => value == null ? '—' : amountFormat.format(value) + '%';
 const termLabel = years => years ? years + '년 계약가' : '온디맨드';
 const termPrice = years => years ? basis.value.termPrices?.[years] ?? null : basis.value.proposalUsd;
 const availableTerms = [0, 3, 5];
 const selectedPrice = ref(basis.value?.proposalUsd ?? null);
+const priceInput = ref(null);
 const priceText = ref('');
 const exactPriceHint = computed(() => selectedPrice.value > 0 && Number(priceText.value) !== selectedPrice.value
   ? '계산 단가 ' + selectedPrice.value + ' USD/GPU·시간' : undefined);
 function formatPrice() {
-  if (selectedPrice.value > 0) priceText.value = selectedPrice.value.toFixed(2);
+  if (selectedPrice.value > 0) priceText.value = reviewPriceFormat.format(selectedPrice.value);
 }
 function selectPrice(value) {
   selectedPrice.value = value;
@@ -32,16 +35,24 @@ function enterPrice(event) {
   priceText.value = event.target.value;
   selectedPrice.value = event.target.valueAsNumber;
 }
+function resetPrice() {
+  selectPrice(basis.value.proposalUsd);
+  priceInput.value?.focus();
+}
 formatPrice();
 
 const reviewMarginKey = 'gpuau.review-margin-pct.v1';
 const margin = ref('30');
+const badMarginInput = ref(false);
 try { margin.value = sessionStorage.getItem(reviewMarginKey) ?? '30'; } catch { /* Optional preference. */ }
-const hasTarget = computed(() => margin.value !== '' && Number(margin.value) >= 0 && Number(margin.value) < 100);
-watch(margin, value => {
-  if (!hasTarget.value && value !== '') return;
-  try { sessionStorage.setItem(reviewMarginKey, value); } catch { /* Optional preference. */ }
-});
+const hasTarget = computed(() => !badMarginInput.value && margin.value !== '' && Number(margin.value) >= 0 && Number(margin.value) < 100);
+const invalidMargin = computed(() => badMarginInput.value || (margin.value !== '' && !hasTarget.value));
+function enterMargin(event) {
+  margin.value = event.target.value;
+  badMarginInput.value = event.target.validity.badInput;
+  if (invalidMargin.value) return;
+  try { sessionStorage.setItem(reviewMarginKey, margin.value); } catch { /* Optional preference. */ }
+}
 const scenario = computed(() => ({
   ...basis.value, targetMarginRate: hasTarget.value ? Number(margin.value) / 100 : null, targetMarginInferred: false,
 }));
@@ -70,7 +81,7 @@ function signedAmount(value) {
 function minQuote(value) {
   if (!Number.isFinite(value)) return '—';
   const cents = value * 100;
-  return '$' + (Math.ceil(cents - Number.EPSILON * cents) / 100).toFixed(2);
+  return '$' + quoteFormat.format(Math.ceil(cents - Number.EPSILON * cents) / 100);
 }
 function tone(point) {
   if (point.profit < 0) return 'profit-loss';
@@ -102,7 +113,7 @@ const restoring = ref(false);
 const restoreStatus = ref('');
 let request;
 onBeforeUnmount(() => request?.abort());
-async function restore(sessionId) {
+async function restore(sessionId, focusPrice = false) {
   request?.abort();
   const controller = new AbortController();
   request = controller;
@@ -122,6 +133,10 @@ async function restore(sessionId) {
     if (!controller.signal.aborted) {
       basis.value = recovered;
       saveCostReport(recovered);
+      if (focusPrice) {
+        await nextTick();
+        priceInput.value?.focus({ preventScroll: true });
+      }
     }
   } catch (error) {
     if (!controller.signal.aborted) restoreStatus.value = error.message;
@@ -165,6 +180,7 @@ function simulate(years) {
           <span class="report-field-label">가격 기준</span>
           <div class="price-basis-options">
             <button v-for="term in availableTerms" :key="term" type="button" :data-term="term" :disabled="termPrice(term) == null"
+              :title="termPrice(term) == null ? '보고서에 이 계약 기간의 가격이 없습니다' : undefined"
               :aria-pressed="termPrice(term) != null && termPrice(term) === selectedPrice" @click="selectPrice(termPrice(term))">
               <span>{{ termLabel(term) }}</span><b>{{ usd(termPrice(term)) }}</b>
             </button>
@@ -173,21 +189,21 @@ function simulate(years) {
         </div>
         <div class="core-fields report-fields">
           <div><span class="report-field-label">GPU 모델</span><p id="reportModel">{{ basis.model }}</p></div>
-          <div><label for="reportPrice">검토 판매가</label><div class="number-field"><input id="reportPrice" type="number" min="0" step="any" required
+          <div><label for="reportPrice">검토 판매가</label><div class="number-field"><input id="reportPrice" ref="priceInput" type="number" min="0" step="any" required
             :value="priceText" :title="exactPriceHint" :aria-invalid="!valid" aria-describedby="reportPriceSource reportPriceError" @input="enterPrice" @blur="formatPrice"><span>USD/GPU·시간</span></div></div>
           <div><label for="reviewMargin">검토 목표 영업이익률</label><div class="number-field"><input id="reviewMargin" type="number" min="0" step="any"
-            :value="margin" :aria-invalid="margin !== '' && !hasTarget" @input="margin = $event.target.value"><span>%</span></div>
-            <p class="hint">색상 판정과 목표 임대가에 적용합니다.</p><p v-if="margin !== '' && !hasTarget" class="error" role="alert">0% 이상 100% 미만으로 입력하세요.</p>
+            :value="margin" :aria-invalid="invalidMargin || undefined" aria-describedby="reviewMarginHint reviewMarginError" @input="enterMargin"><span>%</span></div>
+            <p id="reviewMarginHint" class="hint">색상 판정과 목표 임대가에 적용합니다.</p><p id="reviewMarginError" :hidden="!invalidMargin" class="error" role="alert">0% 이상 100% 미만으로 입력하세요.</p>
           </div>
         </div>
-        <div class="report-source"><p id="reportPriceSource" class="hint">보고서 제안가 {{ usd(basis.proposalUsd) }} · GPU {{ basis.gpuCount }}대 · 기준 과금 가동률 {{ pct(basis.utilization) }}
+        <div class="report-source"><p id="reportPriceSource" class="hint">보고서 제안가 {{ usd(basis.proposalUsd) }} · GPU {{ amountFormat.format(basis.gpuCount) }}대 · 기준 과금 가동률 {{ pct(basis.utilization) }}
           <template v-if="basis.targetMarginRate != null && !basis.targetMarginInferred"> · 보고서 가격 산정 영업이익률 {{ pct(basis.targetMarginRate * 100) }}</template></p>
-          <button v-if="!availableTerms.some(term => termPrice(term) === selectedPrice)" class="reset" @click="selectPrice(basis.proposalUsd)">보고서 제안가 적용</button></div>
+          <button v-if="!availableTerms.some(term => termPrice(term) === selectedPrice)" class="reset" @click="resetPrice">보고서 제안가 적용</button></div>
         <p v-if="!valid" id="reportPriceError" class="error" role="alert">0보다 큰 검토 임대단가를 입력하세요.</p>
       </section>
       <div v-if="valid" id="dashboard">
-        <section class="panel section">
-          <div class="section-head"><div><h2>가동률별 매출·영업이익</h2><p>검토 임대단가를 유지한 채 과금 가동률을 바꿔 봅니다.</p></div>
+        <section class="panel section" aria-labelledby="sensitivity-title">
+          <div class="section-head"><div><h2 id="sensitivity-title">가동률별 매출·영업이익</h2><p>검토 임대단가를 유지한 채 과금 가동률을 바꿔 봅니다.</p></div>
             <span class="bep-chip" :class="{'bep-unreachable': series[0].breakEven > 100}">{{ series[0].breakEven <= 100 ? '손익분기 가동률 ' + pct(series[0].breakEven) : '가동률 100%에서도 손익분기 미달' }}</span></div>
           <div class="table-scroll" tabindex="0" role="region" aria-label="과금 가동률별 연간 손익">
             <table class="sensitivity-table" :style="{'--rate-columns': rates.length}">
@@ -204,7 +220,7 @@ function simulate(years) {
             </table>
           </div>
           <details v-if="missingReportDetails(basis)" class="method"><summary>완료 보고서에서 상세값 채우기</summary>
-            <form @submit.prevent="restore(reportSessionIdFromLink(restoreLink.trim(), $event.target.ownerDocument.location.origin))">
+            <form @submit.prevent="restore(reportSessionIdFromLink(restoreLink.trim(), $event.target.ownerDocument.location.origin), true)">
               <label for="restoreReportLink">보고서 PDF 또는 엑셀 링크</label>
               <div class="number-field"><input id="restoreReportLink" v-model="restoreLink" required></div>
               <p class="hint">청구서 분석 완료 화면의 보고서 다운로드 링크를 복사해 붙여 넣으세요.</p>
@@ -213,7 +229,7 @@ function simulate(years) {
             </form>
           </details>
           <details class="method"><summary>가동률별 매출·영업이익 계산식</summary><dl class="equations">
-            <div class="equation"><dt>연간 과금 GPU 시간</dt><dd>{{ basis.gpuCount }}대 × 8,760시간 × 과금 가동률</dd></div>
+            <div class="equation"><dt>연간 과금 GPU 시간</dt><dd>{{ amountFormat.format(basis.gpuCount) }}대 × 8,760시간 × 과금 가동률</dd></div>
             <div class="equation"><dt>연 매출</dt><dd>검토 임대단가 × 연간 과금 GPU 시간</dd></div>
             <div class="equation"><dt>연 EBITDA</dt><dd>연 매출 − 보고서 연간 운영비</dd></div>
             <div class="equation"><dt>연 영업이익</dt><dd>연 매출 − 보고서 연 총원가 ({{ amount(basis.annualCostUsd) }} {{ unit }})</dd></div>
@@ -222,8 +238,8 @@ function simulate(years) {
             <div class="equation"><dt>목표 임대가</dt><dd>손익분기 임대가 ÷ (1 − {{ hasTarget ? pct(Number(margin)) : '검토 목표 영업이익률' }})</dd></div>
           </dl><p class="hint">보고서에 산정된 운영비·감가상각비·연 총원가를 모든 가동률에 동일하게 적용합니다. 최소 임대가는 센트 단위로 올림합니다.</p></details>
         </section>
-        <section class="panel section">
-          <div class="section-head"><div><h2>임대단가 × 가동률 히트맵</h2><p>각 칸은 연 영업이익입니다. 열 제목을 선택하면 해당 단가가 가동률별 매출·영업이익 표에 적용됩니다.</p></div></div>
+        <section class="panel section" aria-labelledby="heatmap-title">
+          <div class="section-head"><div><h2 id="heatmap-title">임대단가 × 가동률 히트맵</h2><p>각 칸은 연 영업이익입니다. 열 제목을 선택하면 해당 단가가 가동률별 매출·영업이익 표에 적용됩니다.</p></div></div>
           <ul class="profit-legend" aria-label="영업이익 색상 기준"><li class="profit-fill profit-loss">영업손실</li>
             <li class="profit-fill profit-nonnegative">손익분기 이상{{ hasTarget ? ' · 목표 미달' : '' }}</li>
             <li v-if="hasTarget" class="profit-fill profit-target">목표 이익률 {{ margin }}% 달성</li></ul>
@@ -234,7 +250,7 @@ function simulate(years) {
                   {{ usd(price) }}<small v-if="pin(price)" class="quote-pin">{{ pin(price) }}</small></button></th></tr></thead>
               <tbody><tr v-for="row in heatmap" :key="row.rate"><th scope="row">{{ pct(row.rate) }}<small v-if="row.rate === basis.utilization" class="quote-pin">보고서 기준</small></th>
                 <td v-for="(point,i) in row.points" :key="grid[i]" class="profit-fill" :class="[tone(point), {'heat-current': grid[i] === selectedPrice}]"
-                  :title="'영업이익률 ' + pct(point.margin) + ' · ' + status(point)">{{ signedAmount(point.profit) }}</td></tr></tbody>
+                  :title="point.margin == null ? status(point) : '영업이익률 ' + pct(point.margin) + ' · ' + status(point)">{{ signedAmount(point.profit) }}</td></tr></tbody>
             </table>
           </div>
           <details class="method"><summary>히트맵 계산식</summary><dl class="equations">
@@ -242,8 +258,8 @@ function simulate(years) {
             <div class="equation"><dt>손익분기 가동률</dt><dd>보고서 연 총원가 ÷ (검토 임대단가 × GPU 수 × 8,760시간) × 100</dd></div>
           </dl><p class="hint">{{ basis.fx ? '보고서 환율(1달러 = ' + amountFormat.format(basis.fx) + '원)을 적용해 억 원 단위로 표시합니다.' : '보고서 통화인 USD로 표시합니다.' }}</p></details>
         </section>
-        <section class="panel section handoff">
-          <div class="section-head"><div><h2>다음 단계 · 장기계약 시뮬레이션</h2><p>계약 기간을 고르면 그 기간의 계약가로 시장 단가 변동 시뮬레이션을 엽니다. GPU 수와 기준 가동률도 함께 넘어가고, 화면 사용 방법 안내부터 열립니다.</p></div></div>
+        <section class="panel section handoff" aria-labelledby="handoff-title">
+          <div class="section-head"><div><h2 id="handoff-title">다음 단계 · 장기계약 시뮬레이션</h2><p>계약 기간을 고르면 그 기간의 계약가로 시장 단가 변동 시뮬레이션을 엽니다. GPU 수와 기준 가동률도 함께 넘어가고, 화면 사용 방법 안내부터 열립니다.</p></div></div>
           <div class="handoff-actions"><button v-for="years in [3,5]" :key="years" class="handoff-go" :data-simulate="years" @click="simulate(years)">
             <span>{{ years }}년 계약 시뮬레이션</span><b>{{ termPrice(years) == null ? '검토 판매가' : termLabel(years) }} {{ usd(termPrice(years) ?? selectedPrice) }}</b><i aria-hidden="true">→</i>
           </button></div>

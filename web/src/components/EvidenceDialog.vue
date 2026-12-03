@@ -1,9 +1,10 @@
 <script setup>
 import { nextTick, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
+import { enterPage } from '../directives/workspaceMotion.js';
 import OfferEvidence from './evidence/OfferEvidence.vue';
 import ObservationEvidence from './evidence/ObservationEvidence.vue';
-import { closeEvidence, evidence, retryEvidence } from '../stores/evidence.js';
+import { closeEvidence, evidence, restoreEvidenceFocus, retryEvidence } from '../stores/evidence.js';
 
 const dialog = ref(null);
 const route = useRoute();
@@ -12,7 +13,10 @@ watch(() => evidence.open, async () => {
   await nextTick();
   const el = dialog.value;
   if (!el) return;
-  if (evidence.open && !el.open) el.showModal();
+  if (evidence.open && !el.open) {
+    el.showModal();
+    enterPage(el);
+  }
   if (!evidence.open && el.open) el.close();
 });
 watch(() => evidence.data, async () => {
@@ -28,7 +32,7 @@ function onBackdrop(event) {
 </script>
 
 <template>
-  <dialog id="evidenceDialog" ref="dialog" class="evidence-dialog mv-dialog" aria-labelledby="evidenceTitle" @click="onBackdrop" @cancel.prevent="closeEvidence">
+  <dialog id="evidenceDialog" ref="dialog" class="evidence-dialog mv-dialog" aria-labelledby="evidenceTitle" @click="onBackdrop" @cancel.prevent="closeEvidence" @close="restoreEvidenceFocus">
     <div class="evidence-head">
       <span class="eyebrow">가격 상세·출처</span>
       <button id="evidenceClose" class="btn" type="button" aria-label="근거 닫기" @click="closeEvidence">✕</button>
