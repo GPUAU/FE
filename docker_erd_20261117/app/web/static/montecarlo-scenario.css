@@ -361,12 +361,86 @@
 #v-forecast .review-fields .mfc-seg button { flex: 1; white-space: nowrap; height: 42px; padding: 0 8px; font-size: 14px; }
 #v-forecast .review-price input { display: block; width: 100%; height: 42px; box-sizing: border-box; margin-top: 8px; padding: 0 12px; border: 1px solid #c5ccd6; border-radius: 0; font: inherit; font-variant-numeric: tabular-nums; }
 #v-forecast .review-fields #mfsRun { margin: 0; width: auto; min-height: 42px; height: 42px; padding: 0 18px; white-space: nowrap; font-size: 14px; }
-#v-forecast .review-extras { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 24px; padding-top: 13px; border-top: 1px solid var(--mf-line); }
-#v-forecast .review-extras details { margin: 0; min-width: 0; border: 0; background: white; }
-#v-forecast .review-extras details[open] { flex-basis: 100%; }
-#v-forecast .review-extras summary { padding: 3px 0; font-size: 14px; color: #465468; cursor: pointer; }
-#v-forecast .review-extras summary span { display: none; }
-#v-forecast .review-extras .mfc-fields { max-width: 740px; }
+#v-forecast .review-extras {
+  --settings-line: #dce1e8;
+  --settings-accent: #c91e40;
+  margin-top: 16px;
+  padding-top: 18px;
+  border-top: 1px solid var(--mf-line);
+  display: grid;
+  gap: 10px;
+}
+#v-forecast .review-extras details { margin: 0; padding: 0; min-width: 0; border: 0; background: transparent; }
+#v-forecast .review-extras summary {
+  display: grid;
+  grid-template-columns: 20px minmax(0,1fr) 8px;
+  gap: 1px 12px;
+  align-items: center;
+  padding: 12px 16px;
+  background: #f5f6f8;
+  color: #303947;
+  border: 1px solid var(--settings-line);
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 650;
+  list-style: none;
+}
+#v-forecast .review-extras summary::-webkit-details-marker { display: none; }
+#v-forecast .review-extras summary::before {
+  content: '';
+  grid-area: 1 / 1 / 3 / 2;
+  width: 20px; height: 20px;
+  background: currentColor;
+  mask: var(--settings-icon, url('/static/icons/sliders.svg')) center / contain no-repeat;
+}
+#v-forecast .mfs-adv { --settings-icon: url('/static/icons/graph-up-arrow.svg'); }
+#v-forecast #mfsIrrBox { --settings-icon: url('/static/icons/calculator.svg'); }
+#v-forecast .review-extras summary::after {
+  content: '';
+  grid-area: 1 / 3 / 3 / 4;
+  width: 7px; height: 7px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+#v-forecast .review-extras summary span {
+  grid-column: 2;
+  font-size: 12px; font-weight: 400; color: #596574;
+}
+#v-forecast .review-extras summary:hover { border-color: #aab3bf; }
+#v-forecast .review-extras details[open] > summary { color: var(--settings-accent); background: #fff4f5; border-color: #e8aabb; }
+#v-forecast .review-extras details[open] > summary::after { transform: rotate(225deg); }
+#v-forecast .review-extras :is(summary,input,select):focus-visible { outline: 2px solid var(--settings-accent); outline-offset: 2px; }
+#v-forecast .review-extras .assumption-panel {
+  display: grid; gap: 16px; align-items: start;
+  margin: 0; padding: clamp(14px,2vw,24px);
+  border: 1px solid var(--settings-line); border-radius: 8px;
+  background: #f6f7f9;
+}
+#v-forecast .assumption-panel label { color: #465160; font-size: 13px; font-weight: 500; }
+#v-forecast .assumption-panel :is(input,select) {
+  box-sizing: border-box; width: 100%; min-width: 0; min-height: 42px;
+  border: 1px solid #c8d0da; border-radius: 5px; background-color: white;
+  padding: 8px 10px; font-size: 14px; font-variant-numeric: tabular-nums;
+}
+#v-forecast .assumption-panel :is(small,.mfs-help) { margin: 0; color: #566272; font-size: 12px; font-weight: 400; line-height: 1.65; }
+#v-forecast .assumption-panel .mfs-help-box { padding: 10px 14px; background: #eaf0f4; border-radius: 5px; }
+#v-forecast .assumption-group {
+  min-width: 0; display: grid; align-content: start; gap: 12px;
+  padding: clamp(14px,1.5vw,22px);
+  background: white; border: 1px solid var(--settings-line); border-radius: 6px;
+}
+#v-forecast .assumption-group .mfs-lab { margin: 0; font-size: 12px; font-weight: 400; color: #596574; }
+#v-forecast .assumption-group .mfs-lab b { color: #202b3a; font-size: 16px; font-weight: 650; }
+#v-forecast .assumption-group .mfs-none { border-top: 1px solid #e5e9ed; padding-top: 12px; }
+#v-forecast .assumption-market > :is(.mfs-help,.mfs-help-box),
+#v-forecast .assumption-irr > :is(.mfc-pair,small,button) { grid-column: 1 / -1; }
+@container contract (min-width: 740px) {
+  #v-forecast .assumption-market, #v-forecast .assumption-irr { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #v-forecast .assumption-market > .assumption-group:first-of-type { grid-row: span 2; align-self: stretch; }
+  #v-forecast .assumption-base { grid-template-columns: minmax(0,2fr) minmax(0,1fr); }
+}
 #v-forecast .review-progress { font-size: 13px; color: #556273; }
 #v-forecast .review-progress span:not(:empty) { display: inline-block; margin: 10px 10px 0 0; }
 #v-forecast .review-progress .mfs-bar { display: none; }
@@ -444,10 +518,12 @@
 .mft-card .mft-q b{display:block;font-size:13.5px;color:#11161d}
 .mft-card .mft-q small{display:block;font-size:12.5px;line-height:1.55;color:#5b6573;margin-top:2px}
 /* 세부 설정 · 가격 변동 가정 · 수익성(IRR) 가정: 제목 줄은 고정하고, 펼친 내용만 아래 한 줄 전체에 표시(한 번에 하나만 열림) */
-@supports selector(::details-content){
- #v-forecast .review-extras{display:grid;grid-template-columns:repeat(3,max-content) 1fr;column-gap:24px;row-gap:8px;align-items:baseline}
- #v-forecast .review-extras details,#v-forecast .review-extras details[open]{display:contents}
- #v-forecast .review-extras summary{grid-row:1}
- #v-forecast .review-extras details::details-content{grid-column:1/-1;grid-row:2;min-width:0}
+@supports selector(::details-content) {
+  @container contract (min-width: 740px) {
+    #v-forecast .review-extras { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    #v-forecast .review-extras details { display: contents; }
+    #v-forecast .review-extras summary { grid-row: 1; }
+    #v-forecast .review-extras details::details-content { grid-area: 2 / 1 / 3 / -1; min-width: 0; }
+  }
 }
 #v-forecast .mfs-tip{display:inline-block;margin-left:2px;font-style:normal;color:#8a94a3;cursor:help;font-size:12px}
