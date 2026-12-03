@@ -499,3 +499,7 @@
   .ca-verdict{padding-left:0;border-left:0}
 }
 .ca-result .ca-doc{padding:0;background:none;border-radius:0;color:var(--ca-ink2)}
+
+/* 고치기를 고른 승인 검토: 완료 버튼이 보고서 대신 이전 단계로 간다는 것을 글과 색으로 */
+.ca-rv-foot[data-mode="fix"] .ca-rv-left{color:var(--ca-accent);font-weight:600}
+.ca-rv-foot[data-mode="fix"] [data-submit]{white-space:nowrap}

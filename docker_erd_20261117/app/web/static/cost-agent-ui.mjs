@@ -341,6 +341,19 @@ export function reviewRemaining(blocks) {
   }).length;
 }
 
+// 고치기를 고르면 완료 버튼이 보고서를 만들지 않고 그 단계로 돌아간다. 여러 개면 서버가 가장 앞 단계로 간다 (FIX_ORDER)
+const FIX_STEP_ORDER = ['누락 확인', '기준표 확인', '가정값 확인', '시장 비교', '기간별 가격'];
+
+/** 승인 검토 완료 버튼 문구와 안내: 고치기를 하나라도 골랐으면 '…단계로 돌아가 고치기'. */
+export function reviewSubmit(decisions, submitLabel) {
+  const steps = decisions.filter(d => d.value === 'fix' && d.step).map(d => d.step);
+  if (!steps.length) return { fix: false, label: submitLabel, note: '' };
+  const rank = t => { const i = FIX_STEP_ORDER.indexOf(t); return i < 0 ? 99 : i; };
+  const first = [...steps].sort((a, b) => rank(a) - rank(b))[0];
+  return { fix: true, label: `'${first}' 단계로 돌아가 고치기`,
+    note: `고치기 ${steps.length}개 · '${first}' 단계부터 다시 계산한 뒤 이 화면으로 돌아와요. 보고서는 그다음에 만들어요` };
+}
+
 export function renderReview(q, s) {
   const byName = Object.fromEntries(q.fields.map(f => [f.name, f]));
   const findings = q.fields.filter(f => f.name.startsWith('finding:'));
@@ -357,7 +370,7 @@ export function renderReview(q, s) {
     return `<article class="ca-rv-item" data-code="${esc(c)}">
       <div class="ca-rv-row"><span class="ca-rv-level">${esc(m.level || '재검토')}</span><p class="ca-rv-msg">${esc(m.message)}</p></div>
       ${sug ? `<div class="ca-rv-sug"><span class="ca-rv-sug-k">권장 조치</span><div><b>${esc(sug.label)}</b><small>${esc(sug.effect)}</small></div></div>` : ''}
-      <input type="hidden" name="${esc(f.name)}" value="${esc(f.value ?? '')}" data-rv>
+      <input type="hidden" name="${esc(f.name)}" value="${esc(f.value ?? '')}" data-rv data-fix-step="${esc(m.fix_step || '')}">
       <div class="ca-rv-actions" role="radiogroup" aria-label="처리 방법">${f.options.map(o => `<button type="button" class="ca-rv-act" role="radio" data-rv-set="${esc(f.name)}" data-value="${esc(o.value)}" aria-pressed="${String(o.value) === String(f.value)}"><b>${esc(o.label)}</b><small>${esc(o.value === 'fix' && m.fix_step ? `'${m.fix_step}' 단계로` : RV_ACTION_HINT[o.value] || '')}</small></button>`).join('')}</div>
       ${chipF ? `<div class="ca-rv-chips" data-rv-when="${esc(f.name)}" ${f.value === 'proceed' ? '' : 'hidden'}><span>진행 사유</span>${chipF.options.map(o => `<label class="ca-chip"><input type="radio" name="${esc(chipF.name)}" value="${esc(o.value)}" data-rv ${String(o.value) === String(chipF.value) ? 'checked' : ''}><span>${esc(o.label)}</span></label>`).join('')}
         ${textF ? `<input type="text" class="ca-rv-text" name="${esc(textF.name)}" value="${esc(textF.value ?? '')}" placeholder="사유를 짧게 적어 주세요" maxlength="80" data-rv data-rv-other="${esc(chipF.name)}" ${chipF.value === 'other' ? '' : 'hidden'}>` : ''}</div>` : ''}
@@ -366,7 +379,7 @@ export function renderReview(q, s) {
   const noteRow = f => {
     const canFix = f.options.some(o => o.value === 'fix');
     return `<li class="ca-rv-note" data-code="${esc(code(f))}"><span>${esc(f.meta.message)}</span>
-      <input type="hidden" name="${esc(f.name)}" value="${esc(f.value ?? 'ack')}" data-rv>
+      <input type="hidden" name="${esc(f.name)}" value="${esc(f.value ?? 'ack')}" data-rv data-fix-step="${esc(f.meta.fix_step || '')}">
       ${canFix ? `<button type="button" class="ca-btn ca-btn-text ca-rv-fix" data-rv-toggle="${esc(f.name)}" aria-pressed="${f.value === 'fix'}" title="'${esc(f.meta.fix_step)}' 단계로 돌아가 고쳐요">고치기 →</button>` : ''}</li>`;
   };
   return `<div class="ca-card ca-question ca-review" role="form" aria-label="${esc(q.title)}" data-qid="${esc(q.id)}">
@@ -376,7 +389,10 @@ export function renderReview(q, s) {
     ${blocks.length ? `<section class="ca-rv-section"><h4><i class="ca-rv-mark" data-kind="block" aria-hidden="true"></i>막는 것 <small>고칠지, 그대로 진행할지 골라 주세요</small></h4>${blocks.map(blockCard).join('')}</section>` : ''}
     ${notes.length ? `<section class="ca-rv-section"><h4><i class="ca-rv-mark" aria-hidden="true"></i>참고 <small>보고서에 단서로 들어가요 · 고칠 것만 고르세요</small></h4><ul class="ca-rv-notes">${notes.map(noteRow).join('')}</ul></section>` : ''}
     ${metaFields.length ? `<section class="ca-rv-section ca-rv-meta"><h4>보고서 표지 정보 <small>비우면 보고서에 기입 칸으로 남아요</small></h4><div class="ca-rv-fields">${metaFields.map(f => `<label class="ca-rv-field"><span>${esc(f.label)}</span><input type="${f.name.startsWith('schedule_') ? 'date' : 'text'}" class="ca-rv-text" name="${esc(f.name)}" value="${esc(f.value ?? '')}" placeholder="${esc(f.hint || '')}" maxlength="60" data-rv></label>`).join('')}</div></section>` : ''}
-    <div class="ca-actions ca-rv-foot"><span class="ca-rv-left" aria-live="polite">${left ? `막는 것 ${left}개 남음` : '모두 정했어요'}</span><button type="button" class="ca-btn ca-btn-primary" data-submit ${left ? 'disabled' : ''}>${esc(q.submit_label)}</button></div>
+    ${(() => {
+      const sub = reviewSubmit(findings.map(f => ({ value: f.value ?? (f.meta.kind === 'block' ? '' : 'ack'), step: f.meta.fix_step })), q.submit_label);
+      return `<div class="ca-actions ca-rv-foot"${sub.fix ? ' data-mode="fix"' : ''}><span class="ca-rv-left" aria-live="polite">${left ? `막는 것 ${left}개 남음` : sub.fix ? esc(sub.note) : '모두 정했어요'}</span><button type="button" class="ca-btn ca-btn-primary" data-submit data-label="${esc(q.submit_label)}" ${left ? 'disabled' : ''}>${esc(sub.label)}</button></div>`;
+    })()}
     <div class="ca-error" role="alert"></div>
   </div>`;
 }
@@ -396,9 +412,13 @@ function syncReview(card) {
   });
   const left = reviewRemaining(blocks);
   const btn = card.querySelector('[data-submit]');
-  if (btn) btn.disabled = left > 0;
+  const decisions = [...card.querySelectorAll('input[type="hidden"][data-fix-step]')].map(el => ({ value: el.value, step: el.dataset.fixStep }));
+  const sub = reviewSubmit(decisions, btn?.dataset.label || '');
+  if (btn) { btn.disabled = left > 0; btn.textContent = sub.label; }
+  card.querySelector('.ca-rv-foot')?.toggleAttribute('data-mode', false);
+  if (sub.fix) card.querySelector('.ca-rv-foot')?.setAttribute('data-mode', 'fix');
   const tag = card.querySelector('.ca-rv-left');
-  if (tag) tag.textContent = left ? `막는 것 ${left}개 남음` : '모두 정했어요';
+  if (tag) tag.textContent = left ? `막는 것 ${left}개 남음` : sub.fix ? sub.note : '모두 정했어요';
 }
 
 /** 가정값 확인처럼 근거가 붙은 칸이 여럿이면 표로 보인다 (칸마다 출처를 한 줄에 읽게). */
