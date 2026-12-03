@@ -6,21 +6,21 @@ const defaults = () => ({model:'', currency:'USD', price:'', cost:'', quantity:'
 export function mountQuote({host, saved, getSource, loadMarket, request}) {
   saved.draft ||= defaults();
   const d = saved.draft;
+  const modelHelp = 'GPU 모델을 선택하세요.';
   const modelOptions = () => `<option value="">GPU 모델 선택</option>${(saved.quoteModels || []).map(model=>`<option value="${esc(model.name)}">${esc(model.name)}</option>`).join('')}<option value="__custom__">직접 입력</option>`;
   const modelChoice = () => (saved.quoteModels || []).some(model=>model.name===d.model) ? d.model : d.model ? '__custom__' : '';
-  const examples = () => ({price:d.currency==='KRW'?'예: 6700':'예: 5.00', cost:d.currency==='KRW'?'예: 4000':'예: 3.00', quantity:'예: 8', monthlyHours:'예: 360', discount3:'예: 10', discount5:'예: 20'});
-  const number = (key, label, note, step='any') => `<label for="cq-${key}">${label}<input id="cq-${key}" name="${key}" type="number" min="0" step="${step}" value="${esc(d[key])}" placeholder="${esc(examples()[key])}"><small>${note}</small></label>`;
+  const examples = {price:'예: 5.00', cost:'예: 3.00', quantity:'예: 8', monthlyHours:'예: 360', discount3:'예: 10', discount5:'예: 20'};
+  const number = (key, label, note, step='any') => `<label for="cq-${key}">${label}<input id="cq-${key}" name="${key}" type="number" min="0" step="${step}" value="${esc(d[key])}" placeholder="${esc(examples[key])}"><small>${note}</small></label>`;
   host.innerHTML = `<div class="mv cp-page rw-page rw-contracts cq-page">
     <header class="cp-hero"><p class="cp-eyebrow">GPU 시세 인덱스</p><h1>계약 할인 <em>· 예상 견적</em></h1><p>우리 판매단가와 할인율로 장기계약 견적을 계산하고 경쟁사 공개 가격을 참고합니다.</p></header>
     <div class="cq-path"><span>GPU 1개당 시간당 판매단가</span><b>×</b><span>(1 − 할인율 ÷ 100)</span><b>×</b><span>GPU 수</span><b>×</b><span>계약 전체 과금 시간</span><b>=</b><strong>예상 GPU 이용료</strong></div>
     <div class="cq-layout"><section class="cq-panel"><div class="cp-results-head cq-section-head"><div><h2>계약 조건 입력</h2><p>경쟁사 온디맨드 가격이 없어도 직접 입력한 단가로 계산할 수 있습니다.</p></div></div>
     <p role="status" data-import-status></p>
     <form data-quote-form novalidate><div class="cq-fields">
-      <div class="cq-model-field"><label for="cq-model-choice">견적 대상 GPU·상품<select id="cq-model-choice" name="modelChoice">${modelOptions()}</select><small data-model-help>GPU 모델을 선택하세요. 상품명·세부 사양은 직접 입력할 수 있습니다.</small></label><label for="cq-model" data-model-custom ${modelChoice()==='__custom__'?'':'hidden'}>상품명·세부 사양<input id="cq-model" name="model" maxlength="120" value="${esc(d.model)}" placeholder="예: B300 · 8 GPU 서버"></label></div>
-      <label for="cq-currency">견적 통화<select name="currency" id="cq-currency"><option value="USD" ${d.currency==='USD'?'selected':''}>USD · 미국 달러</option><option value="KRW" ${d.currency==='KRW'?'selected':''}>KRW · 대한민국 원</option></select><small>통화 변경은 환율 변환이 아닙니다. 단가를 새로 입력하세요.</small></label>
-      ${number('price','기준 판매단가 / GPU·시간','할인 적용 전 우리 판매단가 · 소수 6자리까지')}
+      <div class="cq-model-field"><label for="cq-model-choice">견적 대상 GPU·상품<select id="cq-model-choice" name="modelChoice">${modelOptions()}</select><small data-model-help>${modelHelp}</small></label><label for="cq-model" data-model-custom ${modelChoice()==='__custom__'?'':'hidden'}>상품명·세부 사양<input id="cq-model" name="model" maxlength="120" value="${esc(d.model)}" placeholder="예: B300 · 8 GPU 서버"></label></div>
+      ${number('price','기준 판매단가 (USD / GPU·시간)','할인 적용 전 우리 판매단가')}
       ${number('quantity','계약 GPU 수량','노드 수가 아닌 GPU 개수', '1')}
-      ${number('cost','참고 원가 / GPU·시간 (선택)','동일 통화·동일 제공 조건의 원가 · 할인 후 원가 미달 점검')}
+      ${number('cost','참고 원가 (USD / GPU·시간, 선택)','동일 통화·동일 제공 조건의 원가 · 할인 후 원가 미달 점검')}
       <label for="cq-billing">과금 기준<select name="billing" id="cq-billing"><option value="full" ${d.billing==='full'?'selected':''}>24시간 전체 예약 · 연 8,760시간</option><option value="monthly" ${d.billing==='monthly'?'selected':''}>월 과금 시간 직접 입력</option></select><small>예약 계약은 실제 사용률과 별개로 전체 시간 과금을 가정합니다.</small></label>
       <div data-monthly ${d.billing==='full'?'hidden':''}>${number('monthlyHours','GPU당 월 과금 시간','월 평균 0 초과~730시간 · 소수 2자리까지', '0.01')}</div>
     </div><fieldset class="cq-discounts"><legend>계약기간별 할인율</legend><p>확인할 기간만 입력하세요. 0%는 무할인, 빈칸은 해당 기간 계산 제외입니다.</p><div class="cq-fields">
@@ -57,7 +57,7 @@ export function mountQuote({host, saved, getSource, loadMarket, request}) {
       field('modelChoice').innerHTML=modelOptions();
       field('modelChoice').value=keepCustom?'__custom__':modelChoice();
       host.querySelector('[data-model-custom]').hidden=field('modelChoice').value!=='__custom__';
-      host.querySelector('[data-model-help]').textContent='GPU 모델을 선택하세요. 상품명·세부 사양은 직접 입력할 수 있습니다.';
+      host.querySelector('[data-model-help]').textContent=modelHelp;
     }).catch(()=>{
       if(form.isConnected)host.querySelector('[data-model-help]').textContent='모델 목록을 불러오지 못했습니다. 직접 입력을 이용해 주세요.';
     });
@@ -146,7 +146,7 @@ export function mountQuote({host, saved, getSource, loadMarket, request}) {
     if (!source || !(Number(source.price)>0)) {note('현재 가져올 계산 결과가 없습니다. 원가·제안가에서 먼저 계산하세요.');return;}
     d.currency='USD';d.price=Number(source.price).toFixed(6);d.cost=Number(source.cost).toFixed(6);
     d.sourceLabel='원가·제안가 계산 결과 · USD · '+source.time+' · 대상 GPU·사양 직접 확인';saved.sourceId=source.id;
-    for(const key of ['currency','price','cost'])field(key).value=d[key];
+    for(const key of ['price','cost'])field(key).value=d[key];
     invalidate();note('우리 목표 판매단가와 참고 원가를 가져왔습니다. 소수 6자리 기준이며 GPU 모델·계약 수량은 직접 확인하세요.');
   }
   form.addEventListener('input',event=>{
@@ -156,11 +156,8 @@ export function mountQuote({host, saved, getSource, loadMarket, request}) {
       field('model').value=custom?'':field('modelChoice').value;
       if(custom)field('model').focus();
     }
-    if(event.target.name==='currency') {
-      field('price').value='';field('cost').value='';note('환율을 자동 적용하지 않습니다. 선택한 통화로 단가와 원가를 다시 입력하세요.');
-    }
-    if(['price','cost','currency'].includes(event.target.name)) {saved.sourceId=null;d.sourceLabel='사용자 직접 입력'+(d.sourceLabel.includes('가상 예시')?' · 가상 예시에서 수정':'');}
-    read();for (const key of ['price','cost']) field(key).placeholder=examples()[key];host.querySelector('[data-monthly]').hidden=d.billing==='full';invalidate();
+    if(['price','cost'].includes(event.target.name)) {saved.sourceId=null;d.sourceLabel='사용자 직접 입력'+(d.sourceLabel.includes('가상 예시')?' · 가상 예시에서 수정':'');}
+    read();host.querySelector('[data-monthly]').hidden=d.billing==='full';invalidate();
   });
   form.onsubmit=event=>{
     event.preventDefault();read();saved.result=null;
