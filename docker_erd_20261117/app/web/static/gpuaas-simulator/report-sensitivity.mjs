@@ -22,6 +22,19 @@ export function missingReportDetails(basis) {
   return Boolean(basis && ![basis.annualOpexUsd, basis.annualDepreciationUsd, basis.targetMarginRate].every(Number.isFinite));
 }
 
+/** 계약 기간별 가격({years, price} 목록 또는 {"3": 가격} 객체)을 {"3": 3.18, "5": 2.65}로 맞춘다. 없으면 null. */
+export function normalizeTermPrices(terms) {
+  const entries = Array.isArray(terms)
+    ? terms.map((term) => [term?.years, term?.price])
+    : terms && typeof terms === 'object' ? Object.entries(terms) : [];
+  const prices = {};
+  for (const [years, price] of entries) {
+    const y = Number(years), p = decimal(price);
+    if (Number.isSafeInteger(y) && y >= 1 && y <= 10 && Number.isFinite(p) && p > 0) prices[y] = p;
+  }
+  return Object.keys(prices).length ? prices : null;
+}
+
 export function sameReportBasis(left, right) {
   if (!left || !right) return false;
   if (left.sessionId && left.sessionId !== right.sessionId) return false;
@@ -51,7 +64,8 @@ export function normalizeReportBasis(basis) {
     annualDepreciationUsd: annualDepreciationUsd ?? (annualOpexUsd === null ? null : optionalCost(annualCostUsd - annualOpexUsd)),
     fx: Number.isFinite(fx) && fx > 0 && Number.isFinite(fx * annualCostUsd)
       && Number.isFinite(fx * proposalUsd * gpuCount * HOURS_YEAR) ? fx : null,
-    incomplete: basis.incomplete === true
+    incomplete: basis.incomplete === true,
+    termPrices: normalizeTermPrices(basis.termPrices)
   };
 }
 
@@ -77,7 +91,8 @@ export function reportBasis(session) {
     annualDepreciationUsd: decimal(applied?.annualStraightLineDepreciationUsd ?? applied?.annualCapitalRecoveryUsd ?? approvedDepreciation),
     targetMarginRate,
     fx: decimal(applied?.inputFxKrwPerUsd ?? assumptions?.fx_krw_per_usd),
-    incomplete: simulation?.costCompleteness === 'INCOMPLETE'
+    incomplete: simulation?.costCompleteness === 'INCOMPLETE',
+    termPrices: normalizeTermPrices(session.terms)
   });
 }
 

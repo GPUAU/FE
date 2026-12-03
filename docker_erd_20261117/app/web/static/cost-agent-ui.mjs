@@ -4,7 +4,7 @@
  */
 import { createProgressPlayback } from './agent-progress-playback.mjs?v=hold5-1127';
 import { AGENT_BASE, toCostForm, applyToForm, markMissing, requestJson, UPLOAD_LIMITS, errorMessage, NETWORK_MESSAGE } from './bill-import.mjs?v=noint1130';
-import { reportBasis } from './gpuaas-simulator/report-sensitivity.mjs?v=report-margin-target';
+import { reportBasis } from './gpuaas-simulator/report-sensitivity.mjs?v=term-basis1204';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const STEP_ORDER = ['ANALYZE', 'MISSING', 'ASSUMPTIONS', 'SIMULATE', 'MARKET', 'TERMS', 'REVIEW', 'REPORT'];
