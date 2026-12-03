@@ -12,16 +12,17 @@
   --accent: var(--cp-red, #df1b36);
   --mint: #eef1f4;
   --soft: #f5f6f7;
-  /* 손익 색상: 손실(빨강) · 손익분기 이상(노랑) · 목표 달성(초록). 히트맵은 bg→strong 사이를 금액 크기로 섞는다. */
-  --negative: #9b2c22;
-  --loss-bg: #fbeae7;
-  --loss-strong: #eba398;
-  --nonnegative: #6b5212;
-  --nonnegative-bg: #fdf6dd;
-  --nonnegative-strong: #f1d27a;
-  --target: #1d5c36;
-  --target-bg: #e7f3ea;
-  --target-strong: #93c9a3;
+  /* 손익 색상(주황–파랑 발산형): 손실 주황 · 손익분기 이상 옅은 청회 · 목표 달성 파랑.
+     히트맵은 bg→strong 사이를 금액 크기로 섞는다. 글자 대비는 strong 위에서도 4.5:1 이상. */
+  --negative: #7f2c05;
+  --loss-bg: #fdf1e8;
+  --loss-strong: #f4b388;
+  --nonnegative: #3b4757;
+  --nonnegative-bg: #f6f7f9;
+  --nonnegative-strong: #d3dfec;
+  --target: #0f3864;
+  --target-bg: #dce8f4;
+  --target-strong: #8db3dc;
   --highlight-col: #f7f8fa;
   font-family: var(--sk-type, Pretendard, system-ui, sans-serif);
   font-size: 16px;
