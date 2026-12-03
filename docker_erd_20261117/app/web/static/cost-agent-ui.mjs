@@ -341,6 +341,35 @@ export function reviewRemaining(blocks) {
   }).length;
 }
 
+// ------------------------------------------------------------------ 이전 단계로 돌아가기 · 고치러 온 이유
+// 서버(orchestrator.back_target)와 같은 규칙: 담당자가 이미 답한 단계 중 바로 앞의 것으로 돌아간다
+export const BACK = '__back__';
+const BACK_ORDER = ['MISSING', 'ASSUMPTIONS', 'MARKET', 'TERMS', 'REVIEW'];
+
+/** 이 질문에서 돌아갈 단계 키 (없으면 null). */
+export function backTarget(s, step) {
+  const i = BACK_ORDER.indexOf(step);
+  if (i <= 0) return null;
+  const done = new Set(s?.answered || []);
+  return [...BACK_ORDER.slice(0, i)].reverse().find(k => done.has(k)) || null;
+}
+
+function backButton(s, q) {
+  const to = backTarget(s, q.step);
+  if (!to) return '';
+  const title = s?.board?.find(b => b.key === to)?.title || STEP_TITLES[to] || to;
+  return `<button type="button" class="ca-btn ca-btn-text ca-back" data-back title="넣었던 값은 그대로 채워져 있어요">← '${esc(title)}' 단계로 돌아가기</button>`;
+}
+
+/** 승인 검토에서 '돌아가서 고치기'로 온 단계: 무엇 때문에 왔고 여기서 무엇을 바꾸면 되는지. */
+export function renderFixContext(s, q) {
+  const items = (s?.fix_context || []).filter(x => x.step === q.step);
+  if (!items.length) return '';
+  return `<div class="ca-fixctx" role="note"><p class="ca-fixctx-k">승인 검토에서 고치러 왔어요</p>
+    <ol>${items.map(x => `<li><b>${esc(x.message)}</b><span>→ ${esc(x.todo)}</span></li>`).join('')}</ol>
+    <small>고친 뒤 계속하면 다시 승인 검토로 돌아가요.</small></div>`;
+}
+
 // 고치기를 고르면 완료 버튼이 보고서를 만들지 않고 그 단계로 돌아간다. 여러 개면 서버가 가장 앞 단계로 간다 (FIX_ORDER)
 const FIX_STEP_ORDER = ['누락 확인', '기준표 확인', '가정값 확인', '시장 비교', '기간별 가격'];
 
@@ -369,6 +398,7 @@ export function renderReview(q, s) {
     const chipF = byName[`reason:${c}`], textF = byName[`reason_text:${c}`];
     return `<article class="ca-rv-item" data-code="${esc(c)}">
       <div class="ca-rv-row"><span class="ca-rv-level">${esc(m.level || '재검토')}</span><p class="ca-rv-msg">${esc(m.message)}</p></div>
+      ${m.todo ? `<p class="ca-rv-todo" data-rv-when-fix="${esc(f.name)}" ${f.value === 'fix' ? '' : 'hidden'}>→ '${esc(m.fix_step)}'에서: ${esc(m.todo)}</p>` : ''}
       ${sug ? `<div class="ca-rv-sug"><span class="ca-rv-sug-k">권장 조치</span><div><b>${esc(sug.label)}</b><small>${esc(sug.effect)}</small></div></div>` : ''}
       <input type="hidden" name="${esc(f.name)}" value="${esc(f.value ?? '')}" data-rv data-fix-step="${esc(m.fix_step || '')}">
       <div class="ca-rv-actions" role="radiogroup" aria-label="처리 방법">${f.options.map(o => `<button type="button" class="ca-rv-act" role="radio" data-rv-set="${esc(f.name)}" data-value="${esc(o.value)}" aria-pressed="${String(o.value) === String(f.value)}"><b>${esc(o.label)}</b><small>${esc(o.value === 'fix' && m.fix_step ? `'${m.fix_step}' 단계로` : RV_ACTION_HINT[o.value] || '')}</small></button>`).join('')}</div>
@@ -378,7 +408,7 @@ export function renderReview(q, s) {
   };
   const noteRow = f => {
     const canFix = f.options.some(o => o.value === 'fix');
-    return `<li class="ca-rv-note" data-code="${esc(code(f))}"><span>${esc(f.meta.message)}</span>
+    return `<li class="ca-rv-note" data-code="${esc(code(f))}"><span>${esc(f.meta.message)}${canFix && f.meta.todo ? `<small class="ca-rv-todo" data-rv-when-fix="${esc(f.name)}" ${f.value === 'fix' ? '' : 'hidden'}>→ '${esc(f.meta.fix_step)}'에서: ${esc(f.meta.todo)}</small>` : ''}</span>
       <input type="hidden" name="${esc(f.name)}" value="${esc(f.value ?? 'ack')}" data-rv data-fix-step="${esc(f.meta.fix_step || '')}">
       ${canFix ? `<button type="button" class="ca-btn ca-btn-text ca-rv-fix" data-rv-toggle="${esc(f.name)}" aria-pressed="${f.value === 'fix'}" title="'${esc(f.meta.fix_step)}' 단계로 돌아가 고쳐요">고치기 →</button>` : ''}</li>`;
   };
@@ -391,7 +421,7 @@ export function renderReview(q, s) {
     ${metaFields.length ? `<section class="ca-rv-section ca-rv-meta"><h4>보고서 표지 정보 <small>비우면 보고서에 기입 칸으로 남아요</small></h4><div class="ca-rv-fields">${metaFields.map(f => `<label class="ca-rv-field"><span>${esc(f.label)}</span><input type="${f.name.startsWith('schedule_') ? 'date' : 'text'}" class="ca-rv-text" name="${esc(f.name)}" value="${esc(f.value ?? '')}" placeholder="${esc(f.hint || '')}" maxlength="60" data-rv></label>`).join('')}</div></section>` : ''}
     ${(() => {
       const sub = reviewSubmit(findings.map(f => ({ value: f.value ?? (f.meta.kind === 'block' ? '' : 'ack'), step: f.meta.fix_step })), q.submit_label);
-      return `<div class="ca-actions ca-rv-foot"${sub.fix ? ' data-mode="fix"' : ''}><span class="ca-rv-left" aria-live="polite">${left ? `막는 것 ${left}개 남음` : sub.fix ? esc(sub.note) : '모두 정했어요'}</span><button type="button" class="ca-btn ca-btn-primary" data-submit data-label="${esc(q.submit_label)}" ${left ? 'disabled' : ''}>${esc(sub.label)}</button></div>`;
+      return `<div class="ca-actions ca-rv-foot"${sub.fix ? ' data-mode="fix"' : ''}>${backButton(s, q)}<span class="ca-rv-left" aria-live="polite">${left ? `막는 것 ${left}개 남음` : sub.fix ? esc(sub.note) : '모두 정했어요'}</span><button type="button" class="ca-btn ca-btn-primary" data-submit data-label="${esc(q.submit_label)}" ${left ? 'disabled' : ''}>${esc(sub.label)}</button></div>`;
     })()}
     <div class="ca-error" role="alert"></div>
   </div>`;
@@ -409,6 +439,10 @@ function syncReview(card) {
     if (text) text.hidden = chip !== 'other';
     item.querySelectorAll('[data-rv-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.value === hidden.value)));
     blocks.push({ value: hidden.value, chip, text: text?.value });
+  });
+  card.querySelectorAll('[data-rv-when-fix]').forEach(el => {  // 고치기를 고른 항목만 '어디서 무엇을' 보인다
+    const input = [...card.querySelectorAll('input[type="hidden"][data-rv]')].find(x => x.name === el.dataset.rvWhenFix);
+    el.hidden = input?.value !== 'fix';
   });
   const left = reviewRemaining(blocks);
   const btn = card.querySelector('[data-submit]');
@@ -435,13 +469,14 @@ export function renderQuestion(q, s) {
     : q.options.length ? `<div class="ca-actions">${q.options.map((o, i) => `<button type="button" class="ca-btn ${i === 0 ? 'ca-btn-primary' : 'ca-btn-ghost'}" data-choice="${esc(o.value)}" data-submit><span>${esc(o.label)}</span>${o.description ? `<small>${esc(o.description)}</small>` : ''}</button>`).join('')}</div>` : '';
   return `<div class="ca-card ca-question" role="form" aria-label="${esc(q.title)}" data-qid="${esc(q.id)}">
     <p class="ca-step-label">STEP ${stepNo} · ${esc(stepTitle)} · 담당자 확인</p>
+    ${renderFixContext(s, q)}
     <h3>${esc(q.title)}</h3>
     <p class="ca-desc">${esc(q.text)}</p>
     ${opts}
     ${q.fields.length ? (asTable(q)
       ? `<div class="ca-ftable" role="group" aria-label="${esc(q.title)}"><div class="ca-ftable-head" aria-hidden="true"><span>항목</span><span>값</span><span>근거 문서</span><span>교차 확인</span></div>${q.fields.map(f => fieldRow(f, q.fields.find(field => field.name === 'acquisition_currency')?.value)).join('')}</div>`
       : `<div class="ca-fields">${q.fields.map(f => fieldInput(f, q.fields.find(field => field.name === 'acquisition_currency')?.value)).join('')}</div>`) : ''}
-    ${q.fields.length ? `<div class="ca-actions"><button type="button" class="ca-btn ca-btn-primary" data-submit>${esc(q.submit_label)}</button></div>` : ''}
+    ${q.fields.length ? `<div class="ca-actions">${backButton(s, q)}<button type="button" class="ca-btn ca-btn-primary" data-submit>${esc(q.submit_label)}</button></div>` : backButton(s, q) ? `<div class="ca-actions">${backButton(s, q)}</div>` : ''}
     <div class="ca-error" role="alert"></div>
   </div>`;
 }
@@ -1140,8 +1175,8 @@ export function mountAgentWorkspace({ host, models = [], onReviewSensitivity, on
     });
   }
 
-  async function submit(card, choice) {
-    const answer = readAnswer(card, choice);
+  async function submit(card, choice, back = false) {
+    const answer = back ? { question_id: card.dataset.qid, choice, values: {} } : readAnswer(card, choice);
     const prev = session;
     const requestId = ++run;
     showWaiting(prev);
@@ -1192,6 +1227,10 @@ export function mountAgentWorkspace({ host, models = [], onReviewSensitivity, on
     if (btn.classList.contains('ca-opt')) {
       card.querySelectorAll('.ca-opt').forEach(b => { const on = b === btn; b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-checked', String(on)); });
       syncShowFor(card);
+      return;
+    }
+    if (btn.hasAttribute('data-back')) {  // 이전 단계로: 입력값 검사 없이 돌아간다 (서버가 넣었던 값을 채워 다시 묻는다)
+      await submit(card, BACK, true);
       return;
     }
     if (btn.hasAttribute('data-submit')) {
