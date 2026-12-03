@@ -208,7 +208,11 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
  function absorb(paths){for(const p of paths){const pr=p.prices;let g=0;for(let m=1;m<=M;m++)g+=(CONTRACT-pr[m])*HOURS;ACC.paths.push(pr);ACC.gains.push(g);ACC.times.push(p.dropMonth??99);}}
  const resetAcc=()=>{ACC.paths=[];ACC.gains=[];ACC.times=[];};
  // 화면 어디서 계산하든 같은 조건이면 같은 숫자가 나오도록, 모든 계산이 같은 묶음 크기·시드 순서를 쓴다
- const chunkPlan=n=>{const f=[.02,.08,.2,.3,.4],plan=f.map(x=>Math.round(n*x));plan[plan.length-1]+=n-plan.reduce((a,b)=>a+b,0);return plan.filter(k=>k>0);};
+ // 진행 상황을 보여주려고 나눠 요청한다. 백엔드는 한 번에 100~5,000개만 받으므로 100개 미만 묶음은 다음 묶음에 합친다(5,000개는 기존과 같은 100·400·1,000·1,500·2,000)
+ const CHUNK_MIN=100;
+ const chunkPlan=n=>{const f=[.02,.08,.2,.3,.4],plan=f.map(x=>Math.round(n*x));plan[plan.length-1]+=n-plan.reduce((a,b)=>a+b,0);
+  const out=[];let carry=0;for(const k of plan){const v=k+carry;if(v<CHUNK_MIN){carry=v;continue;}out.push(v);carry=0;}
+  if(carry){if(out.length)out[out.length-1]+=carry;else out.push(carry);}return out;};
  function stats(){const n=ACC.gains.length;if(!n)return null;const band=k=>[...Array(M+1).keys()].map(m=>q(ACC.paths.map(p=>p[m]),k));
   const mean=(p,a,b)=>{let x=0;for(let m=a;m<=b;m++)x+=p[m];return x/(b-a+1);};const avg=ACC.paths.map(p=>mean(p,1,M));const pos=avg.filter(v=>v<CONTRACT).length/n;
   const years=[...Array(YR).keys()].map(y=>{const w=ACC.paths.map(p=>mean(p,y*12+1,y*12+12));return {y:y+1,p10:q(w,.1),p50:q(w,.5),p90:q(w,.9),pos:w.filter(v=>v<CONTRACT).length/n};});
