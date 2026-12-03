@@ -176,7 +176,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('#refreshBtn')){
 PAGES.catalog.tools=false;PAGES.trend.tools=false;
 
 const contractFilters = {modelId:'ALL', providerId:'ALL', type:'ALL', term:'ALL'};
-let contractProductId = '', contractChoices = {}, contractRequest = 0, contractVariant = 'table';
+let contractProductId = '', contractChoices = {}, contractRequest = 0;
 const contractPayment = {
   ALL_UPFRONT:'전액 선납', PARTIAL_UPFRONT:'일부 선납', NO_UPFRONT:'선납 없음', NOT_APPLICABLE:'해당 없음',
 };
@@ -242,6 +242,19 @@ function contractPriceCell(offer) {
   return `${mp(amount)}${contractKrw(amount)}${kind && kind !== 'EXACT' ? `<small class="ct-kind">${mh(contractPriceKind[kind] || kind)}</small>` : ''}`;
 }
 
+const CONTRACT_TERMS = [['spot','스팟'], ['12','1년 약정'], ['36','3년 약정']];
+/** 기간마다 고른 요금제 (없으면 첫 번째). */
+function contractPicks(rows) {
+  return CONTRACT_TERMS.map(([key,title]) => {
+    const options = rows.filter(offer => key === 'spot' ? offer.contractType === 'SPOT' :
+      offer.contractType === 'COMMITMENT' && String(offer.months) === key);
+    return {key, title, options, selected: options.find(offer => offer.offerId === contractChoices[key]) ?? options[0]};
+  });
+}
+function contractChoiceSelect({key, title, options, selected}) {
+  return `<select id="contractChoice${key}" aria-label="${title} 비교 요금제">${options.map(offer => `<option value="${mh(offer.offerId)}" ${offer === selected ? 'selected' : ''}>${mh([contractOfferName(offer), contractPayName(offer), mp(contractAmount(offer))].join(' · '))}</option>`).join('')}</select>`;
+}
+
 /** 온디맨드 대비: 할인율 한 줄과 절감액 한 줄. 기준가가 없거나 산출 불가면 그 이유. */
 function contractVsBase(offer, baseline) {
   if (offer.contractType === 'ON_DEMAND') return offer === baseline ? '<span class="ct-base">기준</span>' : '<span class="ct-muted">온디맨드 관측가</span>';
@@ -255,122 +268,26 @@ function contractVsBase(offer, baseline) {
     `<small>${difference<0?'추가':'절감'} ${mp(Math.abs(difference))} / GPU·시간</small>`}`;
 }
 
-/** 온디맨드 가격을 100으로 둔 가로 막대 (회색 한 가지, 기준만 진하게). */
-function contractBar(offer, baseline) {
-  const base = contractAmount(baseline), amount = contractAmount(offer);
-  if (base == null || amount == null || !(Number(base) > 0)) return '';
-  const width = Math.max(2, Math.min(100, Number(amount)/Number(base)*100));
-  return `<span class="ct-bar${offer === baseline ? ' is-base' : ''}" aria-hidden="true"><i style="width:${width.toFixed(1)}%"></i></span>`;
-}
-
-const CONTRACT_TERMS = [['spot','스팟'], ['12','1년 약정'], ['36','3년 약정']];
-/** 기간마다 고른 요금제 (없으면 첫 번째). */
-function contractPicks(rows) {
-  return CONTRACT_TERMS.map(([key,title]) => {
-    const options = rows.filter(offer => key === 'spot' ? offer.contractType === 'SPOT' :
-      offer.contractType === 'COMMITMENT' && String(offer.months) === key);
-    return {key, title, options, selected: options.find(offer => offer.offerId === contractChoices[key]) ?? options[0]};
-  });
-}
-function contractChoiceSelect({key, title, options, selected}) {
-  return `<select id="contractChoice${key}" aria-label="${title} 비교 요금제">${options.map(offer => `<option value="${mh(offer.offerId)}" ${offer === selected ? 'selected' : ''}>${mh([contractOfferName(offer), contractPayName(offer), mp(contractAmount(offer))].join(' · '))}</option>`).join('')}</select>`;
-}
-/** 눈금: 0부터 1·2·5 단위로 네다섯 칸. */
-function contractTicks(max) {
-  const raw = max / 4, mag = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 5, 10].map(n => n * mag).find(n => n >= raw);
-  const top = Math.ceil(max / step) * step;
-  return {top, ticks: Array.from({length: Math.round(top / step) + 1}, (_, i) => i * step)};
-}
-const contractTick = v => Number.isInteger(v) ? `$${v}` : mp(v);
-const contractPct = (offer, base) => {
-  const a = contractAmount(offer), b = contractAmount(base);
-  return a == null || b == null || !(Number(b) > 0) ? null : (1 - Number(a)/Number(b))*100;
-};
-
-/** 2번: 가격 눈금자. $0 ~ 온디맨드를 가로선 하나로 두고 계약별 점을 찍는다. */
-function contractRuler(rows, baseline) {
-  const base = baseline;
-  const baseAmount = contractAmount(base);
-  if (baseAmount == null) return '<p class="ct-muted">온디맨드 기준가가 없어 눈금자를 그릴 수 없습니다.</p>';
-  const picks = contractPicks(rows);
-  const {top: max, ticks} = contractTicks(Math.max(Number(baseAmount), ...picks.map(p => Number(contractAmount(p.selected) ?? 0))));
-  const pos = v => (Number(v)/max*100).toFixed(2);
-  const points = [{title:'온디맨드', offer: base, base: true}, ...picks.filter(p => contractAmount(p.selected) != null).map(p => ({title: p.title, offer: p.selected}))]
-    .sort((x, y) => Number(contractAmount(x.offer)) - Number(contractAmount(y.offer)));
-  const marks = points.map((p, i) => {
-    const pct = contractPct(p.offer, base);
-    return `<div class="ct-r-mark${p.base ? ' is-base' : ''}${i % 2 ? ' is-low' : ''}" style="left:${pos(contractAmount(p.offer))}%">
-      <span class="ct-r-dot"></span><span class="ct-r-label"><b>${mh(p.title)}</b>${mp(contractAmount(p.offer))}<small>${p.base ? '기준' : pct == null ? '' : `−${pct.toFixed(1)}%`}</small></span></div>`;
-  }).join('');
-  const empty = picks.filter(p => !p.selected).map(p => p.title);
-  return `<div class="ct-ruler" role="img" aria-label="${points.map(p => `${p.title} ${mp(contractAmount(p.offer))}`).join(', ')}">
-      <div class="ct-r-track">${ticks.map(t => `<span class="ct-r-tick" style="left:${pos(t)}%"><small>${contractTick(t)}</small></span>`).join('')}${marks}</div>
-    </div>
-    ${empty.length ? `<p class="ct-muted ct-r-empty">${empty.map(mh).join(' · ')}: 선택 조건의 요금제가 없습니다.</p>` : ''}
-    ${contractPickRow(picks)}`;
-}
-
-/** 3번: 계단형. 가로축 계약 기간(0·1·3년), 세로축 GPU·시간당 가격. */
-function contractSteps(rows, baseline) {
-  const baseAmount = contractAmount(baseline);
-  if (baseAmount == null) return '<p class="ct-muted">온디맨드 기준가가 없어 그래프를 그릴 수 없습니다.</p>';
-  const picks = contractPicks(rows);
-  const p1 = picks.find(p => p.key === '12').selected, p3 = picks.find(p => p.key === '36').selected;
-  const W = 900, H = 250, L = 52, R = 110, T = 24, B = 30;
-  const {top: max, ticks} = contractTicks(Number(baseAmount));
-  const x = years => L + years/3*(W-L-R), y = v => T + (1 - Number(v)/max)*(H-T-B);
-  const pts = [[0, baseAmount, '온디맨드', baseline], ...(p1 && contractAmount(p1) != null ? [[1, contractAmount(p1), '1년 약정', p1]] : []), ...(p3 && contractAmount(p3) != null ? [[3, contractAmount(p3), '3년 약정', p3]] : [])];
-  let d = `M${x(0)},${y(pts[0][1])}`;
-  for (let i = 1; i < pts.length; i++) d += ` H${x(pts[i][0])} V${y(pts[i][1])}`;
-  d += ` H${x(3)}`;
-  const grid = ticks.map(v => `<line x1="${L}" x2="${W-R+60}" y1="${y(v)}" y2="${y(v)}" class="ct-s-grid"/><text x="${L-10}" y="${y(v)+4}" text-anchor="end" class="ct-s-axis">${contractTick(v)}</text>`).join('');
-  const xs = [[0,'지금 (온디맨드)'],[1,'1년'],[3,'3년']].map(([v,t]) => `<text x="${x(v)}" y="${H-10}" text-anchor="${v === 0 ? 'start' : 'middle'}" class="ct-s-axis">${t}</text>`).join('');
-  const dots = pts.map(([yr, v, t, offer], i) => {
-    const pct = contractPct(offer, baseline);
-    return `<circle cx="${x(yr)}" cy="${y(v)}" r="4" class="ct-s-dot${i === 0 ? ' is-base' : ''}"/>
-      <text x="${x(yr)+8}" y="${y(v)-8}" class="ct-s-val">${mp(v)}</text>${i ? `<text x="${x(yr)+8}" y="${y(v)+16}" class="ct-s-pct">−${pct.toFixed(1)}%</text>` : ''}`;
-  }).join('');
-  return `<figure class="ct-steps"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${pts.map(p => `${p[2]} ${mp(p[1])}`).join(', ')}">${grid}${xs}<path d="${d}" class="ct-s-line"/>${dots}</svg></figure>
-    ${contractPickRow(picks)}`;
-}
-
-/** 눈금자·계단형 아래: 약정 요금제 고르기 한 줄. */
-function contractPickRow(picks) {
-  const choosable = picks.filter(p => p.key !== 'spot' && p.options.length > 1);
-  return choosable.length ? `<div class="ct-picks">${choosable.map(p => `<label><span>${p.title}</span>${contractChoiceSelect(p)}</label>`).join('')}</div>` : '';
-}
-
-/** 1번·2번·3번 시안 탭 (비교용). */
-function contractVisual(rows, baseline) {
-  const tabs = [['table','1번 · 표 + 막대'], ['ruler','2번 · 눈금자'], ['steps','3번 · 계단형']];
-  const body = contractVariant === 'ruler' ? contractRuler(rows, baseline) : contractVariant === 'steps' ? contractSteps(rows, baseline) : contractCards(rows, baseline);
-  return `<div class="ct-tabs" role="tablist">${tabs.map(([k,t]) => `<button type="button" role="tab" data-ct-variant="${k}" aria-selected="${contractVariant === k}">${t}</button>`).join('')}</div>${body}`;
-}
-
-/** 계약 기간별 비교: 온디맨드·스팟·1년·3년을 한 표에 한 줄씩. 약정은 줄 안에서 요금제를 고른다. */
+/** 계약 기간별 요약 띠: 온디맨드·스팟·1년·3년을 세로선으로 이어 붙인 네 칸 (카드 없이).
+    가장 싼 계약 칸만 윗선과 할인율을 빨강으로 짚는다. */
 function contractCards(rows, baseline) {
   const onDemand = rows.filter(offer => offer.contractType === 'ON_DEMAND');
   const base = baseline ?? (onDemand.length === 1 ? onDemand[0] : null);
-  const baseRow = `<tr class="is-base"><th scope="row">온디맨드</th>
-    <td>${base ? mh(contractOfferName(base)) : '<span class="ct-muted">기준가 미확정</span>'}</td>
-    <td class="ct-num">${base ? contractPriceCell(base) : '—'}</td>
-    <td class="ct-num">${base ? contractVsBase(base, baseline) : `<span class="ct-muted">${onDemand.length?'아래 표에서 확인':'온디맨드 관측가 없음'}</span>`}</td>
-    <td class="ct-barcell">${base ? contractBar(base, baseline) : ''}</td></tr>`;
-  const termRows = contractPicks(rows).map(pick => {
-    const {title, options, selected} = pick;
-    if (!selected) return `<tr class="is-empty"><th scope="row">${title}</th><td colspan="4"><span class="ct-muted">선택 조건의 요금제가 없습니다.</span></td></tr>`;
-    const choice = options.length > 1
-      ? contractChoiceSelect(pick)
-      : `${mh(contractOfferName(selected))}<small>${mh(contractPayName(selected))}</small>`;
-    return `<tr><th scope="row">${title}</th><td>${choice}</td>
-      <td class="ct-num">${contractPriceCell(selected)}</td>
-      <td class="ct-num">${contractVsBase(selected, baseline)}</td>
-      <td class="ct-barcell">${contractBar(selected, baseline)}</td></tr>`;
+  const picks = contractPicks(rows);
+  const priced = picks.filter(p => p.key !== 'spot' && contractAmount(p.selected) != null && contractRate(p.selected) != null);
+  const best = priced.reduce((m, p) => m == null || Number(contractAmount(p.selected)) < Number(contractAmount(m.selected)) ? p : m, null);
+  const cell = (title, body, cls = '') => `<div class="ct-cell${cls}"><dt>${title}</dt><dd>${body}</dd></div>`;
+  const baseCell = cell('온디맨드', base
+    ? `<strong>${mp(contractAmount(base))}</strong>${contractKrw(contractAmount(base))}<span class="ct-line">${baseline ? '비교 기준가' : '온디맨드 관측가'}</span><span class="ct-plan">${mh(contractOfferName(base))}</span>`
+    : `<strong class="ct-none">미확정</strong><span class="ct-line">${onDemand.length ? '아래 표에서 확인' : '온디맨드 관측가 없음'}</span>`);
+  const termCells = picks.map(pick => {
+    const {key, title, options, selected} = pick;
+    if (!selected) return cell(title, '<strong class="ct-none">—</strong><span class="ct-line">선택 조건의 요금제 없음</span>', ' is-empty');
+    const plan = options.length > 1 ? contractChoiceSelect(pick) : `<span class="ct-plan">${mh(contractOfferName(selected))} · ${mh(contractPayName(selected))}</span>`;
+    return cell(title, `<strong>${contractAmount(selected) == null ? '—' : mp(contractAmount(selected))}</strong>${contractKrw(contractAmount(selected))}
+      <span class="ct-line">${key === 'spot' ? '중단 가능 · 할인율 비교 제외' : contractVsBase(selected, baseline)}</span>${plan}`, pick === best ? ' is-best' : '');
   }).join('');
-  return `<table class="ct-ladder" aria-label="계약 기간별 GPU·시간당 가격">
-    <thead><tr><th scope="col">계약</th><th scope="col">비교 요금제</th><th scope="col" class="ct-num">GPU·시간당 가격</th><th scope="col" class="ct-num">온디맨드 대비</th><th scope="col" aria-label="온디맨드 대비 막대"></th></tr></thead>
-    <tbody>${baseRow}${termRows}</tbody></table>`;
+  return `<dl class="ct-strip" aria-label="계약 기간별 GPU·시간당 가격">${baseCell}${termCells}</dl>`;
 }
 
 function contractResults(product, rows, comparison) {
@@ -397,7 +314,7 @@ function contractResults(product, rows, comparison) {
   }).join('');
   return `<div class="ct">
     <p class="ct-meta">${baseline ? `온디맨드 ${mp(contractAmount(baseline))} 기준 · ` : ''}${sameTime ? `수집 ${mutc(times[0])} · ` : ''}스팟·약정 ${offerCount}개 중 할인율 산출 ${calculated}개</p>
-    ${contractVisual(rows,baseline)}
+    ${contractCards(rows,baseline)}
     <h3 class="ct-title">요금제 전체 <small>${rows.length}개</small></h3>
     <div class="mv-tablebox ct-tablebox" tabindex="0" role="region" aria-label="요금제별 가격 표"><table class="ct-table"><thead><tr>
     <th scope="col">요금제 · 지불</th><th scope="col">원본 가격 구성</th><th scope="col" class="ct-num">GPU·시간당 가격</th><th scope="col" class="ct-num">온디맨드 대비</th>${sameTime ? '' : '<th scope="col">수집 (UTC)</th>'}<th scope="col" aria-label="근거"></th>
@@ -488,10 +405,6 @@ window.renderContractMarket = async ({root, embedded = false} = {}) => {
         chooseProduct(event.target.value);
         loadProduct();
       };
-      view.querySelectorAll('[data-ct-variant]').forEach(button => button.onclick = () => {
-        contractVariant = button.dataset.ctVariant;
-        paint(products,product);
-      });
       for (const key of ['spot','12','36']) {
         const select = $('#contractChoice'+key);
         if (select) select.onchange = event => {
