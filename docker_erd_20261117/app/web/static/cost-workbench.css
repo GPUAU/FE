@@ -19,8 +19,8 @@ html body.cost-workbench .cost-tabs a[aria-selected="true"] .ct-title{color:#262
 /* Invoice analysis shares the simulation's corporate hero and square controls. */
 html body.workspace-sidebar.invoice-analysis #band,
 html body.workspace-sidebar.invoice-analysis .crumbs{display:none!important}
-html body.workspace-sidebar .invoice-page.cp-page .cp-hero{margin-bottom:0}
-html body.workspace-sidebar .invoice-page.cp-page .cp-hero em{font-style:normal}
+html body.workspace-sidebar :is(.invoice-page,.simulation-page).cp-page .cp-hero{margin-bottom:0}
+html body.workspace-sidebar :is(.invoice-page,.simulation-page).cp-page .cp-hero em{font-style:normal}
 html body.workspace-sidebar.invoice-analysis #costTabs{margin:0 0 36px;border-color:#dfe2e6}
 html body.workspace-sidebar.invoice-analysis .cost-tabs-in{gap:32px}
 html body.workspace-sidebar.invoice-analysis .cost-tabs a{padding:16px 0 18px;color:#686c73}

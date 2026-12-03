@@ -816,4 +816,9 @@ async function boot() {
     console.error(e);
   }
 }
-boot();
+// Workspace scripts register their route renderers after this script is loaded.
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', boot, { once: true });
+} else {
+  boot();
+}

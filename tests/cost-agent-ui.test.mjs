@@ -27,6 +27,17 @@ const session = {
   assumptions: {}, final_items: []
 };
 
+test('the completed report exposes the sensitivity review action', () => {
+  const completed = {
+    ...session, step: 'DONE', report_ready: true, assumptions: { model_name: 'B200' },
+    simulation: { candidatePrice: '4.125', hourlyCost: '3', annualCost: '50000',
+      appliedAssumptions: { gpuCount: 8, utilization: '0.75' } }
+  };
+  assert.match(renderResult(completed), /data-ca-send>제안가 × 수익성 분석 보기/);
+  assert.doesNotMatch(renderResult({ ...completed, report_ready: false }), /data-ca-send/);
+  assert.doesNotMatch(renderResult({ ...completed, simulation: { candidatePrice: '4.125' } }), /data-ca-send/);
+});
+
 test('progress counts finished steps and finds the current step', () => {
   const p = progressOf(session);
   assert.equal(p.done, 1); assert.equal(p.total, 7); assert.equal(p.pct, 14); assert.equal(p.current.key, 'MISSING');
@@ -63,8 +74,10 @@ test('summary panel shows confirmed facts and escapes the LLM disclosure', () =>
 });
 
 test('result shows KPIs, market position marker, terms and actions', () => {
-  const done = { ...session, step: 'DONE', question: null, report_ready: true, simulation: { hourlyCost: '2.52', candidatePrice: '6.05' },
-    assumptions: { target_rate: 0.58 }, market: { count: 22, providers: 4, min: 3.99, median: 6.05, max: 10, candidate: 6.05, position: '사업자 중앙값 수준' },
+  const done = { ...session, step: 'DONE', question: null, report_ready: true, simulation: {
+    hourlyCost: '2.52', candidatePrice: '6.05', annualCost: '565125.12',
+    appliedAssumptions: { gpuCount: 32, utilization: '0.8' } },
+    assumptions: { model_name: 'H100', target_rate: 0.58 }, market: { count: 22, providers: 4, min: 3.99, median: 6.05, max: 10, candidate: 6.05, position: '사업자 중앙값 수준' },
     terms: [{ years: 3, discount_rate: 0.15, price: 5.14 }], summary: ['요약'] };
   const html = renderResult(done);
   assert.ok(html.includes('제안가 $6.05') && html.includes('58%') && html.includes('3년 계약가'));

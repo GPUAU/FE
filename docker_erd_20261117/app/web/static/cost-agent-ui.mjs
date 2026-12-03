@@ -4,6 +4,7 @@
  */
 import { createProgressPlayback } from './agent-progress-playback.mjs?v=hold5-1127';
 import { AGENT_BASE, toCostForm, applyToForm, markMissing, requestJson, UPLOAD_LIMITS, errorMessage, NETWORK_MESSAGE } from './bill-import.mjs?v=noint1130';
+import { reportBasis } from './gpuaas-simulator/report-sensitivity.mjs?v=report-margin-target';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const STEP_ORDER = ['ANALYZE', 'MISSING', 'ASSUMPTIONS', 'SIMULATE', 'MARKET', 'TERMS', 'REVIEW', 'REPORT'];
@@ -155,7 +156,6 @@ export function renderStart(models = []) {
       </dl>
       <div class="ca-report-note"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h8"/></svg><div><strong>견적 근거서</strong><p>계산 가정과 검토 기록을<br>엑셀 파일로 내려받습니다.</p></div><span>XLSX</span></div>
       <details class="ca-data-note"><summary>청구서 데이터는 어떻게 처리되나요?</summary><p>금액·숫자·식별자는 가리고 항목명만 AI에 보냅니다. 원가 계산은 내부 원가 서버가 합니다.</p></details>
-      <a class="ca-manual-link" href="#cost/simulation">운영 조건 직접 입력하기 <span aria-hidden="true">↗</span></a>
     </aside>
   </section>`;
 }
@@ -547,7 +547,7 @@ export function renderResult(s) {
     <div class="ca-actions">
       ${s.report_ready && s.approval ? `<a class="ca-btn ca-btn-primary" href="${reportPdfUrl(s.id)}" target="_blank" rel="noopener">승인 보고서 PDF 저장</a>` : ''}
       ${s.report_ready ? `<a class="ca-btn ${s.approval ? 'ca-btn-ghost' : 'ca-btn-primary'}" href="${reportUrl(s.id)}" download>견적 근거서 엑셀 다운로드</a>` : ''}
-      <button type="button" class="ca-btn ca-btn-ghost" data-ca-send>항목별 계산기로 보내기</button>
+      ${reportBasis(s) ? '<button type="button" class="ca-btn ca-btn-ghost" data-ca-send>제안가 × 수익성 분석 보기</button>' : ''}
       <button type="button" class="ca-btn ca-btn-text" data-ca-reset>새 청구서로 시작</button>
     </div>
   </div>`;
@@ -763,7 +763,7 @@ function countUp(root) {
   });
 }
 
-export function mountAgentWorkspace({ host, models = [], onSendToCalculator, onResult, onInvalidate, fetchImpl = fetch }) {
+export function mountAgentWorkspace({ host, models = [], onReviewSensitivity, onResult, onInvalidate, fetchImpl = fetch }) {
   disposeMount();
   const mountId = ++activeMount;
   const isCurrent = () => mountId === activeMount;
@@ -840,7 +840,7 @@ export function mountAgentWorkspace({ host, models = [], onSendToCalculator, onR
     stopHints(); busyEnd(); playback?.stop();
     session = next;
     // 화면 이동 또는 처리 내역 재생 여부와 관계없이 완료 결과를 견적에 전달한다.
-    if (next.step === 'DONE' && next.simulation) onResult?.(next.simulation);
+    if (next.step === 'DONE' && next.simulation) onResult?.(next.simulation, reportBasis(next));
     if (!onAgentTab()) return;
     const events = (next.events || []).slice(prev?.events?.length || 0);
     issues = events.filter(isIssue);
@@ -978,7 +978,11 @@ export function mountAgentWorkspace({ host, models = [], onSendToCalculator, onR
     }
     if (btn.hasAttribute('data-ca-playback-next')) { playback?.next(); return; }
     if (btn.hasAttribute('data-ca-playback-pause')) { playback?.toggle(); return; }
-    if (btn.hasAttribute('data-ca-send') && session) { onSendToCalculator?.(session); return; }
+    if (btn.hasAttribute('data-ca-send') && session) {
+      const basis = reportBasis(session);
+      if (basis) onReviewSensitivity?.(basis);
+      return;
+    }
     const card = btn.closest('.ca-question');
     if (!card || !session) return;
     if (btn.hasAttribute('data-rv-set') || btn.hasAttribute('data-rv-toggle')) {
