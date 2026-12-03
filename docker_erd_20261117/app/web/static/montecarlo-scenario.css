@@ -418,6 +418,7 @@
   border: 1px solid var(--settings-line); border-radius: 0;
   background: #fff;
 }
+#v-forecast .assumption-base .mf-setting-fields { margin: 0; }
 #v-forecast .assumption-panel label { color: #444; font-size: 13px; font-weight: 500; }
 #v-forecast .assumption-panel :is(input,select) {
   box-sizing: border-box; width: 100%; min-width: 0; min-height: 42px;
@@ -523,6 +524,8 @@
     #v-forecast .review-extras { grid-template-columns: repeat(3,minmax(0,1fr)); }
     #v-forecast .review-extras details { display: contents; }
     #v-forecast .review-extras summary { grid-row: 1; }
+    /* Closed panels share this grid cell and must not intercept clicks on the open panel. */
+    #v-forecast .review-extras details:not([open])::details-content { display: none; }
     #v-forecast .review-extras details::details-content { grid-area: 2 / 1 / 3 / -1; min-width: 0; }
   }
 }
