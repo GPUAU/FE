@@ -1,5 +1,5 @@
 import {fetchMarketCatalog} from './spring-market-client.mjs';
-import {mountQuoteMarket} from './contract-quote-market.mjs?v=quote-krw1128';
+import {mountQuoteMarket} from './contract-quote-market.mjs?v=quote-flow1203';
 import {calculateContractQuote, quoteText} from './contract-quote.mjs?v=mentoring1125';
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const defaults = () => ({model:'', currency:'USD', price:'', cost:'', quantity:'1', billing:'full', monthlyHours:'', discount3:'', discount5:'', sourceLabel:'사용자 직접 입력'});
