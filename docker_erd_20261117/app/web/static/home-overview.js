@@ -89,7 +89,7 @@ RENDER.home = async function renderHomeOverview() {
     <section class="hc-hero" aria-labelledby="hoTitle">
       <img class="hc-hero-image" src="/static/img/gpu-datacenter-hero.jpg" alt="" fetchpriority="high" width="1632" height="960">
       <div class="hc-hero-shade"></div>
-      <div class="hc-hero-copy"><p class="hc-eyebrow">GPU 시세 인덱스</p><h1 id="hoTitle">GPU 클라우드의<br><em>가격을 비교합니다.</em></h1><p class="hc-hero-lead">모델별 공개 요금부터 계약 조건까지.<br>GPU 도입에 필요한 정보를 확인하세요.</p><div class="hc-hero-actions"><a href="#catalog" class="hc-primary">가격 비교</a><a href="#catalog" class="hc-secondary">GPU 카탈로그</a></div></div>
+      <div class="hc-hero-copy"><h1 id="hoTitle">GPU 클라우드의<br><em>가격을 비교합니다.</em></h1><p class="hc-hero-lead">모델별 공개 요금부터 계약 조건까지.<br>GPU 도입에 필요한 정보를 확인하세요.</p><div class="hc-hero-actions"><a href="#catalog" class="hc-primary">가격 비교</a><a href="#catalog" class="hc-secondary">GPU 카탈로그</a></div></div>
       <div class="hc-hero-foot"><button class="hc-scroll" type="button" id="hcExplore">가격 검색 <span class="hc-scroll-line" aria-hidden="true"></span></button></div>
     </section>
     <div class="hc-wrap">
