@@ -61,14 +61,14 @@ function onFocusOut() { queueMicrotask(() => { if (!wrapper.value?.contains(docu
   <div ref="wrapper" class="region-picker" :class="{ 'region-picker--pair': pair }" @keydown="onKey" @focusout="onFocusOut">
     <select :id="id" class="region-native" tabindex="-1" aria-hidden="true" data-region-enhanced="true" :value="modelValue" :disabled="disabled"
       @change="emit('update:modelValue', $event.target.value)">
-      <option v-for="option in options" :key="option[0]" :value="option[0]" :disabled="option[2]">{{ option[1] }}</option>
+      <option v-for="(option, index) in options" :key="index" :value="option[0]" :disabled="option[2]">{{ option[1] }}</option>
     </select>
     <button :id="`${id}-trigger`" ref="trigger" type="button" class="region-trigger" :aria-label="label" aria-haspopup="listbox"
       :aria-expanded="String(open)" :aria-controls="listId" :disabled="disabled" @click.prevent.stop="toggle">
       <span class="region-place">{{ current.place }}</span><span v-if="current.code" class="region-code">{{ current.code }}</span>
     </button>
     <div v-show="open" :id="listId" ref="list" class="region-options" role="listbox" :aria-label="label">
-      <button v-for="option in options" :key="option[0]" type="button" role="option" class="region-option" tabindex="-1"
+      <button v-for="(option, index) in options" :key="index" type="button" role="option" class="region-option" tabindex="-1"
         :aria-selected="String(option[0] === modelValue)" :disabled="option[2]"
         @pointerdown="event => { if (event.pointerType === 'mouse' && event.button === 0) event.preventDefault(); }"
         @click.prevent.stop="choose(option[0])">
