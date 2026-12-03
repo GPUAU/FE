@@ -69,5 +69,5 @@ jobs:
             -e AGENT_URL=http://127.0.0.1:1 \
             -e QUERY_AGENT_URL=http://127.0.0.1:1 gpuau-fe:pr
           trap 'docker logs vue-smoke; docker rm -f vue-smoke >/dev/null' EXIT
-          curl --fail --silent --show-error --retry 12 --retry-connrefused --retry-delay 1 http://127.0.0.1:8080/ >/dev/null
+          curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 1 http://127.0.0.1:8080/ >/dev/null
           python3 scripts/smoke_vue_deployment.py
