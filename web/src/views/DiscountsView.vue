@@ -14,21 +14,30 @@ const d = quote.draft;
 const modelHelpText = 'GPU 모델을 선택하세요.';
 const modelHelp = ref(modelHelpText);
 const importStatus = ref(''), error = ref(''), exportStatus = ref(''), message = ref('');
-const priceView = ref('quote'), marketLoaded = ref(false);
+const priceView = ref('quote'), marketLoaded = ref(false), resultVersion = ref(0);
 const benchmark = ref(null), modelInput = ref(null), assumptions = ref(null);
 const examples = { price: '예: 5.00', cost: '예: 3.00', quantity: '예: 8', monthlyHours: '예: 360', discount3: '예: 10', discount5: '예: 20' };
 const modelChoice = ref('');
 const syncChoice = () => { modelChoice.value = (quote.models || []).some(model => model.name === d.model) ? d.model : d.model ? '__custom__' : ''; };
 syncChoice();
 
-if (!quote.models) {
+let loadingModels = false;
+async function loadModels() {
+  if (quote.models || loadingModels) return;
+  loadingModels = true;
   modelHelp.value = '등록된 GPU 모델을 불러오고 있습니다…';
-  fetchMarketCatalog(requestJson).then(catalog => {
+  try {
+    const catalog = await fetchMarketCatalog(requestJson);
     quote.models = catalog.models;
     if (modelChoice.value !== '__custom__') syncChoice();
     modelHelp.value = modelHelpText;
-  }).catch(() => { modelHelp.value = '모델 목록을 불러오지 못했습니다. 직접 입력을 이용해 주세요.'; });
+  } catch {
+    modelHelp.value = '모델 목록을 불러오지 못했습니다. 직접 입력을 이용해 주세요.';
+  } finally {
+    loadingModels = false;
+  }
 }
+loadModels();
 
 const stale = () => quote.sourceId && quote.sourceId !== quote.source?.id;
 const result = computed(() => quote.result);
@@ -58,6 +67,7 @@ function submit() {
   if (stale()) { error.value = '변경된 원가·제안가 결과를 다시 가져오세요.'; return; }
   try {
     quote.result = calculateContractQuote(d);
+    resultVersion.value++;
     error.value = '';
     selectView('quote');
   } catch (e) {
@@ -74,6 +84,7 @@ function resetForm(values = {}) {
   marketLoaded.value = false;
   assumptions.value.open = false;
   syncChoice();
+  loadModels();
 }
 function applyExample() {
   resetForm({ model: 'B300 · 가상 예시', price: '5', cost: '3', quantity: '8', discount3: '10', discount5: '20', sourceLabel: '가상 예시 · 실제 시세나 권장 할인율이 아님' });
@@ -209,7 +220,7 @@ function costStatus(row, i) {
           </div>
         </div>
         <div v-show="priceView === 'quote'" data-benchmark-body>
-          <div v-if="showResult"><QuoteMarket :key="JSON.stringify(result.input)" :quote="result" /></div>
+          <div v-if="showResult"><QuoteMarket :key="resultVersion" :quote="result" /></div>
           <p v-else class="cq-market-note">GPU와 계약 조건을 입력하고 <b>예상 견적 계산</b>을 누르면, 이곳에 경쟁사의 온디맨드·3년·5년 약정 가격을 함께 표시합니다.</p>
         </div>
         <div v-show="priceView === 'market'" data-market><ContractMarket v-if="marketLoaded" /></div>
