@@ -23,8 +23,19 @@ function prepareReadableNav(){
   }else if(group){group.append(node);}
  });
 }
+let bannerEntrance;
+function enterWorkspaceBanner(view){
+ bannerEntrance?.cancel();
+ if(!['forecast','agent'].includes(view)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ // These routes render their banner outside the .view animated by sk-ui.
+ bannerEntrance=$('#band').animate([
+  {opacity:0,transform:'translateY(16px)'},
+  {opacity:1,transform:'translateY(0px)'}
+ ],{duration:460,easing:'cubic-bezier(.22,1,.36,1)'});
+}
 function updateReadableShell(view){
  const previousView=document.body.dataset.page;document.body.dataset.page=view;prepareReadableNav();
+ if(previousView!==view)enterWorkspaceBanner(view);
  const pg=READABLE_PAGES[view];$('#pageEyebrow').textContent=pg?.[0]||'';
  if(pg&&lang==='ko'){$('#pageTitle').textContent=pg[1];$('#pageDesc').textContent=pg[2];}
  $('#currencyLabel').textContent=state.cur;
