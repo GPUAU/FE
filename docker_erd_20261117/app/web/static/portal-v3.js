@@ -12,12 +12,9 @@ const PORTAL_ROUTES = [
 ];
 const portalIcon = name => `<span class="bi-icon" style="--bi:url('/static/icons/${name}.svg')" aria-hidden="true"></span>`;
 const PORTAL_NEXT = {
- dashboard:['관련 분석', ['trend','cost','agent']],
  compare:['관련 분석', ['dashboard','cost','trend']],
- trend:['관련 분석', ['dashboard','cost','agent']],
  cost:['원가와 시장가격을 함께 확인하세요.', ['dashboard','trend','agent']],
  bizcase:['시나리오의 가정을 더 구체적으로.', ['cost','dashboard','trend']],
- discounts:['관련 비교', ['catalog','dashboard','agent']],
  qa:['검증 결과에서 원본 근거까지.', ['dashboard','trend','agent']]
 };
 function updateEnterpriseShell(view){

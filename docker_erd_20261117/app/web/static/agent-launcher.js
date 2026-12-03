@@ -18,7 +18,9 @@
     const wing = document.createElement('span');
     wing.className = 'agent-title-wing';
     wing.setAttribute('aria-hidden', 'true');
-    wing.innerHTML = '<img src="/static/img/skt-logo.png" alt="" width="640" height="252" draggable="false">';
+    // 마우스를 올리면 날갯짓하도록 몸통 기준 왼쪽·오른쪽 날개를 따로 둔다.
+    const wingImg = side => `<img class="wing-${side}" src="/static/img/skt-logo.png" alt="" width="640" height="252" draggable="false">`;
+    wing.innerHTML = wingImg('l') + wingImg('r');
     welcome.querySelector('h2').append(wing);
   }
 
