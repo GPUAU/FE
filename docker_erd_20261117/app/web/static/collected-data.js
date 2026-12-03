@@ -51,7 +51,12 @@ async function load(){
 load().then(list=>{
  rows=list;
  $('#observations').textContent=rows.filter(r=>r.display_price!=null).length.toLocaleString();$('#offers').textContent=rows.length.toLocaleString();
- const providers=[...new Set(rows.map(r=>r.provider_name).filter(Boolean))];$('#providers').textContent=providers.length;$('#providerNames').textContent=providers.join(' · ');
+ const availableProviders = new Set(rows.map(row => row.provider_name).filter(Boolean));
+ const providerOrder = ['AWS', 'Azure', 'Oracle', 'Nebius', 'Verda', 'Scaleway', 'Hyperstack'];
+ const providers = [...providerOrder.filter(name => availableProviders.has(name)),
+   ...[...availableProviders].filter(name => !providerOrder.includes(name))];
+ $('#providers').textContent = providers.length;
+ $('#providerNames').textContent = providers.join(' · ');
  const latest=rows.reduce((max,row)=>{
   const timestamp=Date.parse(row.collected_at);
   return timestamp>max?timestamp:max;
