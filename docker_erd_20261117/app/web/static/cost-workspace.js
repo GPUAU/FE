@@ -53,11 +53,11 @@
       <span class="ct-title">${esc(t.title)}</span></a>`).join('')}</div>`;
   }
 
-  function mountCostPage({ pageClass, title, emphasis, description, hostId, loading }) {
+  function mountCostPage({ pageClass, label, title, emphasis, description, hostId, loading }) {
     const view = document.getElementById('v-cost');
     view.innerHTML = `<div class="${pageClass} cp-page">
       <header class="cp-hero">
-        
+        <span class="banner-label">${esc(label)}</span>
         <h1>${esc(title)} <em>${esc(emphasis)}</em></h1>
         <p>${esc(description)}</p>
       </header>
@@ -70,7 +70,7 @@
   async function renderAgent(ticket) {
     calculatorFrame('원가·제안가', '청구 내역과 운영 조건을 바탕으로 GPU 서비스의 판매가격을 검토합니다.');
     const host = mountCostPage({
-      pageClass: 'invoice-page', title: '청구서 분석 ·', emphasis: '원가 검토',
+      pageClass: 'invoice-page', label: '청구 원가 분석', title: '청구서 분석 ·', emphasis: '원가 검토',
       description: '청구 내역을 확인하고 GPU 원가와 판매가격의 근거를 정리합니다.',
       hostId: 'costAgentHost', loading: '청구서 분석을 불러오고 있습니다.'
     });
@@ -101,7 +101,7 @@
     const description = '청구서 보고서의 제안가로 과금 가동률별 손익을 확인합니다.';
     calculatorFrame('제안가 × 수익성 분석', description);
     const host = mountCostPage({
-      pageClass: 'simulation-page', title: '제안가 ×', emphasis: '수익성 분석', description,
+      pageClass: 'simulation-page', label: '제안가 검토', title: '제안가 ×', emphasis: '수익성 분석', description,
       hostId: 'reportSensitivityHost', loading: '민감도와 히트맵을 불러오고 있습니다.'
     });
     try {
