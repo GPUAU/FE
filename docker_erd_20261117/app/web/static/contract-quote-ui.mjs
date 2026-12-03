@@ -1,5 +1,5 @@
 import {fetchMarketCatalog} from './spring-market-client.mjs';
-import {mountQuoteMarket} from './contract-quote-market.mjs?v=quote-flow1203';
+import {mountQuoteMarket} from './contract-quote-market.mjs?v=quote-copy-1204';
 import {calculateContractQuote, quoteText} from './contract-quote.mjs?v=mentoring1125';
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const defaults = () => ({model:'', currency:'USD', price:'', cost:'', quantity:'1', billing:'full', monthlyHours:'', discount3:'', discount5:'', sourceLabel:'사용자 직접 입력'});
@@ -10,26 +10,26 @@ export function mountQuote({host, saved, getSource, loadMarket, request}) {
   const modelOptions = () => `<option value="">GPU 모델 선택</option>${(saved.quoteModels || []).map(model=>`<option value="${esc(model.name)}">${esc(model.name)}</option>`).join('')}<option value="__custom__">직접 입력</option>`;
   const modelChoice = () => (saved.quoteModels || []).some(model=>model.name===d.model) ? d.model : d.model ? '__custom__' : '';
   const examples = {price:'예: 5.00', cost:'예: 3.00', quantity:'예: 8', monthlyHours:'예: 360', discount3:'예: 10', discount5:'예: 20'};
-  const number = (key, label, note, step='any') => `<label for="cq-${key}">${label}<input id="cq-${key}" name="${key}" type="number" min="0" step="${step}" value="${esc(d[key])}" placeholder="${esc(examples[key])}"><small>${note}</small></label>`;
+  const number = (key, label, note, step='any') => `<label for="cq-${key}">${label}<input id="cq-${key}" name="${key}" type="number" min="0" step="${step}" value="${esc(d[key])}" placeholder="${esc(examples[key])}">${note ? '<small>'+note+'</small>' : ''}</label>`;
   host.innerHTML = `<div class="mv cp-page rw-page rw-contracts cq-page">
-    <header class="cp-hero"><p class="cp-eyebrow">GPU 시세 인덱스</p><h1>계약 할인 <em>· 예상 견적</em></h1><p>우리 판매단가와 할인율로 장기계약 견적을 계산하고 경쟁사 공개 가격을 참고합니다.</p></header>
+    <header class="cp-hero"><p class="cp-eyebrow">GPU 시세 인덱스</p><h1>계약 할인 <em>· 예상 견적</em></h1><p>3년·5년 계약 견적을 계산하고 경쟁사 가격과 비교하세요.</p></header>
     <div class="cq-path"><span>GPU 1개당 시간당 판매단가</span><b>×</b><span>(1 − 할인율 ÷ 100)</span><b>×</b><span>GPU 수</span><b>×</b><span>계약 전체 과금 시간</span><b>=</b><strong>예상 GPU 이용료</strong></div>
-    <div class="cq-layout"><section class="cq-panel"><div class="cp-results-head cq-section-head"><div><h2>계약 조건 입력</h2><p>경쟁사 온디맨드 가격이 없어도 직접 입력한 단가로 계산할 수 있습니다.</p></div></div>
+    <div class="cq-layout"><section class="cq-panel"><div class="cp-results-head cq-section-head"><div><h2>계약 조건 입력</h2></div></div>
     <p role="status" data-import-status></p>
     <form data-quote-form novalidate><div class="cq-fields">
       <div class="cq-model-field"><label for="cq-model-choice">견적 대상 GPU·상품<select id="cq-model-choice" name="modelChoice">${modelOptions()}</select><small data-model-help>${modelHelp}</small></label><label for="cq-model" data-model-custom ${modelChoice()==='__custom__'?'':'hidden'}>상품명·세부 사양<input id="cq-model" name="model" maxlength="120" value="${esc(d.model)}" placeholder="예: B300 · 8 GPU 서버"></label></div>
       ${number('price','기준 판매단가 (USD / GPU·시간)','할인 적용 전 우리 판매단가')}
-      ${number('quantity','계약 GPU 수량','노드 수가 아닌 GPU 개수', '1')}
-      ${number('cost','참고 원가 (USD / GPU·시간, 선택)','동일 통화·동일 제공 조건의 원가 · 할인 후 원가 미달 점검')}
-      <label for="cq-billing">과금 기준<select name="billing" id="cq-billing"><option value="full" ${d.billing==='full'?'selected':''}>24시간 전체 예약 · 연 8,760시간</option><option value="monthly" ${d.billing==='monthly'?'selected':''}>월 과금 시간 직접 입력</option></select><small>예약 계약은 실제 사용률과 별개로 전체 시간 과금을 가정합니다.</small></label>
-      <div data-monthly ${d.billing==='full'?'hidden':''}>${number('monthlyHours','GPU당 월 과금 시간','월 평균 0 초과~730시간 · 소수 2자리까지', '0.01')}</div>
-    </div><fieldset class="cq-discounts"><legend>계약기간별 할인율</legend><p>확인할 기간만 입력하세요. 0%는 무할인, 빈칸은 해당 기간 계산 제외입니다.</p><div class="cq-fields">
-      ${number('discount3','3년 계약 할인율 (%)','사용자 지정 · 0~100%', '0.01')}${number('discount5','5년 계약 할인율 (%)','사용자 지정 · 0~100%', '0.01')}
+      ${number('quantity','계약 GPU 수량 (개)','', '1')}
+      ${number('cost','참고 원가 (USD / GPU·시간, 선택)','할인 단가와 비교할 원가를 입력하세요.')}
+      <label for="cq-billing">과금 기준<select name="billing" id="cq-billing"><option value="full" ${d.billing==='full'?'selected':''}>24시간 전체 예약 · 연 8,760시간</option><option value="monthly" ${d.billing==='monthly'?'selected':''}>월 과금 시간 직접 입력</option></select><small>24시간 예약은 쓰지 않은 시간도 요금에 포함됩니다.</small></label>
+      <div data-monthly ${d.billing==='full'?'hidden':''}>${number('monthlyHours','GPU당 월 과금 시간','월 0.01~730시간', '0.01')}</div>
+    </div><fieldset class="cq-discounts"><legend>계약기간별 할인율</legend><p>견적이 필요한 기간에만 0~100%를 입력하세요. 할인이 없으면 0을 입력하세요.</p><div class="cq-fields">
+      ${number('discount3','3년 계약 할인율 (%)','', '0.01')}${number('discount5','5년 계약 할인율 (%)','', '0.01')}
     </div></fieldset><div class="cq-actions"><button type="submit" class="mv-btn primary cq-calculate">예상 견적 계산</button><button type="button" class="mv-btn" data-example>가상 예시 적용</button><button type="button" class="mv-btn" data-clear>초기화</button></div><p data-error role="alert" class="cq-error"></p></form></section>
     <section class="cq-output" aria-label="견적 계산 결과"><div data-result aria-live="polite"></div><details class="cq-assumptions"><summary>계산 방식</summary>
       <p>할인 단가 = 기준 판매단가 × (1 − 할인율 ÷ 100)</p>
       <p>예상 GPU 이용료 = 할인 단가 × GPU 수 × GPU당 연간 과금 시간 × 계약 연수</p>
-      <p>24시간 전체 예약은 GPU당 연 8,760시간(365일), 월평균 730시간입니다. 월 과금 시간을 직접 입력하면 입력값 × 12개월을 연간 과금 시간으로 사용합니다.</p>
+      <p>24시간 예약은 연 8,760시간(월평균 730시간)으로 계산합니다. 월 과금 시간을 직접 입력하면 그 값에 12를 곱합니다.</p>
       <p data-applied-hours hidden></p>
     </details></section></div>
     <section class="cq-benchmark" data-benchmark tabindex="-1">
@@ -67,7 +67,7 @@ export function mountQuote({host, saved, getSource, loadMarket, request}) {
   const read = () => {for (const key of Object.keys(defaults())) if (field(key)) d[key] = field(key).value;};
   const money = (cents, currency=d.currency) => (cents / 100).toLocaleString('ko-KR', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' ' + esc(currency);
   const krw = (usd, currency) => currency === 'USD' ? `<small class="cq-krw" data-usd="${Number(usd)}" data-krw-compact></small>` : '';
-  function invalidate(message='조건이 변경되었습니다. 예상 견적을 다시 계산하세요.') {
+  function invalidate(message='입력을 마치면 ‘예상 견적 계산’을 누르세요.') {
     saved.result = null; errorHost.textContent = ''; paint(message);
   }
   const benchmark = host.querySelector('[data-benchmark]');
@@ -93,13 +93,13 @@ export function mountQuote({host, saved, getSource, loadMarket, request}) {
   }
   function paint(message) {
     benchmarkBody.replaceChildren();
-    if (stale()) {saved.result=null;message='원가·제안가의 가정이 변경되었습니다. 다시 계산한 결과를 가져오거나 기준 판매단가를 직접 입력하세요.';}
+    if (stale()) {saved.result=null;message='원가가 변경됐습니다. 새 계산 결과를 가져오거나 판매단가를 입력하세요.';}
     const appliedHours = host.querySelector('[data-applied-hours]');
     appliedHours.hidden = !saved.result;
-    appliedHours.textContent = saved.result ? `이번 견적에 적용한 GPU당 연간 과금 시간은 ${saved.result.annualHours.toLocaleString('ko-KR')}시간입니다.` : '';
+    appliedHours.textContent = saved.result ? `이 견적의 GPU당 과금 시간은 연 ${saved.result.annualHours.toLocaleString('ko-KR')}시간입니다.` : '';
     if (!saved.result) {
-      benchmarkBody.innerHTML='<p class="cq-market-note">GPU와 계약 조건을 입력하고 <b>예상 견적 계산</b>을 누르면, 이곳에 경쟁사의 온디맨드·3년·5년 약정 가격을 함께 표시합니다.</p>';
-      resultHost.innerHTML=`<div class="cq-empty"><span class="cq-eyebrow">예상 견적</span><h2>계약 조건을 먼저 확인하세요</h2><p>${esc(message || '판매단가·수량·할인율을 입력하면 3년과 5년 견적을 나란히 보여드립니다.')}</p><ul><li>할인율을 임의로 추천하지 않습니다.</li><li>월평균과 계약기간 전체의 예상 GPU 이용료를 함께 확인합니다.</li><li>참고 원가가 있으면 원가 미달 여부를 점검합니다.</li></ul></div>`;return;
+      benchmarkBody.innerHTML='<p class="cq-market-note">견적을 계산하면 같은 GPU의 경쟁사 가격을 볼 수 있습니다.</p>';
+      resultHost.innerHTML=`<div class="cq-empty"><h2>예상 견적</h2><p>${esc(message || '판매단가, GPU 수량, 할인율을 입력하세요.')}</p></div>`;return;
     }
     const r=saved.result, i=r.input;
     if(request){const target=document.createElement('div');benchmarkBody.append(target);mountQuoteMarket({host:target,quote:r,request});}
@@ -109,7 +109,7 @@ export function mountQuote({host, saved, getSource, loadMarket, request}) {
     const costStatus = row => {
       const notes = [];
       if (row.free) notes.push('<span class="cq-warning">100% 할인 · GPU 이용료가 0입니다.</span>');
-      if (row.belowCost) notes.push('<span class="cq-warning">원가 미달 · 할인 단가가 참고 원가보다 낮습니다.</span>');
+      if (row.belowCost) notes.push('<span class="cq-warning">할인 단가가 참고 원가보다 낮습니다.</span>');
       else if (i.cost === '') notes.push('참고 원가 미입력');
       else notes.push(row.margin == null ? '이익률 산출 불가' : `입력 원가 기준 이익률 ${(row.margin * 100).toFixed(2)}%`);
       return notes.join('<br>');
@@ -147,7 +147,7 @@ export function mountQuote({host, saved, getSource, loadMarket, request}) {
     d.currency='USD';d.price=Number(source.price).toFixed(6);d.cost=Number(source.cost).toFixed(6);
     d.sourceLabel='원가·제안가 계산 결과 · USD · '+source.time+' · 대상 GPU·사양 직접 확인';saved.sourceId=source.id;
     for(const key of ['price','cost'])field(key).value=d[key];
-    invalidate();note('우리 목표 판매단가와 참고 원가를 가져왔습니다. 소수 6자리 기준이며 GPU 모델·계약 수량은 직접 확인하세요.');
+    invalidate();note('판매단가와 원가를 가져왔습니다. GPU 모델과 수량을 확인하세요.');
   }
   form.addEventListener('input',event=>{
     if(event.target.name==='modelChoice') {
