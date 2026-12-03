@@ -495,15 +495,15 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
   const inR=C>=lo-1e-9&&C<=hi+1e-9,medTxt=Math.abs(d)<0.005?'중앙값과 같습니다':`중앙값보다 ${pp(Math.abs(d))} ${d>0?'높습니다':'낮습니다'}`;
   const L=[`${MODEL} ${YR}년 고정가 검토 — ${money(C)}/GPU·시간`,
    `현재 가정에서는 ${MODEL} ${YR}년 계약을 ${money(C)}/GPU·시간에 ${rec}. 제안가는 ${TIERS[0].name} ${pts.length}곳의 비교 단가 범위인 ${money(lo)}~${money(hi)} ${inR?'안에 있고':'밖에 있고'}, ${medTxt}. 향후 ${M}개월을 시뮬레이션한 결과, ${n}개 시나리오 중 ${pct(SIM.win)}에서 고정가 계약의 매출이 시장가 판매보다 높았습니다.`,
-   `${YR}년 동안 매출이 얼마나 달라질까요?`,
+   `${YR}년 누적 매출 비교`,
    `GPU ${GPUS}장을 **가동률 ${Math.round(UTIL*100)}%**로 ${M}개월간 판매한다고 가정하면, 고정가 계약의 매출은 중앙값 기준으로 시장가 판매보다 ${usdW(SIM.g50)} ${SIM.g50>=0?'높았습니다':'낮았습니다'}. 고정가에 가장 불리한 10%의 시나리오에서는 ${SIM.g10<0?`약 ${usdW(SIM.g10)} 이상 낮았습니다`:`그래도 약 ${usdW(SIM.g10)} 이상 높았습니다`}.`,
    `시나리오별 ${M}개월 평균 시장가의 중앙값은 ${money(SIM.avg50)}/GPU·시간이었고, 가운데 80%는 ${money(SIM.avg10)}~${money(SIM.avg90)}에 분포했습니다.`,
-   `어떤 경우에 판단이 바뀔까요?`];
+   '고정가 계약이 불리해지는 조건'];
   const f=flipPoint(),rs=riseStats(),up=Math.round(riseG()*100);
   L.push(`${M}개월 평균 시장가가 ${money(C)}을 넘으면 시장가 판매의 매출이 더 높습니다. 예를 들어 시장가가 ${up}% 오른 뒤 계약 종료까지 그 수준을 유지하면, 고정가 계약의 매출은 시장가 판매보다 ${usdW(rs.gain)} ${rs.gain<0?'낮아집니다':'높습니다'}.`);
   if(f)L.push(`기본 계산은 **계약 기간 중 가격 인하가 없을 확률을 ${pp(P_NONE)}**로 둡니다. ${f.flip===0?'이 확률과 관계없이, 인하가 있는 시나리오에서도 고정가 계약의 매출이 더 낮습니다.':f.flip==null?'이 확률을 100%까지 높여도 모델의 판정은 바뀌지 않습니다.':`다른 조건을 그대로 두고 이 확률만 높이면, ${pp(f.flip)}를 넘는 구간에서 모델의 판정이 고정가에 불리한 쪽으로 바뀝니다.`}`);
   if(irrOn()){const fx=irrFixed(),mk=irrMarket(),mp=irrMinPrice();
-   L.push('원가를 반영해도 수익성 목표를 넘을까요?',`초기 투자금 ${usdW(IRR_IN.inv)}, 연 운영비 ${usdW(IRR_IN.opex)}, 잔존가치 ${usdW(IRR_IN.salv)}를 적용하면, **${money(C)} 고정가 계약의 ${YR}년 IRR은 ${pctIrr(fx)}**로 목표 **${pctIrr(IRR_IN.tgt)}**를 ${fx!=null&&fx>=IRR_IN.tgt?'넘습니다':'밑돕니다'}.${mk?` 시장가 판매의 IRR 중앙값은 **${pctIrr(mk.p50)}**였고, 목표를 달성한 시나리오는 **${pct(mk.hit)}**였습니다.`:''}${mp!=null?` 같은 비용 가정에서 목표 IRR을 충족하는 최저 제안가는 ${money(mp)}/GPU·시간입니다.`:''}`);}
+   L.push('수익성 및 목표 IRR 달성 여부',`초기 투자금 ${usdW(IRR_IN.inv)}, 연 운영비 ${usdW(IRR_IN.opex)}, 잔존가치 ${usdW(IRR_IN.salv)}를 적용하면, **${money(C)} 고정가 계약의 ${YR}년 IRR은 ${pctIrr(fx)}**로 목표 **${pctIrr(IRR_IN.tgt)}**를 ${fx!=null&&fx>=IRR_IN.tgt?'넘습니다':'밑돕니다'}.${mk?` 시장가 판매의 IRR 중앙값은 **${pctIrr(mk.p50)}**였고, 목표를 달성한 시나리오는 **${pct(mk.hit)}**였습니다.`:''}${mp!=null?` 같은 비용 가정에서 목표 IRR을 충족하는 최저 제안가는 ${money(mp)}/GPU·시간입니다.`:''}`);}
   L.push(`계산 가정 — 계약 중 인하가 없을 확률 ${pp(P_NONE)}, 인하 시점 ${TIME_TRI[0]}~${TIME_TRI[2]}개월(가장 유력한 시점 ${TIME_TRI[1]}개월), 인하 폭 ${Math.round(SIZE_TRI[0]*100)}~${pct(SIZE_TRI[2])}, 인하 전 상승 확률 ${pct(P_UP)}(가장 유력한 상승 폭 ${pct(UP_TRI[1])}, 최대 ${pct(UP_TRI[2])}). 시나리오 ${n}개, 시드 ${SEED}.`,
    `자료 출처 — GetDeploying 공개 가격 집계(${MD.asOf}) 및 GPU rental price history(CC BY 4.0), NVIDIA 공개 사양, AWS 가격 인하 공지(2025년 6월).${FX&&fxRate()!=null?` ${fxNote()}`:''}`);
   return L.join('\n');}
