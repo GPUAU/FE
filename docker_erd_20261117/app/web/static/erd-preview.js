@@ -311,8 +311,8 @@ function contractResults(product, rows, comparison) {
   const calculated = rows.filter(offer => contractRate(offer) != null).length;
   return `<div class="ct">${contractCards(rows,baseline)}</div><div class="mv-note">
     <b>스팟·약정 ${offerCount}개 · 약정 할인율 산출 ${calculated}건</b>
-    <p>할인율은 같은 상품의 온디맨드 요금과 비교한 값입니다. 최소 수량과 결제 조건은 상세·근거에서 확인하세요.</p>
-    <p>공개 할인율로 추정한 가격은 ‘시나리오’로 표시합니다. 스팟은 이용 중 중단될 수 있습니다. ${mh(comparison.disclaimer)}</p></div>
+    <p>약정 할인율은 같은 상품 ID의 단일 온디맨드 기준가를 사용합니다. 확인한 확정가, 환산 규칙, 최소 물량, 기간 및 지불 조건을 확인합니다.</p>
+    <p>공개 할인율을 적용한 추정 단가는 시나리오로 표시합니다. 스팟은 중단될 수 있으며 약정 할인율과 별개로 관측가를 표시합니다. ${mh(comparison.disclaimer)}</p></div>
     <div class="mv-tablebox" tabindex="0" role="region" aria-label="계약별 가격 표"><table class="mv-table ct-orig"><thead><tr>
     <th>사업자 / 모델 / 상품</th><th>리전 / GPU 수</th><th>요금제 / 약정 / 지불</th><th>원본 가격 구성</th>
     <th>USD / GPU·시간</th><th>온디맨드 기준가</th><th>온디맨드 대비 차이 / 할인율</th><th>수집일 (UTC) / 출처</th>
