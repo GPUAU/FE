@@ -565,7 +565,7 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
   result:`<svg viewBox="0 0 320 120" class="mft-art" aria-hidden="true"><rect x="20" y="40" width="280" height="10" class="bar"/><rect x="20" y="40" width="280" height="10" class="barfill"/><circle cx="250" cy="45" r="7" class="pin"/><text x="250" y="30" class="lab c">예: 유리</text><text x="20" y="70" class="lab mute">불리</text><text x="300" y="70" class="lab mute" text-anchor="end">유리</text><text x="160" y="102" class="lab c">괜찮은가 → 언제 불리해지나 → 오르면 어떻게 손실?</text></svg>`};
  const TOUR=[
   {art:'intro',title:'이 화면은 무엇을 보여주나요?',body:()=>`지금 단가로 ${MODEL} GPU를 3년·5년 <b>고정 계약</b>했을 때, 앞으로의 <b>시장 가격</b>보다 비싸게 받는 건지 싸게 받는 건지 판정합니다. 신모델이 나오면 시장 가격은 내려가지만 계약 단가는 그대로이기 때문입니다.`},
-  {sel:'.review-fields .mfc-group:nth-of-type(1), .review-fields .mfc-group:nth-of-type(2), .review-price',art:'cond',title:'① 계약 조건을 넣습니다',body:()=>`GPU 모델, 계약 기간, 시간당 제안가를 정합니다. 제안가 칸에는 비교 사업자 시세 중앙값이 미리 들어 있으니, 검토할 단가가 있으면 바꿔 넣으세요.`},
+  {sel:'.review-fields .mfc-group:nth-of-type(1), .review-fields .mfc-group:nth-of-type(2), .review-price',art:'cond',title:'① 계약 조건을 넣습니다',body:()=>TOUR_FROM?`GPU 모델, 계약 기간, 시간당 제안가를 정합니다. 제안가 × 수익성 분석에서 고른 <b>${TOUR_FROM}</b>과 계약 기간·GPU 수·가동률이 이미 채워져 있습니다. 다른 단가를 보고 싶으면 바꿔 넣으세요.`:`GPU 모델, 계약 기간, 시간당 제안가를 정합니다. 제안가 칸에는 비교 사업자 시세 중앙값이 미리 들어 있으니, 검토할 단가가 있으면 바꿔 넣으세요.`},
   {sel:'[data-preset]',art:'drop',title:'② 가격이 언제쯤 내릴지 고릅니다',body:()=>`신모델(${SUCCESSOR[MODEL]||'후속 모델'})이 나오면 ${MODEL} 가격이 내려갑니다. 가장 그럴듯한 시점을 3·6·12개월 중에서 고르면, 그보다 빠르거나 늦게 내리는 경우와 계약 기간 내내 안 내리는 경우까지 함께 따져 봅니다.`},
   {sel:'#mfsRun',art:'run',title:'③ 실행하면 미래 가격을 5,000번 그려 봅니다',body:()=>`인하 시점·폭과 매달의 등락을 조금씩 다르게 뽑아 앞으로 ${M}개월 시장 가격 경로를 5,000개 만들고, 각 경로의 평균 시장 가격을 제안가와 비교합니다.`},
   {sel:'.review-baseline',art:'result',title:'④ 결과에서 확인하는 세 가지',body:()=>`<span class="mft-q"><b>① 이 단가로 장기 계약을 맺어도 괜찮은가</b><small>계약 기간 동안 시장 가격이 움직이는 범위와 비교해, 이 단가가 시장보다 높게 유지되는지 봅니다.</small></span><span class="mft-q"><b>② 어떤 상황이 오면 불리해지는가</b><small>예: 신모델 공급이 늦어 가격이 오래 안 내려가는 경우. 이게 걱정되면 단가를 올리거나, 계약 기간을 줄이거나, 중간에 가격을 다시 정하는 조항을 넣을지 판단합니다.</small></span><span class="mft-q"><b>③ 가격이 오르면 손실이 어떻게 생기는가</b><small>시장 가격이 올라도 계약 단가는 그대로라, 같은 GPU를 시장가에 팔았을 때보다 매출이 줄어듭니다. 원가를 넣으면 그때도 수익률(IRR)이 목표를 지키는지, 실제 적자인지 확인할 수 있습니다.</small></span>`}];
@@ -582,14 +582,16 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
   const card=tourEl.querySelector('.mft-card');card.innerHTML=`<div class="mft-step">${i+1} / ${TOUR.length}</div>${TOUR_ART[st.art]||''}<h3 id="mftTitle">${st.title}</h3><p>${st.body()}</p>
    <div class="mft-actions"><button type="button" class="mft-skip" data-t="skip">건너뛰기</button><span>${i>0?'<button type="button" class="mft-prev" data-t="prev">이전</button>':''}<button type="button" class="mft-next" data-t="next">${i===TOUR.length-1?'시작하기':'다음'}</button></span></div>`;
   card.querySelector('[data-t=next]').focus({preventScroll:true});requestAnimationFrame(tourPlace);}
- function tourClose(){tourDone();if(tourEl){tourEl.remove();tourEl=null;}removeEventListener('resize',tourPlace);removeEventListener('scroll',tourPlace,true);document.removeEventListener('keydown',tourKey);tourAt=-1;}
+ function tourClose(){tourDone();TOUR_FROM='';if(tourEl){tourEl.remove();tourEl=null;}removeEventListener('resize',tourPlace);removeEventListener('scroll',tourPlace,true);document.removeEventListener('keydown',tourKey);tourAt=-1;}
  function tourKey(e){if(!tourEl)return;if(e.key==='Escape')tourClose();else if(e.key==='ArrowRight')tourStep(1);else if(e.key==='ArrowLeft')tourStep(-1);}
  function tourStep(d){const n=tourAt+d;if(n<0)return;if(n>=TOUR.length)return tourClose();tourShow(n);}
  function startTour(){if(tourEl||running)return;tourEl=document.createElement('div');tourEl.className='mft';tourEl.setAttribute('role','dialog');tourEl.setAttribute('aria-modal','true');tourEl.setAttribute('aria-labelledby','mftTitle');
   tourEl.innerHTML='<div class="mft-spot" hidden></div><div class="mft-card"></div>';document.body.appendChild(tourEl);
   tourEl.addEventListener('click',e=>{const t=e.target.closest('[data-t]')?.dataset.t;if(t==='skip')tourClose();else if(t==='next')tourStep(1);else if(t==='prev')tourStep(-1);});
   addEventListener('resize',tourPlace);addEventListener('scroll',tourPlace,true);document.addEventListener('keydown',tourKey);tourShow(0);}
- function maybeTour(){if(tourSeen())return;setTimeout(()=>{const v=$('v-forecast');if(v&&v.offsetParent&&!tourSeen())startTour();},500);}
+ function maybeTour(){const force=TOUR_FORCE;TOUR_FORCE=false;if(!force&&tourSeen())return;setTimeout(()=>{const v=$('v-forecast');if(v&&v.offsetParent&&(force||!tourSeen()))startTour();},force?250:500);}
+ // 수익성 분석에서 넘어온 경우: 처음 보는 화면이라 이미 본 적이 있어도 사용 방법부터 연다
+ let TOUR_FORCE=false,TOUR_FROM='';
  // 원가·제안가 화면에서 넘겨받은 조건: 계약 기간(3·5년)과 그 기간의 계약가, GPU 수, 기준 가동률. 다음 render()에서 화면에 반영한다.
  let HANDOFF_NOTE='';
  function apply(h){if(running||!h)return false;const years=Number(h.years),price=Number(h.priceUsd);if(![3,5].includes(years)||!(price>0&&price<1000))return false;
@@ -599,7 +601,7 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
   USER_PRICE=price;setTerm(years*12);
   const g=Number(h.gpuCount),u=Number(h.utilization);if(Number.isInteger(g)&&g>0)GPUS=g;if(u>0&&u<=100)UTIL=u/100;HOURS=730*UTIL*GPUS;if(IRR_EX)irrExample();
   HIST.status='idle';HIST.pts=[];
-  const src=h.priceSource==='review'?'검토 판매가':`${years}년 계약가`;
+  const src=h.priceSource==='review'?'검토 판매가':`${years}년 계약가`;TOUR_FORCE=true;TOUR_FROM=`${src} ${money(price)}`;
   HANDOFF_NOTE=`제안가 × 수익성 분석에서 ${src} ${money(price)}, ${years}년 계약, GPU ${GPUS.toLocaleString()}장 · 가동률 ${Math.round(UTIL*100)}%를 가져왔습니다.`+(known?'':` ${h.model||''} 모델은 시뮬레이션 대상이 아니라 ${MODEL} 시세로 비교합니다.`)+' 시뮬레이션을 실행해 결과를 확인하세요.';
   return true;}
  window.GpuContractScenario={apply,render(){

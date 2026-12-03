@@ -140,7 +140,7 @@ export function mountReportSensitivity(host, imported, restoreDetails, { onSimul
       </section>
       <section class="panel section handoff" aria-labelledby="handoff-title" id="handoff">
         <div class="section-head"><div><h2 id="handoff-title">다음 단계 · 장기계약 시뮬레이션</h2>
-          <p>계약 기간을 고르면 그 기간의 계약가로 시장 단가 변동 시뮬레이션을 엽니다. GPU 수와 기준 가동률도 함께 넘어갑니다.</p></div></div>
+          <p>계약 기간을 고르면 그 기간의 계약가로 시장 단가 변동 시뮬레이션을 엽니다. GPU 수와 기준 가동률도 함께 넘어가고, 화면 사용 방법 안내부터 열립니다.</p></div></div>
         <div class="handoff-actions" id="handoffActions"></div>
       </section>
     </div>`
