@@ -57,6 +57,7 @@ html body.cost-workbench .ca-file:empty{display:none}
 html body.cost-workbench .ca :is(.ca-row label,.ca-field){gap:8px;font-size:14px;font-weight:400;color:#4f555e;min-width:0}
 html body.cost-workbench .ca :is(.ca-row,.ca-field) :is(select,input){height:48px;border:1px solid #d8dce1;border-radius:0;background:#fff;box-shadow:none;font-size:15px;font-weight:400;color:#40464f;padding:0 12px;min-width:0;width:100%}
 html body.cost-workbench .ca :is(.ca-row,.ca-field) :is(input,select):focus{border-color:#505761;box-shadow:none}
+html body.cost-workbench .ca .ca-frow{gap:0 16px}html body.cost-workbench .ca .ca-frow :is(select,input){height:42px}html body.cost-workbench .ca .ca-frow .ca-frow-k{color:#19212e}
 html body.cost-workbench .ca-start-footer{display:flex;justify-content:space-between;gap:20px;align-items:center;border-top:1px solid #e3e5e8;margin-top:26px;padding-top:22px}
 html body.cost-workbench .ca-start-footer>span{font-size:12px;color:#747980;line-height:1.8;max-width:230px}
 html body.cost-workbench .ca-btn{border-radius:0;min-height:43px;padding:11px 17px;font-size:14px;font-weight:400;line-height:1.6;box-shadow:none}

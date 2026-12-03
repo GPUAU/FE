@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { renderStart, renderStepper, renderQuestion, renderResult, renderSummary, renderWorkspace, renderMarket,
-  progressOf, money, startSession, sendAnswer, reportUrl } from '../docker_erd_20261117/app/web/static/cost-agent-ui.mjs';
+  progressOf, money, startSession, sendAnswer, reportUrl, priceFigures, marketGap } from '../docker_erd_20261117/app/web/static/cost-agent-ui.mjs';
 
 const board = [
   { key: 'ANALYZE', title: '청구서 분석', status: 'DONE', summary: '총액 대조 일치', details: [] },
@@ -198,7 +198,8 @@ test('result shows the verdict and opens the one-page report in a new tab', () =
     simulation: { hourlyCost: '2.52', candidatePrice: '3.15' }, assumptions: { target_rate: 0.2 }, market: null, terms: [], summary: [],
     approval: { verdict: '조건부', reasons: ['원가 중 공간 비중 5%가 업계 기준 34%와 크게 달라요'] } };
   const html = renderResult(done);
-  assert.ok(html.includes('<dl class="ca-verdict" data-level="mid"><dt>승인 검토</dt><dd>조건부</dd>') && html.includes('업계 기준 34%'));
+  assert.ok(html.includes('class="ca-checks" data-level="mid"') && html.includes('<b class="ca-verdict-word">조건부</b>') && html.includes('업계 기준 34%'));
+  assert.ok(html.indexOf('ca-checks') < html.indexOf('ca-terms'), '판정과 확인할 점은 기간별 가격보다 먼저 (제안가 옆) 나온다');
   assert.ok(!html.includes('권고:'));
   assert.ok(html.includes(`href="${reportPdfUrl('s1')}"`) && html.includes('target="_blank"') && html.includes('승인 보고서 PDF 저장'));
   assert.ok(reportHtmlUrl('s1').endsWith('/agent/sessions/s1/report.html'));
@@ -210,8 +211,9 @@ test('result shows contract prices against cost without the cost + margin breakd
     simulation: { hourlyCost: '2.52', candidatePrice: '6.05' }, assumptions: { target_rate: 0.58 }, market: null, summary: [],
     terms: [{ years: 3, discount_rate: 0.15, price: 5.14 }, { years: 5, discount_rate: 0.6, price: 2.41 }] };
   const html = renderResult(done);
-  // 원가 + 마진 = 제안가 구성은 없앴다 (#132). 제안가는 머리글에만 보인다
-  assert.ok(!html.includes('ca-build') && !html.includes('<span>마진</span>') && !html.includes('매출 대비'));
+  // 원가 + 마진 = 제안가 세 칸 구성은 없앴다 (#132). 대신 머리글 제안가 아래 한 줄로, 화면 숫자끼리 맞게
+  assert.ok(!html.includes('ca-build') && !html.includes('<span>마진</span>'));
+  assert.ok(html.includes('class="ca-price-sum">원가 $2.52 + 마진 $3.53 · 매출 대비 58%'));
   assert.ok(html.includes('<span>GPU·시간당 제안가</span><strong>$6.05</strong>'));
   assert.ok(html.includes('온디맨드 (제안가)') && html.includes('+$2.62'));
   assert.ok(/<tr data-loss><th scope="row">5년 계약가<\/th>[\s\S]*?−\$0\.11<small>원가 미달<\/small>/.test(html));
@@ -541,4 +543,79 @@ test('falls back to the waiting call when the agent has no job API yet', async (
   const s = await startSession([new File(['a'], '01.pdf'), new File(['b'], '02.pdf')], { modelId: '29' }, old);
   assert.equal(s.id, 's-old');
   assert.deepEqual(calls, ['/agent/v1/agent/jobs', '/agent/v1/agent/sessions']);
+});
+
+test('displayed cost, margin and price always add up, with KRW below and the market gap next to the price', () => {
+  const done = { ...session, step: 'DONE', question: null, report_ready: true, docs: [{}, {}],
+    simulation: { hourlyCost: '1.396', candidatePrice: '1.7449' },
+    assumptions: { model_name: 'H100', gpu_count: 32, utilization: 0.7, target_rate: 0.2, fx_krw_per_usd: 1350 },
+    market: { count: 50, providers: 6, min: 3.43, median: 6.19, max: 15.98, candidate: 1.7449, position: '시장 최저가보다 낮음' },
+    terms: [{ years: 5, discount_rate: 0.3, price: 1.2214 }], summary: ['요약'] };
+  const f = priceFigures(done);
+  assert.equal(f.cost, 1.4); assert.equal(f.price, 1.74); assert.equal(f.margin, 0.34);
+  assert.equal(f.costWon + f.marginWon, f.priceWon);
+  const html = renderResult(done);
+  assert.ok(html.includes('class="ca-price-sum">원가 $1.40 (1,885원) + 마진 $0.34 (471원) · 매출 대비 20%'), '마진 = 찍힌 제안가 − 찍힌 원가, 원화 함께');
+  assert.ok(html.includes('<strong>$1.74</strong><em>2,356원</em>') && html.includes('제안가 = 시간당 원가 ÷ (1 − 목표 이익률 20%)') && html.includes('GPU 32장 × 8,760시간 × 가동률 70%'));
+  assert.ok(html.includes('H100 32장 · 가동률 70% 기준'));
+  assert.ok(html.includes('시장 최저가 $3.43보다 49% 낮음'));
+  assert.ok(html.includes('class="ca-loss-note"') && html.includes('5년 계약가가 원가보다 $0.18'));
+  assert.ok(html.includes('새 문서로 시작') && !html.includes('새 청구서'));
+  assert.deepEqual(marketGap(done.market, 5), { tone: '', text: '시장 범위 안 (중앙값 $6.19)' });
+});
+
+test('a finished session counts every step as done and says how many points remain', () => {
+  const board = ['ANALYZE', 'MISSING', 'ASSUMPTIONS', 'SIMULATE', 'MARKET', 'TERMS', 'REVIEW', 'REPORT']
+    .map(k => ({ key: k, title: k, status: k === 'REVIEW' ? 'WAITING' : 'DONE', summary: '' }));
+  const done = { ...session, step: 'DONE', board, docs: [{}], approval: { verdict: '조건부', findings: [{ level: '조건부', message: 'a' }, { level: '조건부', message: 'b' }] } };
+  assert.equal(progressOf(done).done, 8);
+  const html = renderStepper(done);
+  assert.ok(html.includes('완료 · 확인할 점 2개') && html.includes('8/8 단계') && !html.includes('88%'));
+  assert.ok(html.includes('문서 분석'));
+});
+
+test('result hides the automatic note reason but keeps a reason the user chose', () => {
+  const done = { ...session, step: 'DONE', question: null, simulation: { hourlyCost: '1', candidatePrice: '1.2' }, assumptions: {}, terms: [], summary: [],
+    approval: { verdict: '재검토', findings: [{ level: '조건부', message: 'a', reason: '참고 확인' }, { level: '재검토', message: 'b', reason: '전략 가격' }] } };
+  const html = renderResult(done);
+  assert.ok(!html.includes('참고 확인') && html.includes('진행 사유: 전략 가격'));
+});
+
+import { parseHint, docLabel } from '../docker_erd_20261117/app/web/static/cost-agent-ui.mjs';
+test('assumption sources become short document chips and a cross-check badge', () => {
+  const h = parseHint('01_구매팀_장비 도입 견적 명세.pdf · 02_인프라운영팀_GPU 구성 및 공급 용량 명세.pdf · 사내 문서 · 문장 교차 확인 일치 (02_인프라운영팀_GPU 구성 및 공급 용량 명세.pdf 32장)');
+  assert.deepEqual(h.docs.map(d => docLabel(d).short), ['01 구매팀', '02 인프라운영팀']);
+  assert.deepEqual(h.check, { ok: true, value: '32장', rest: '' });
+  const fx = parseHint('07_자금팀_가격 검토용 환율 기준.pdf · 사내 문서 · 한국수출입은행 2026-11-23 1,337과 +1.0%');
+  assert.deepEqual(fx.notes, ['한국수출입은행 2026-11-23 1,337과 +1.0%']);
+  assert.deepEqual(parseHint('01_구매팀_x.pdf · 사내 문서 (H100 80GB)').notes, ['H100 80GB']);
+  assert.deepEqual(parseHint('제안값 5년: 미래에셋 보고서').notes, ['제안값 5년: 미래에셋 보고서']);
+  const q = { id: 'q', step: 'ASSUMPTIONS', title: '가정값 확인', text: '', options: [], submit_label: '이 값으로 계산',
+    fields: ['a', 'b', 'c', 'd'].map(n => ({ name: n, label: n, type: 'number', value: 1, hint: '06_영업팀_가동률 계획.pdf · 사내 문서 · 문장 교차 확인 불일치 (06_영업팀_가동률 계획.pdf 75%)' })) };
+  const html = renderQuestion(q, {});
+  assert.ok(html.includes('class="ca-ftable"') && html.includes('title="06_영업팀_가동률 계획.pdf">06 영업팀</span>'));
+  assert.ok(html.includes('data-ok="false">표와 문장 다름 · 75%') && (html.match(/class="ca-field ca-frow"/g) || []).length === 4);
+});
+
+import { fxBasis } from '../docker_erd_20261117/app/web/static/cost-agent-ui.mjs';
+test('fx basis names the treasury document and the external reference', () => {
+  const b = fxBasis({ fx_krw_per_usd: 1380, sources: { fx_krw_per_usd: '07_자금팀_가격 검토용 환율 기준.pdf · 사내 문서 · 한국수출입은행 2026-11-23 1,337과 +3.2%' } });
+  assert.deepEqual(b, { value: '1,380원/달러', source: '07 자금팀 가격 검토용 환율 기준', ext: '한국수출입은행 2026-11-23 고시 1,337원 대비 +3.2%' });
+  assert.equal(fxBasis({ fx_krw_per_usd: 1350, sources: { fx_krw_per_usd: '한국수출입은행 2026-12-03 기준' } }).ext, '한국수출입은행 2026-12-03 기준');
+  assert.equal(fxBasis({}), null);
+});
+
+import { sheetOverrides } from '../docker_erd_20261117/app/web/static/cost-agent-ui.mjs';
+test('cost sheet shows the value the user changed in red, with the document value struck through', () => {
+  const cell = (key, value, extra = {}) => ({ key, value, status: 'filled', sources: [{ doc: '02_인프라운영팀_GPU.pdf' }], grade: '사내 문서', note: '', ...extra });
+  const s = { sheet: { cells: { gpu_count: cell('gpu_count', 32, { unit: '장' }), utilization: cell('utilization', 0.7, { unit: '%' }),
+      fx_krw_per_usd: cell('fx_krw_per_usd', 1350, { unit: 'KRW/USD' }), gpu_model: cell('gpu_model', 'H100 80GB') }, notices: [] },
+    assumptions: { confirmed: true, gpu_count: 64, utilization: 0.7, fx_krw_per_usd: 1350, model_name: 'H100' }, sheet_answers: {} };
+  assert.deepEqual(Object.keys(sheetOverrides(s)), ['gpu_count']);
+  const html = renderSheet(s);
+  assert.ok(html.includes('<tr data-status="filled" data-changed><th scope="row">GPU 수</th>'));
+  assert.ok(html.includes('<b class="ca-changed">64장</b><small>문서 값 <s>32장</s></small>'));
+  assert.ok(html.includes('담당자 수정 1칸') && html.includes('GPU 수 32장 → 64장'));
+  assert.equal((html.match(/data-changed/g) || []).length, 1);
+  assert.deepEqual(sheetOverrides({ ...s, assumptions: { ...s.assumptions, confirmed: false } }), {});
 });
