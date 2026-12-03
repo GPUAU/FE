@@ -1,6 +1,7 @@
 # Vue 이전 결과
 
 기존 바닐라 HTML/JS 사이트(`docker_erd_20261117/app/web/static/`)의 화면을 Vue 앱(`web/`)으로 옮긴 결과를 정리한다.
+예전 사이트와 그것만 쓰던 파일(`serve.py`, `montecarlo/`, 루트 `tests/`, 비교 도구 `web/scripts/compare/` 등)은 이전을 마친 뒤 지웠다. 필요하면 커밋 `6f95188`(PR #186 병합)에서 꺼내 본다.
 기준 시점: 2026-12-04, main `1e5139c`까지 반영.
 
 ## 1. 합의한 조건
@@ -98,9 +99,9 @@
 |---|---|
 | `/`, `/index.html` | Vue 앱 (`web/dist/index.html`). 해시 라우터라 화면 주소는 `/#/home` 형식 |
 | `/assets/*` | Vue 빌드 산출물 (1년 캐시, 파일명 해시) |
-| `/static/*` | 기존 정적 파일. Vue 앱의 이미지·글꼴(`web/public/static`)과 같은 파일이다 |
-| `/legacy/` | 기존 사이트 `index-erd.html` (비교·되돌림용) |
+| `/static/*` | 이미지·글꼴·아이콘 (`web/public/static`, 하루 캐시) |
 | `/app/*` | `/`로 넘긴다 (이전 중에 쓰던 주소) |
+| 그 밖의 경로 (예전 `/legacy/` 포함) | `/`로 넘긴다 |
 | `/public-data` | `/#/trend`로 넘긴다 |
 | `/api/v1/*`, `/agent/*`, `/query/*` | Spring BE, 원가 에이전트, 가격 질의 에이전트 프록시 (변경 없음) |
 | 그 밖의 `/api/*` | 503 |
@@ -116,7 +117,7 @@ Dockerfile은 `web/`을 빌드해 nginx 이미지에 넣고, CI(`.github/workflo
 - `src/App.vue`: 머리글, 사이드바, 띠, 본문.
 - `src/lib/`: 기존 `static/*.js|mjs` 계산 로직을 ES 모듈로 옮긴 것. `src/lib/legacy/`는 감싼 화면 모듈.
 - `src/stores/`: `quote.js`(견적, 원가 결과 받기), `cost-report.js`(청구서 보고서 → 수익성 분석, 수익성 분석 → 장기계약 계약가 넘기기), `copilot.js`, `evidence.js`, `fx.js` 등.
-- `tests/`: `node --test`. 기존 `tests/*.test.mjs` 가운데 Vue 앱이 쓰는 모듈의 테스트를 옮겼다. 전역 스크립트를 `vm`으로 읽던 테스트는 ES 모듈에 맞춰 다시 썼고, 이전하지 않은 화면(관리자·QA·데이터센터 모형 등)과 DOM 컴포넌트로 바뀐 부분(머리글 환율 팝오버, Copilot 미니 패널)의 테스트는 옮기지 않았다. 루트 `tests/`는 `/legacy/` 사이트용으로 그대로 둔다.
+- `tests/`: `node --test`. 기존 `tests/*.test.mjs` 가운데 Vue 앱이 쓰는 모듈의 테스트를 옮겼다. 전역 스크립트를 `vm`으로 읽던 테스트는 ES 모듈에 맞춰 다시 썼고, 이전하지 않은 화면(관리자·QA·데이터센터 모형 등)과 DOM 컴포넌트로 바뀐 부분(머리글 환율 팝오버, Copilot 미니 패널)의 테스트는 옮기지 않았다. 루트 `tests/`는 예전 사이트와 함께 지웠다.
 
 ### 큰 명령형 화면을 감싸는 방법
 
@@ -128,7 +129,7 @@ Dockerfile은 `web/`을 빌드해 nginx 이미지에 넣고, CI(`.github/workflo
 
 모듈 수준 상태(계산 결과, 진행 중인 청구서 세션 등)는 기존처럼 화면을 나갔다 와도 남는다.
 
-## 7. 로컬 실행과 비교
+## 7. 로컬 실행
 
 ```bash
 cd web && npm ci && npm run dev
@@ -136,19 +137,6 @@ cd web && npm ci && npm run dev
 
 `http://127.0.0.1:5173/`. 개발 서버는 `/api/v1`을 `GPU_SPRING_BASE_URL`(기본 `127.0.0.1:18092`), `/agent`를 `GPU_COST_AGENT_URL`(`18096`), `/query`를 `GPU_QUERY_AGENT_URL`(`18097`)로 넘긴다.
 
-예전 화면과 비교할 때:
+이전 검증 때 쓴 구성: Postgres 16(`gpu_market`, 표 정의는 AI 저장소 `collector/src/gpu_collector/sql/ddl.sql`·`seed.sql`, 가격은 합성 자료)과 JDK 17로 띄운 BE(`./gradlew bootJar -x test` 후 `DATABASE_URL`, `DATABASE_USER`, `DATABASE_PASSWORD` 지정). 예전 화면과 나란히 비교하던 도구(`web/scripts/compare/`)는 커밋 `6f95188`에 남아 있다.
 
-| 무엇 | 주소 | 띄우는 법 |
-|---|---|---|
-| Postgres 16 | `127.0.0.1:5432`, DB `gpu_market` | 표 정의는 AI 저장소 `collector/src/gpu_collector/sql/ddl.sql`, `seed.sql`. 가격은 `python3 web/scripts/compare/synth.py /tmp/synth.sql`로 만든 합성 데이터 |
-| BE (Spring, JDK 17) | `127.0.0.1:18092` | `./gradlew bootJar -x test` 후 `DATABASE_URL=jdbc:postgresql://127.0.0.1:5432/gpu_market DATABASE_USER=... DATABASE_PASSWORD=... SPRING_PROFILES_ACTIVE=local SERVER_PORT=18092 java -jar build/libs/gpu-market-backend-0.1.0-SNAPSHOT.jar` |
-| 예전 화면 | `http://127.0.0.1:18091/#cost` | `python3 serve.py` |
-| 새 화면 | `http://127.0.0.1:5173/#/cost` | `cd web && npx vite --host 127.0.0.1` |
-
-비교 도구 (`web/scripts/compare/`, 결과는 `/srv/shots/`):
-
-- `interact.cjs <이름> <예전 주소> <새 주소> <단계 JSON>`: 같은 조작을 두 화면에서 하고 전체 화면을 찍는다. 단계는 `click`, `select`, `fill`, `type`(숫자 칸), `press`, `wait`, `top`, `eval`(페이지에서 JS 실행), `reload`, `upload`(파일 넣기), `viewport`(보이는 영역만).
-- `diff.py <이름>`: `diff pixels 0`이면 같다. 다르면 `diff bands`가 다른 세로 구간을 알려 준다.
-- `shoot1.cjs`: 한 화면 스크린샷.
-
-주의: 장기계약 둘러보기는 `localStorage`의 `gpuau.contractTour.v1`로 한 번만 뜬다. 그래프 y축이 1.5px 어긋나면 `lib/chart.js`를 거치지 않고 Chart.js를 직접 쓴 경우다.
+주의: 장기계약 둘러보기는 `localStorage`의 `gpuau.contractTour.v1`로 한 번만 뜬다.

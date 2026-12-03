@@ -1,8 +1,7 @@
-# serve.py와 같은 경로 규칙을 nginx로 옮긴 설정. ${BACKEND_URL}은 컨테이너 시작 시 envsubst로 채운다.
+# Vue 앱(web/dist)을 서빙하고 BE·에이전트로 프록시하는 설정. ${BACKEND_URL}은 컨테이너 시작 시 envsubst로 채운다.
 #   /                → Vue 앱 (web/dist/index.html, 해시 라우터 #/home 등)
 #   /assets/*        → Vue 빌드 산출물 (파일명에 해시)
-#   /static/*        → 기존 정적 파일. Vue 앱의 이미지·글꼴(web/public/static)도 같은 파일이라 여기서 받는다
-#   /legacy/         → 기존 사이트 index-erd.html (비교·되돌림용으로 남김)
+#   /static/*        → 이미지·글꼴·아이콘 (web/public/static)
 #   /app/*           → / 로 넘긴다 (이전 중에 쓰던 주소)
 #   /api/v1/*        → Spring BE 프록시
 #   /agent/*         → 원가 에이전트(cost-agent) 프록시. ${AGENT_URL}, 리졸버는 NGINX_LOCAL_RESOLVERS
@@ -19,45 +18,32 @@ gzip_types text/plain text/css application/json application/javascript text/java
 
 server {
     listen 8080;
-    # 기본 mime.types에 .mjs가 없어 ES 모듈(import)이 거부되므로 추가한다
     include /etc/nginx/mime.types;
-    types { application/javascript mjs; }
     server_name _;
-    root /usr/share/nginx/html/static;
+    root /usr/share/nginx/html;
     server_tokens off;
     client_max_body_size 2m;
 
     # HTML은 매번 새로 확인한다(새 배포의 스크립트 버전을 바로 반영)
     location = / {
-        root /usr/share/nginx/html/app;
         add_header Cache-Control "no-cache" always;
         try_files /index.html =404;
     }
     location = /index.html {
-        root /usr/share/nginx/html/app;
         add_header Cache-Control "no-cache" always;
         try_files /index.html =404;
-    }
-    location ~ ^/legacy/?$ {
-        add_header Cache-Control "no-cache" always;
-        try_files /index-erd.html =404;
     }
     location ~ ^/public-data/?$ {
         return 302 /#/trend;
     }
 
-    # 기존 정적 파일. 대부분 ?v= 버전이 붙어 있어 하루 캐시하고, 바뀌면 ETag로 다시 받는다.
+    # 이미지·글꼴·아이콘. 파일명에 해시가 없어 하루 캐시하고, 바뀌면 ETag로 다시 받는다.
     location /static/ {
-        alias /usr/share/nginx/html/static/;
         add_header Cache-Control "public, max-age=86400" always;
-        location ~* \.html$ {
-            add_header Cache-Control "no-cache" always;
-        }
     }
 
     # Vue 앱 빌드 산출물. 파일명에 해시가 있어 오래 캐시한다.
     location /assets/ {
-        alias /usr/share/nginx/html/app/assets/;
         add_header Cache-Control "public, max-age=31536000, immutable" always;
     }
     location /app/ {
@@ -117,8 +103,8 @@ server {
         return 503 '{"isSuccess":false,"code":"LEGACY_UNAVAILABLE","message":"Compatibility backend unavailable"}';
     }
 
-    # 그 밖의 경로는 기존 정적 폴더에서 찾는다 (favicon 등)
+    # 그 밖의 경로(예전 /legacy/ 등)는 Vue 앱 첫 화면으로 보낸다
     location / {
-        try_files $uri =404;
+        return 302 /;
     }
 }
