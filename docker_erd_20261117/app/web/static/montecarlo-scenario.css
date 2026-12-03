@@ -344,3 +344,14 @@
 #v-forecast .mfs-flip small{font-size:11px;color:#8a94a3}
 #v-forecast .mfs-legend-note{font-weight:400;color:#8a94a3;font-size:11px;margin-left:4px}
 #v-forecast .mfs-adv summary{color:#5b6573}
+/* 이 계약이 손해가 되는 경우: 질문 | 답 두 칸 목록 */
+#v-forecast .mfs-risk{margin:10px 0 0;display:flex;flex-direction:column}
+#v-forecast .mfs-risk>div{display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:baseline;padding:12px 0;border-top:1px solid #e6e9ee}
+#v-forecast .mfs-risk>div:first-child{border-top:0}
+#v-forecast .mfs-risk dt{font-size:13px;color:#5b6573;font-weight:600}
+#v-forecast .mfs-risk dd{margin:0;display:flex;flex-direction:column;gap:4px}
+#v-forecast .mfs-risk strong{font-size:16px;font-weight:700;color:#11161d;line-height:1.4}
+#v-forecast .mfs-risk .is-rise strong,#v-forecast .mfs-risk .is-warn strong{color:#9a5b10}
+#v-forecast .mfs-risk small{font-size:12px;color:#7a8492;line-height:1.5}
+#v-forecast .mfs-risk .mfs-rise-in input{width:44px}
+@media (max-width:720px){#v-forecast .mfs-risk>div{grid-template-columns:1fr;gap:4px}}

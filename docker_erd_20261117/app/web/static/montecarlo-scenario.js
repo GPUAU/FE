@@ -55,7 +55,7 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
   if(inv==null||opex==null||tgt==null){IRR_IN.inv=IRR_IN.opex=IRR_IN.tgt=null;return 'IRR을 계산하려면 초기 투자금·연간 운영비·목표 IRR을 모두 입력하세요.';}
   if(!(inv>0)||!(opex>=0)||!(salv==null||salv>=0)||!(tgt>-100&&tgt<1000)){IRR_IN.inv=IRR_IN.opex=IRR_IN.tgt=null;return 'IRR 입력값 범위를 확인하세요 (투자금 > 0, 운영비·잔존가치 ≥ 0, 목표 IRR > −100%).';}
   Object.assign(IRR_IN,{inv,opex,salv:salv||0,tgt:tgt/100});return null;}
- // ── 반대 상황 점검: (1) 판정이 뒤집히는 인하 없음 비중, (2) 안 떨어지고 오른 채 유지되는 경우의 기회손실 ──
+ // ── 이 계약이 손해가 되는 경우: (1) 언제부터 손해인지, (2) 가격이 올라 유지될 때 기회손실, (3) 그때의 수익성 ──
  let RISE_G=null;const riseG=()=>RISE_G??UP_TRI[2];  // 기본값 = 시뮬레이션의 최대 선상승 폭
  function flipPoint(){if(!SIM||!ACC.paths.length)return null;const C=CONTRACT;let nd=0,ndLow=0,d=0,dLow=0;ACC.paths.forEach((pr,i)=>{let a=0;for(let m=1;m<=M;m++)a+=pr[m];a/=M;const low=a<C;if(ACC.times[i]>M){nd++;if(low)ndLow++;}else{d++;if(low)dLow++;}});
   if(!nd||!d)return null;const a=dLow/d,b=ndLow/nd,at=x=>x<=b?null:(a-x)/(a-b);  // pos(p)=(1−p)·a+p·b
@@ -76,12 +76,13 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
  function renderFlip(){const el=$('mfsFlip');if(!el)return;const f=flipCond();el.dataset.k=f.k;el.innerHTML=`<b>판정이 뒤집히는 조건</b><span>${f.d}</span><small>"이 기간 안에 이만큼 내릴까?"만 판단하면 됩니다 · 인하 폭 ${pct(SIZE_TRI[1])}·시점 ${TIME_TRI[1]}개월은 '가격 인하 상황' 기본값 · 월별 변동·선상승 제외</small>`;}
  function renderStress(){renderFlip();const box=$('mfsStress');if(!box)return;const f=flipPoint(),rs=riseStats();
   const flipTxt=!SIM?'<strong>—</strong><em>시뮬레이션 실행 후 표시됩니다</em>':f==null?'<strong>—</strong><em>이 조건에서는 계산할 수 없습니다</em>':f.flip===0?`<strong>이미 불리</strong><em>가격이 내려가는 시나리오에서도 제안가가 시장 중앙값보다 낮습니다</em>`:f.flip==null?`<strong>뒤집히지 않음</strong><em>가격이 계약 내내 안 내려가도 제안가가 시장 중앙값 이상입니다</em>`:`<strong>${pp(f.flip)} 초과 시 불리</strong><em>계약 끝까지 인하가 없는 경우가 ${pp(f.flip)}보다 많다고 보면 고정가 불리로 바뀝니다 · 지금 모델은 ${pp(P_NONE)}로 섞었습니다${f.strong!=null&&f.strong>0?` (${pp(f.strong)}까지는 매우 유리)`:''}</em>`;
-  box.innerHTML=`<div class="mfs-irr-head"><b>반대 상황 점검</b><span>가격이 안 떨어지거나 오히려 오르면 어떻게 되는지</span></div>
-   <div class="mfs-irr-grid mfs-stress-grid">
-    ${(()=>{const c=flipCond();return `<div class="${c.k==='warn'?'is-warn':''}"><span>판정이 뒤집히는 기준</span><strong>${c.t}</strong><em>${SIM&&f&&f.flip!=null&&f.flip>0?`시나리오 ${SIM.n.toLocaleString()}개 기준으로는 계약 끝까지 인하가 없는 경우가 ${pp(f.flip)}를 넘으면 불리 · `:''}자세한 조건은 위 판정 카드에 있습니다</em></div>`;})()}
-    <div class="is-rise"><span>최악의 경우 · 시장가가 <label class="mfs-rise-in">+<input id="mfsRise" type="number" step="1" min="0" max="100" value="${Math.round(riseG()*100)}" aria-label="시장가 상승 폭(%)">%</label> 오른 채 유지될 때</span><strong>${smil(rs.gain)}</strong><em>${MODEL==='B300'?'베라루빈이 나와도 B300이':`${MODEL} 가격이 내려가지 않고`} 지금보다 ${pp(riseG())} 오른 ${money(rs.end)}에서 계약 끝까지 유지되는 경우 · 시장가로 팔았을 때보다 ${rs.gain<0?'덜 버는 기회손실':'더 받는 매출'}입니다${RISE_G==null?` (확률이 아니라 가격 상승 폭 · 기본값은 '먼저 오르나'의 최대 상승 폭)`:''}</em></div>
-    <div><span>그때의 수익성</span>${rs.irrFixed==null?'<strong>—</strong><em>수익성(IRR) 가정을 넣으면 고정가 IRR이 목표를 지키는지 보여줍니다</em>':`<strong>${pctIrr(rs.irrFixed)}</strong><em>고정가 IRR은 시세와 무관하게 유지 (목표 ${pctIrr(IRR_IN.tgt)} ${rs.irrFixed>=IRR_IN.tgt?'달성':'미달'}) · 시장가로 팔았다면 ${pctIrr(rs.irrMarket)}</em>`}</div>
-   </div>`;
+  const c=flipCond(),up=Math.round(riseG()*100),loss=rs.gain<0;
+  box.innerHTML=`<div class="mfs-irr-head"><b>이 계약이 손해가 되는 경우</b><span>가격이 예상만큼 안 내리거나 오히려 오르면</span></div>
+   <dl class="mfs-risk">
+    <div class="${c.k==='warn'?'is-warn':''}"><dt>언제부터 손해?</dt><dd><strong>${c.t}</strong><small>${c.k==='safe'?'제안가가 지금 시세 이상이라 가격이 내리기만 하면 유리합니다':c.k==='warn'?'제안가가 시세보다 많이 낮습니다':`${MODEL} 가격이 이 기간 안에 ${pct(SIZE_TRI[1])} 내려야 고정가가 유리합니다`}</small></dd></div>
+    <div class="is-rise"><dt>가격이 오히려 오르면?</dt><dd><strong>시장가로 팔 때보다 ${mil(Math.abs(rs.gain))} ${loss?'덜 법니다':'더 받습니다'}</strong><small>지금 ${money(BASE)} → <label class="mfs-rise-in">+<input id="mfsRise" type="number" step="1" min="0" max="100" value="${up}" aria-label="시장가 상승 폭(%)">%</label> 오른 ${money(rs.end)}가 계약 끝까지 이어진다고 가정 · ${up}%는 확률이 아니라 오른 폭</small></dd></div>
+    <div><dt>그래도 수익은 나나?</dt><dd>${rs.irrFixed==null?'<strong>—</strong><small>수익성(IRR) 가정을 넣으면 보여줍니다</small>':`<strong>고정 계약 IRR ${pctIrr(rs.irrFixed)} · 목표 ${pctIrr(IRR_IN.tgt)} ${rs.irrFixed>=IRR_IN.tgt?'달성':'미달'}</strong><small>가격이 올라도 고정 계약 수익은 그대로입니다 · 시장가로 팔았다면 IRR ${pctIrr(rs.irrMarket)}</small>`}</dd></div>
+   </dl>`;
   const inp=$('mfsRise');if(inp)inp.onchange=()=>{const v=Number(inp.value);if(v>=0&&v<=100){RISE_G=v/100;renderStress();const ch=charts[0];if(ch){const H0=HIST.pts.length;ch.data.datasets[4].data=[...Array(H0).fill(null),...risePath()];ch.data.datasets[4].label=`상승 후 유지 (+${Math.round(riseG()*100)}%)`;Object.assign(ch.options.scales.y,yRange());ch.update('none');}}};}
  // 세로축: 그려지는 값에 맞춰 위아래 여유만 두고 좁힌다
  function yRange(){const vs=[CONTRACT,...risePath(),...HIST.pts.map(p=>p.v)];if(SIM){vs.push(...SIM.p10.slice(1),...SIM.p90.slice(1));}else vs.push(BASE*(1-SIZE_TRI[2]));
@@ -99,7 +100,7 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
  function usePublicHistory(){const f=M===60?F60:1;HIST.pts=PUBLIC_HIST.map(([d,v])=>({label:d.replaceAll('-','.'),v:+(v*f).toFixed(4),n:PUBLIC_N[d]}));Object.assign(HIST,{offers:PUBLIC_HIST.length?PUBLIC_N[PUBLIC_HIST.at(-1)[0]]:0,providers:[],status:'public'});}
  // ── 결과 확인 순서 가이드: 항목을 누르면 해당 영역으로 이동, 스크롤 위치에 따라 '지금 볼 곳'을 표시 ──
  const GUIDE=[['제안가의 시장 위치','시나리오 5,000개의 향후 시장 단가 중 제안가가 상위 몇 %인지와 고정가 유불리 판정','.mfs-verdict','맨 위 판정 카드'],
-  ['반대 상황 점검','가격이 안 떨어지거나 오르면 생기는 기회손실과 판정이 뒤집히는 기준','#mfsStress','판정 카드 아래 "반대 상황 점검"'],
+  ['손해가 되는 경우','언제부터 손해인지, 가격이 오르면 얼마 덜 버는지','#mfsStress','판정 카드 아래 "이 계약이 손해가 되는 경우"'],
   ['수익성(IRR)','원가를 넣으면 고정가 IRR과 목표 IRR을 맞추는 최저 제안가','#mfsIrr','"수익성(IRR)" 상자'],
   ['계약 기간·사업자 유형 비교','3년·5년, 사업자 유형별로 같은 기준 비교','.mfs-detail','아래 "조건별 비교" 탭']];
  let GUIDE_ON=0,guideObs=null;
