@@ -12,17 +12,18 @@
   --accent: var(--cp-red, #df1b36);
   --mint: #eef1f4;
   --soft: #f5f6f7;
-  /* 손익 색상(주황–파랑 발산형): 손실 주황 · 손익분기 이상 옅은 청회 · 목표 달성 파랑.
+  /* 손익 색상: 손실 빨강 · 흑자(손익분기 이상) 옅은 청록 · 목표 달성 청록.
      히트맵은 bg→strong 사이를 금액 크기로 섞는다. 글자 대비는 strong 위에서도 4.5:1 이상. */
-  --negative: #7f2c05;
-  --loss-bg: #fdf1e8;
-  --loss-strong: #f4b388;
-  --nonnegative: #3b4757;
-  --nonnegative-bg: #f6f7f9;
-  --nonnegative-strong: #d3dfec;
-  --target: #0f3864;
-  --target-bg: #dce8f4;
-  --target-strong: #8db3dc;
+  --negative: #8e1c1c;
+  --loss-bg: #fdeceb;
+  --loss-strong: #f1a5a0;
+  --nonnegative: #235b57;
+  --nonnegative-bg: #f0f7f6;
+  --nonnegative-strong: #cde7e3;
+  --target: #0a4844;
+  --target-bg: #d2ece8;
+  --target-strong: #82c6bc;
+  --first-profit: #0f6e66;
   --highlight-col: #f7f8fa;
   font-family: var(--sk-type, Pretendard, system-ui, sans-serif);
   font-size: 16px;
@@ -110,9 +111,11 @@ tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
 .profit-fill.profit-loss { background: var(--loss-bg); }
 .profit-fill.profit-nonnegative { background: var(--nonnegative-bg); }
 .profit-fill.profit-target { background: var(--target-bg); }
-.sensitivity-table .bep-column:not(.profit-fill) { background: var(--highlight-col); }
-.sensitivity-table thead .bep-column { box-shadow: inset 0 -2px var(--deep); }
-.sensitivity-table .bep-pin { border-color: var(--deep); }
+.sensitivity-table .bep-column:not(.profit-fill) { background: var(--nonnegative-bg); }
+.sensitivity-table .bep-column { box-shadow: inset 2px 0 var(--first-profit), inset -2px 0 var(--first-profit); }
+.sensitivity-table thead .bep-column { box-shadow: inset 2px 0 var(--first-profit), inset -2px 0 var(--first-profit), inset 0 3px var(--first-profit); }
+.sensitivity-table tbody tr:last-child .bep-column { box-shadow: inset 2px 0 var(--first-profit), inset -2px 0 var(--first-profit), inset 0 -2px var(--first-profit); }
+.quote-pin.bep-pin { border-color: var(--first-profit); background: var(--first-profit); color: var(--white); }
 .profit-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 0 0 10px; padding: 0; list-style: none; }
 .profit-legend li { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 600; }
 .profit-legend li.profit-fill { background: transparent; color: var(--ink); }
@@ -134,6 +137,9 @@ tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
 .heatmap-table td.profit-fill.profit-loss { background: color-mix(in srgb, var(--loss-strong) calc(var(--heat, 0) * 100%), var(--loss-bg)); }
 .heatmap-table td.profit-fill.profit-nonnegative { background: color-mix(in srgb, var(--nonnegative-strong) calc(var(--heat, 0) * 100%), var(--nonnegative-bg)); }
 .heatmap-table td.profit-fill.profit-target { background: color-mix(in srgb, var(--target-strong) calc(var(--heat, 0) * 100%), var(--target-bg)); }
+.heatmap-table td.heat-first-profit { position: relative; }
+.heatmap-table td.heat-first-profit::before { content: ""; position: absolute; inset-block: -1px; inset-inline-start: -1px; width: 3px; background: var(--first-profit); }
+.profit-legend .profit-legend-line::before { content: ""; width: 3px; height: 14px; background: var(--first-profit); }
 .heatmap-table .heat-current { box-shadow: inset 1px 0 var(--deep), inset -1px 0 var(--deep); font-weight: 700; }
 
 .equations { margin-top: 8px; }

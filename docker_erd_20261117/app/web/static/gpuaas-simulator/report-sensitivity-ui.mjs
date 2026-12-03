@@ -53,7 +53,7 @@ export function mountReportSensitivity(host, imported, restoreDetails) {
   const stylesheet = document.createElement("link");
   stylesheet.rel = "stylesheet";
   stylesheet.href = new URL(
-    "./report-sensitivity.css?v=report-palette-ob",
+    "./report-sensitivity.css?v=report-palette-teal",
     import.meta.url,
   ).href;
   let basis = normalizeReportBasis(imported);
@@ -119,6 +119,7 @@ export function mountReportSensitivity(host, imported, restoreDetails) {
           <li class="profit-fill profit-loss">영업손실</li>
           <li id="nonnegativeLegend" class="profit-fill profit-nonnegative">손익분기 이상</li>
           <li id="targetLegend" class="profit-fill profit-target" hidden></li>
+          <li class="profit-legend-line">첫 흑자 칸</li>
           <li class="profit-legend-note">색이 진할수록 손익 금액이 큽니다</li>
         </ul>
         <div class="table-scroll" tabindex="0" role="region" aria-label="임대단가와 가동률별 연간 영업이익">
@@ -350,6 +351,13 @@ export function mountReportSensitivity(host, imported, restoreDetails) {
             .map((value, columnIndex) => {
               const point = heatPoints[rowIndex][columnIndex];
               const { profit, margin } = point;
+              // 행에서 손실→흑자로 바뀌는 첫 칸에 손익분기 경계선을 그린다.
+              const firstProfit =
+                profit >= 0 &&
+                columnIndex > 0 &&
+                heatPoints[rowIndex][columnIndex - 1].profit < 0
+                  ? " heat-first-profit"
+                  : "";
               const formatted = amount(profit);
               const sign = profit > 0 && !formatted.startsWith("+") ? "+" : "";
               const status = profitLabel(point, hasTarget);
@@ -357,7 +365,7 @@ export function mountReportSensitivity(host, imported, restoreDetails) {
                 margin === null
                   ? status
                   : `영업이익률 ${rateLabel(margin)} · ${status}`;
-              return `<td class="profit-fill ${profitTone(point)}${current(value)}" style="--heat:${heat(profit)}" title="${detail}">${sign}${formatted}</td>`;
+              return `<td class="profit-fill ${profitTone(point)}${current(value)}${firstProfit}" style="--heat:${heat(profit)}" title="${detail}">${sign}${formatted}</td>`;
             })
             .join("")}</tr>`,
       )
