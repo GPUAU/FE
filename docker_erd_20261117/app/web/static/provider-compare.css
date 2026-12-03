@@ -1,6 +1,6 @@
 /* 사업자 비교: 보고서형 정리. 둥근 타일·상자·색 배경 대신 얇은 선과 표로 보여 준다.
  * 이 화면(.rw-pair-page)에만 적용한다. 다른 화면의 같은 부품은 그대로 둔다. */
-html body.workspace-sidebar .cp-page.rw-pair-page{--pc-ink:#202124;--pc-ink2:#555d68;--pc-muted:#747980;--pc-line:#dde0e4;--pc-a:#e5233c;--pc-b:#546b8d}
+html body.workspace-sidebar .cp-page.rw-pair-page{--pc-ink:#202124;--pc-ink2:#555d68;--pc-muted:#747980;--pc-line:#dde0e4;--pc-a:#fb4a1e;--pc-b:#15c89a}
 
 /* GPU 모델: 가운데 정렬 타일 → 왼쪽 정렬 밑줄 탭 */
 html body.workspace-sidebar .cp-page.rw-pair-page .cp-model-tabs{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:0 28px;margin:8px 0 32px;border-bottom:1px solid var(--pc-line)}
@@ -43,7 +43,7 @@ html body.workspace-sidebar .cp-page.rw-pair-page .rw-spec-table thead th:nth-ch
 html body.workspace-sidebar .cp-page.rw-pair-page .rw-spec-table thead th:nth-child(3)::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;background:var(--pc-a)}
 html body.workspace-sidebar .cp-page.rw-pair-page .rw-spec-table thead th:nth-child(3)::before{background:var(--pc-b)}
 html body.workspace-sidebar .cp-page.rw-pair-page .rw-spec-table tr[data-diff] td{font-weight:600}
-html body.workspace-sidebar .cp-page.rw-pair-page .rw-diff{margin-left:8px;font-size:11.5px;color:var(--pc-a)}
+html body.workspace-sidebar .cp-page.rw-pair-page .rw-diff{margin-left:8px;font-size:11.5px;color:#df1b36}
 
 @media(max-width:760px){
   html body.workspace-sidebar .cp-page.rw-pair-page .rw-pair-card,
