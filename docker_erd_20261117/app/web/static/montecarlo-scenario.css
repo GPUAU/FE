@@ -403,3 +403,39 @@
 /* 가격 인하 상황 안내: 신모델 출시로 구모델 가격이 내려가는 상황임을 연회색으로 설명 */
 #v-forecast .mfs-preset-note{margin:10px 0 6px;font-size:12px;line-height:1.5;color:#8a94a3;font-weight:400}
 #v-forecast .mfs-preset-note b{font-weight:600;color:#8a94a3;margin-right:4px}
+/* 사용 방법 둘러보기 (첫 방문 시 자동, '사용 방법 보기'로 다시 열기) */
+#v-forecast .mft-open{margin-left:10px;padding:0;border:0;background:none;font:inherit;font-size:13px;color:#e4002b;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.mft{position:fixed;inset:0;z-index:2000}
+.mft.is-center{background:rgba(17,22,29,.55)}
+.mft-spot{position:fixed;border:2px solid #e4002b;box-shadow:0 0 0 200vmax rgba(17,22,29,.55);transition:all .25s ease;pointer-events:none}
+.mft-card{position:fixed;background:#fff;padding:18px 20px 16px;box-shadow:0 12px 32px rgba(0,0,0,.22);border-top:3px solid #e4002b;transition:top .25s ease,left .25s ease;font-family:inherit;color:#11161d}
+.mft-step{font-size:12px;color:#8a94a3;margin-bottom:6px}
+.mft-card h3{margin:10px 0 6px;font-size:17px;font-weight:700}
+.mft-card p{margin:0;font-size:13.5px;line-height:1.6;color:#3a4350}
+.mft-card p b{color:#11161d}
+.mft-actions{display:flex;justify-content:space-between;align-items:center;margin-top:16px}
+.mft-actions span{display:flex;gap:6px}
+.mft-actions button{font:inherit;font-size:13px;padding:8px 14px;border:1px solid #d5dae1;background:#fff;color:#3a4350;cursor:pointer}
+.mft-actions .mft-skip{border:0;padding:8px 0;color:#8a94a3;text-decoration:underline;text-underline-offset:3px}
+.mft-actions .mft-next{background:#e4002b;border-color:#e4002b;color:#fff;font-weight:600}
+.mft-art{display:block;width:100%;height:auto;background:#f5f6f8}
+.mft-art .ax{stroke:#d5dae1;stroke-width:1}
+.mft-art .band{fill:#fbe3e8}
+.mft-art .hist{fill:none;stroke:#8a94a3;stroke-width:2}
+.mft-art .mid{fill:none;stroke:#e4002b;stroke-width:2.5}
+.mft-art .fixed{stroke:#11161d;stroke-width:2;stroke-dasharray:6 4}
+.mft-art .lab{font-size:11px;fill:#3a4350}
+.mft-art .lab.c{text-anchor:middle}.mft-art .lab.mute{fill:#8a94a3}.mft-art .lab.w{fill:#fff;font-size:10px}
+.mft-art .chip{fill:#fff;stroke:#d5dae1}.mft-art .chip.on{fill:#fdf0f2;stroke:#e4002b}
+.mft-art .tag{fill:#e4002b}.mft-art .tick{stroke:#e4002b;stroke-dasharray:3 3}
+.mft-art .fan{fill:none;stroke:#e4002b;stroke-opacity:.35;stroke-width:1.5;stroke-dasharray:420;stroke-dashoffset:420;animation:mftDraw 1.2s ease forwards}
+.mft-art .bar{fill:#eef0f3}.mft-art .barfill{fill:#fbe3e8;transform-origin:20px 45px;animation:mftGrow 1s ease forwards}
+.mft-art .pin{fill:#e4002b;animation:mftPin 1s ease forwards}
+.mft-art .draw{stroke-dasharray:420;stroke-dashoffset:420;animation:mftDraw 1.4s ease forwards}
+.mft-art .draw2{stroke-dashoffset:0;opacity:0;animation:mftFade .6s ease 1s forwards}
+.mft-art .type{animation:mftFade .8s ease .3s both}
+@keyframes mftDraw{to{stroke-dashoffset:0}}
+@keyframes mftFade{from{opacity:0}to{opacity:1}}
+@keyframes mftGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes mftPin{from{transform:translateX(200px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.mft-art *{animation:none!important;stroke-dashoffset:0!important;opacity:1!important}.mft-spot,.mft-card{transition:none}}
