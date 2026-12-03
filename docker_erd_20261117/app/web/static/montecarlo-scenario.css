@@ -439,3 +439,7 @@
 @keyframes mftGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes mftPin{from{transform:translateX(-200px);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.mft-art *{animation:none!important;stroke-dashoffset:0!important;opacity:1!important}.mft-spot,.mft-card{transition:none}}
+
+.mft-card .mft-q{display:block;margin-top:8px}
+.mft-card .mft-q b{display:block;font-size:13.5px;color:#11161d}
+.mft-card .mft-q small{display:block;font-size:12.5px;line-height:1.55;color:#5b6573;margin-top:2px}
