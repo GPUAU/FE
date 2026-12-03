@@ -362,8 +362,8 @@
 #v-forecast .review-price input { display: block; width: 100%; height: 42px; box-sizing: border-box; margin-top: 8px; padding: 0 12px; border: 1px solid #c5ccd6; border-radius: 0; font: inherit; font-variant-numeric: tabular-nums; }
 #v-forecast .review-fields #mfsRun { margin: 0; width: auto; min-height: 42px; height: 42px; padding: 0 18px; white-space: nowrap; font-size: 14px; }
 #v-forecast .review-extras {
-  --settings-line: #dce1e8;
-  --settings-accent: #c91e40;
+  --settings-line: #dedede;
+  --settings-accent: #c81037;
   margin-top: 16px;
   padding-top: 18px;
   border-top: 1px solid var(--mf-line);
@@ -377,10 +377,10 @@
   gap: 1px 12px;
   align-items: center;
   padding: 12px 16px;
-  background: #f5f6f8;
-  color: #303947;
+  background: #fff;
+  color: #242424;
   border: 1px solid var(--settings-line);
-  border-radius: 7px;
+  border-radius: 0;
   cursor: pointer;
   font-size: 14px;
   font-weight: 650;
@@ -406,34 +406,34 @@
 }
 #v-forecast .review-extras summary span {
   grid-column: 2;
-  font-size: 12px; font-weight: 400; color: #596574;
+  font-size: 12px; font-weight: 400; color: #606060;
 }
-#v-forecast .review-extras summary:hover { border-color: #aab3bf; }
-#v-forecast .review-extras details[open] > summary { color: var(--settings-accent); background: #fff4f5; border-color: #e8aabb; }
+#v-forecast .review-extras summary:hover { border-color: #999; }
+#v-forecast .review-extras details[open] > summary { color: var(--settings-accent); border-color: var(--settings-accent); }
 #v-forecast .review-extras details[open] > summary::after { transform: rotate(225deg); }
 #v-forecast .review-extras :is(summary,input,select):focus-visible { outline: 2px solid var(--settings-accent); outline-offset: 2px; }
 #v-forecast .review-extras .assumption-panel {
   display: grid; gap: 16px; align-items: start;
   margin: 0; padding: clamp(14px,2vw,24px);
-  border: 1px solid var(--settings-line); border-radius: 8px;
-  background: #f6f7f9;
+  border: 1px solid var(--settings-line); border-radius: 0;
+  background: #fff;
 }
-#v-forecast .assumption-panel label { color: #465160; font-size: 13px; font-weight: 500; }
+#v-forecast .assumption-panel label { color: #444; font-size: 13px; font-weight: 500; }
 #v-forecast .assumption-panel :is(input,select) {
   box-sizing: border-box; width: 100%; min-width: 0; min-height: 42px;
-  border: 1px solid #c8d0da; border-radius: 5px; background-color: white;
+  border: 1px solid #bfbfbf; border-radius: 0; background-color: white;
   padding: 8px 10px; font-size: 14px; font-variant-numeric: tabular-nums;
 }
-#v-forecast .assumption-panel :is(small,.mfs-help) { margin: 0; color: #566272; font-size: 12px; font-weight: 400; line-height: 1.65; }
-#v-forecast .assumption-panel .mfs-help-box { padding: 10px 14px; background: #eaf0f4; border-radius: 5px; }
+#v-forecast .assumption-panel :is(small,.mfs-help) { margin: 0; color: #595959; font-size: 12px; font-weight: 400; line-height: 1.65; }
+#v-forecast .assumption-panel .mfs-help-box { padding: 10px 14px; background: #fff; border-radius: 0; }
 #v-forecast .assumption-group {
   min-width: 0; display: grid; align-content: start; gap: 12px;
   padding: clamp(14px,1.5vw,22px);
-  background: white; border: 1px solid var(--settings-line); border-radius: 6px;
+  background: white; border: 1px solid var(--settings-line); border-radius: 0;
 }
-#v-forecast .assumption-group .mfs-lab { margin: 0; font-size: 12px; font-weight: 400; color: #596574; }
-#v-forecast .assumption-group .mfs-lab b { color: #202b3a; font-size: 16px; font-weight: 650; }
-#v-forecast .assumption-group .mfs-none { border-top: 1px solid #e5e9ed; padding-top: 12px; }
+#v-forecast .assumption-group .mfs-lab { margin: 0; font-size: 12px; font-weight: 400; color: #606060; }
+#v-forecast .assumption-group .mfs-lab b { color: #222; font-size: 16px; font-weight: 650; }
+#v-forecast .assumption-group .mfs-none { border-top: 1px solid var(--settings-line); padding-top: 12px; }
 #v-forecast .assumption-market > :is(.mfs-help,.mfs-help-box),
 #v-forecast .assumption-irr > :is(.mfc-pair,small,button) { grid-column: 1 / -1; }
 @container contract (min-width: 740px) {
