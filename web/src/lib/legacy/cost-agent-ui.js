@@ -698,6 +698,72 @@ export function renderFindings(s) {
   </section>`;
 }
 
+
+// ------------------------------------------------------------------ 에이전트 검토 기록
+// 단계 순서로 묶어 '한 줄 결론'과 펼쳐 보는 근거를 둔다. 에이전트가 한 일과 담당자가 확인·수정한 일을 나눠 적는다.
+const STEP_LEVEL_LABEL = { high: '재검토', mid: '확인 필요', note: '참고' };
+
+/** 담당자가 이 단계에서 한 일: 답변 · 가정값 수정(문서 값 → 고친 값) · 누락 칸 확인 · 승인 검토 진행 사유. */
+export function humanActions(s, key) {
+  const out = [];
+  for (const e of s?.events || []) if (e.step === key && e.kind === 'answer' && e.message) out.push({ kind: 'answer', text: e.message });
+  if (key === 'ASSUMPTIONS') {
+    for (const [cell, o] of Object.entries(sheetOverrides(s))) {
+      const from = o.from.value == null || o.from.value === '' ? '빈칸' : cellValue(o.from);
+      out.push({ kind: 'edit', html: `${esc(CELL_LABEL[cell] || cell)} <s>${from}</s> → <b>${changedValue(o)}</b>` });
+    }
+  }
+  if (key === 'MISSING') {
+    for (const cell of Object.keys(s?.sheet_answers || {})) {
+      if (s.sheet?.cells?.[cell] || CELL_LABEL[cell]) out.push({ kind: 'confirm', text: `${CELL_LABEL[cell] || cell} 확인` });
+    }
+  }
+  if (key === 'REVIEW') {
+    for (const f of s?.approval?.findings || []) if (shownReason(f)) out.push({ kind: 'reason', text: `${f.message} — 진행 사유: ${f.reason}` });
+  }
+  return out;
+}
+
+const HUMAN_LABEL = { answer: '답변', edit: '수정', confirm: '확인', reason: '진행 사유' };
+
+export function renderReviewLog(s) {
+  const board = (s?.board || []).filter(b => b.status !== 'PENDING');
+  const summary = (s?.summary || []).map(l => { const t = summaryTone(l, s); return `<li${t ? ` data-tone="${t}"` : ''}>${esc(l)}</li>`; }).join('');
+  if (!board.length && !summary) return '';
+  const rows = board.map((b, i) => {
+    const level = stepLevel(b, s) || '';
+    const agent = [
+      ...(b.key === 'REVIEW' ? [] : (b.details || []).filter(Boolean).map(t => ({ label: '근거', text: t }))),
+      ...(s.events || []).filter(e => e.step === b.key && e.kind !== 'answer' && e.message).map(e => ({ label: KIND_LABEL[e.kind] || e.kind, text: e.message, warn: e.kind === 'warn' }))
+    ];
+    const people = humanActions(s, b.key);
+    const edits = people.filter(p => p.kind === 'edit').length;
+    const badges = [
+      level ? `<span class="ca-log-level" data-level="${level}">${STEP_LEVEL_LABEL[level] || ''}</span>` : '',
+      edits ? `<span class="ca-log-human" data-kind="edit">담당자 수정 ${edits}</span>` : '',
+      people.length - edits ? `<span class="ca-log-human">담당자 확인 ${people.length - edits}</span>` : ''
+    ].join('');
+    const empty = !agent.length && !people.length;
+    return `<li class="ca-log-step" data-level="${level}">
+      <details${empty ? ' class="is-empty"' : ''}><summary>
+        <span class="ca-log-no">${String(i + 1).padStart(2, '0')}</span>
+        <span class="ca-log-title"><b>${esc(b.title || STEP_TITLES[b.key] || b.key)}</b><span>${esc(b.summary || (b.status === 'ERROR' ? '중단됨' : '완료'))}</span></span>
+        <span class="ca-log-badges">${badges}</span>
+      </summary>
+      ${empty ? '' : `<div class="ca-log-body">
+        ${agent.length ? `<div class="ca-log-col"><p class="ca-log-who">에이전트</p><ul>${agent.map(a => `<li${a.warn ? ' data-tone="warn"' : ''}><em>${esc(a.label)}</em><span>${esc(a.text)}</span></li>`).join('')}</ul></div>` : ''}
+        ${people.length ? `<div class="ca-log-col" data-who="human"><p class="ca-log-who">담당자</p><ul>${people.map(p => `<li data-kind="${p.kind}"><em>${HUMAN_LABEL[p.kind]}</em><span>${p.html || esc(p.text)}</span></li>`).join('')}</ul></div>` : ''}
+      </div>`}</details></li>`;
+  }).join('');
+  const edited = board.reduce((n, b) => n + humanActions(s, b.key).length, 0);
+  return `<section class="ca-review-log" aria-labelledby="caReviewLogTitle">
+    <div class="ca-log-head"><h4 id="caReviewLogTitle">에이전트 검토 기록</h4>
+      <p>단계별 결론과 근거 · 에이전트가 정한 값과 담당자가 확인·수정한 값을 나눠 적었습니다.${edited ? ` 담당자 기록 ${edited}건.` : ''}</p></div>
+    ${rows ? `<ol class="ca-log-steps">${rows}</ol>` : ''}
+    ${summary ? `<details class="ca-summary"><summary>에이전트 판단 요약 <small>${(s.summary || []).length}줄</small></summary><ul class="ca-summary-list">${summary}</ul></details>` : ''}
+  </section>`;
+}
+
 const num = v => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 /** 화면에 찍는 달러는 센트 단위로 먼저 반올림한다. 차이는 반올림한 값끼리 빼서, 찍힌 숫자끼리 항상 맞게 한다. */
 const cents = v => (v == null ? null : Math.round(v * 100) / 100);
@@ -804,7 +870,6 @@ export function renderResult(s) {
   const util = num(a.utilization) ?? num(r.appliedAssumptions?.utilization);
   const basis = [a.model_name ? `${a.model_name}${a.gpu_count ? ` ${a.gpu_count}장` : ''}` : '', util != null ? `가동률 ${Math.round(util * 100)}%` : '',
   ].filter(Boolean).join(' · ');  // 환율은 아래 '환율 기준'에 출처와 함께 적는다
-  const summary = (s.summary || []).map(l => { const t = summaryTone(l, s); return `<li${t ? ` data-tone="${t}"` : ''}>${esc(l)}</li>`; }).join('');
   return `<div class="ca-card ca-result">
     <header class="ca-result-head">
       <div class="ca-head-top">
@@ -826,14 +891,29 @@ export function renderResult(s) {
     ${renderPricing(s)}
     <h4>시장에서의 위치</h4>${renderMarket(s.market)}
     ${renderSheet(s)}
-    ${summary ? `<details class="ca-summary"><summary>에이전트 판단 기록 <small>${(s.summary || []).length}줄</small></summary><ul class="ca-summary-list">${summary}</ul></details>` : ''}
+    ${renderReviewLog(s)}
     <div class="ca-actions">
       ${s.report_ready && s.approval ? `<a class="ca-btn ca-btn-primary" href="${reportPdfUrl(s.id)}" target="_blank" rel="noopener">승인 보고서 PDF 저장</a>` : ''}
       ${s.report_ready ? `<a class="ca-btn ${s.approval ? 'ca-btn-ghost' : 'ca-btn-primary'}" href="${reportUrl(s.id)}" download>견적 근거서 엑셀 다운로드</a>` : ''}
-      ${reportBasis(s) ? '<button type="button" class="ca-btn ca-btn-ghost" data-ca-send>제안가 × 수익성 분석 보기</button>' : ''}
       <button type="button" class="ca-btn ca-btn-text" data-ca-reset>${resetLabel(s)}</button>
     </div>
+    ${reportBasis(s) ? renderNextStep() : ''}
   </div>`;
+}
+
+// 결과 다음 흐름: 청구서 분석(완료) → 제안가 × 수익성 분석 → 장기계약 시뮬레이션
+export const COST_FLOW = ['청구서 분석', '제안가 × 수익성 분석', '장기계약 시뮬레이션'];
+export function renderNextStep() {
+  const steps = COST_FLOW.map((name, i) => `<li${i === 0 ? ' class="is-done"' : i === 1 ? ' class="is-next" aria-current="step"' : ''}><b>${i === 0 ? '✓' : i + 1}</b>${esc(name)}</li>`).join('');
+  return `<section class="ca-next" aria-labelledby="caNextTitle">
+    <ol class="ca-flow" aria-label="검토 흐름">${steps}</ol>
+    <div class="ca-next-body">
+      <div><p class="ca-eyebrow">다음 단계</p>
+        <h4 id="caNextTitle">제안가 × 수익성 분석</h4>
+        <p class="ca-desc">온디맨드·3년·5년 계약가로 가동률별 손익(표·히트맵)을 확인하고, 고른 계약가로 장기계약 시뮬레이션까지 이어서 검토합니다.</p></div>
+      <button type="button" class="ca-btn ca-btn-next" data-ca-send>수익성 분석으로 이어서 검토 <span aria-hidden="true">→</span></button>
+    </div>
+  </section>`;
 }
 
 // ------------------------------------------------------------------ 확인된 내용 (오른쪽)

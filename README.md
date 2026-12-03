@@ -13,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-화면: http://127.0.0.1:5173/ (예: `/#/cost`, `/#/forecast`).
+화면: http://127.0.0.1:5173/ (예: `/#/cost`, `/#/cost/forecast`).
 개발 서버는 `/api/v1`을 Spring(`GPU_SPRING_BASE_URL`, 기본 `http://127.0.0.1:18092`), `/agent`를 원가 에이전트(`GPU_COST_AGENT_URL`, 기본 `18096`), `/query`를 가격 질의 에이전트(`GPU_QUERY_AGENT_URL`, 기본 `18097`)로 넘깁니다.
 
 ```sh

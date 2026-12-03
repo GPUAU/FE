@@ -1,11 +1,11 @@
 <script setup>
-// 원가·제안가 (#/cost, #/cost/simulation). 기존 cost-workspace.js 의 탭 틀을 템플릿으로 옮기고,
+// 원가·제안가 (#/cost, #/cost/simulation, #/cost/forecast). 기존 cost-workspace.js 의 탭 틀을 템플릿으로 옮기고,
 // 각 탭의 본문은 기존 모듈을 옮긴 lib/legacy/*.js 가 그린다 (템플릿으로 다시 쓴 것이 아니라 감싼 것).
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '../api/client.js';
 import { acceptCost, invalidateCost } from '../stores/quote.js';
-import { costReport, saveCostReport } from '../stores/cost-report.js';
+import { costReport, saveContractHandoff, saveCostReport, takeContractHandoff } from '../stores/cost-report.js';
 
 const PAGES = {
   agent: {
@@ -18,15 +18,21 @@ const PAGES = {
     description: '청구서 보고서의 제안가로 과금 가동률별 손익을 확인합니다.',
     hostId: 'reportSensitivityHost', loading: '민감도와 히트맵을 불러오고 있습니다.',
   },
+  forecast: {
+    pageClass: 'forecast-page', label: '장기계약 검토', title: '장기계약 ·', emphasis: '가격 변동 시뮬레이션',
+    description: '계약 기간 동안 시장 단가가 움직이는 범위에서 제안가가 어느 수준인지 확인합니다.',
+    hostId: 'costForecastHost', loading: '장기계약 시뮬레이션을 불러오고 있습니다.',
+  },
 };
 const TABS = [
   { id: 'agent', title: '청구서 분석', href: '#/cost' },
   { id: 'simulation', title: '제안가 × 수익성 분석', href: '#/cost/simulation' },
+  { id: 'forecast', title: '장기계약 시뮬레이션', href: '#/cost/forecast' },
 ];
 
 const route = useRoute();
 const router = useRouter();
-const tab = route.name === 'cost-simulation' ? 'simulation' : 'agent';
+const tab = { 'cost-simulation': 'simulation', 'cost-forecast': 'forecast' }[route.name] || 'agent';
 const page = computed(() => PAGES[tab]);
 const host = ref(null);
 // 탭을 바꾸거나 화면을 떠나면 늦게 도착한 응답이 화면을 덮어쓰지 않게 한다 (기존 revision 검사)
@@ -82,6 +88,11 @@ async function renderSimulation(el) {
       const sessionId = reportSessionIdFromLink(link, location.origin);
       if (!sessionId) throw new Error('이 사이트의 보고서 PDF 또는 엑셀 링크를 입력해 주세요.');
       return restoreDetails(sessionId);
+    }, {
+      onSimulate(handoff) {
+        saveContractHandoff(handoff);
+        router.push('/cost/forecast');
+      },
     });
   } catch (error) {
     if (!alive) return;
@@ -89,8 +100,19 @@ async function renderSimulation(el) {
   }
 }
 
-onMounted(() => (tab === 'simulation' ? renderSimulation : renderAgent)(host.value));
-onBeforeUnmount(() => { alive = false; });
+// 장기계약 시뮬레이션 (기존 montecarlo-scenario.js 를 옮긴 모듈). 기존처럼 #v-forecast 영역을 이 탭 안에 둔다.
+let forecastModule = null;
+async function renderForecast() {
+  forecastModule = await import('../lib/legacy/contract-scenario.js');
+  if (!alive) return;
+  const handoff = takeContractHandoff();
+  if (handoff) forecastModule.apply(handoff);
+  forecastModule.render(forecastView.value);
+}
+
+const forecastView = ref(null);
+onMounted(() => ({ simulation: renderSimulation, forecast: renderForecast }[tab] || renderAgent)(host.value));
+onBeforeUnmount(() => { alive = false; forecastModule?.unmount(); });
 </script>
 
 <template>
@@ -108,7 +130,8 @@ onBeforeUnmount(() => { alive = false; });
           </a>
         </div>
       </nav>
-      <div :id="page.hostId" ref="host"><p role="status">{{ page.loading }}</p></div>
+      <div v-if="tab === 'forecast'" :id="page.hostId"><section id="v-forecast" ref="forecastView" class="view"></section></div>
+      <div v-else :id="page.hostId" ref="host"><p role="status">{{ page.loading }}</p></div>
     </div>
   </section>
 </template>

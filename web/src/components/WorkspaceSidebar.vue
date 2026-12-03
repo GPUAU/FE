@@ -6,7 +6,7 @@ import { menuState, closeMenu } from '../stores/menu.js';
 
 const groups = [
   { name: '시세 분석', icon: 'bar-chart-line', items: [['catalog', 'GPU 탐색·가격 비교'], ['dashboard', '사업자 비교'], ['trend', '가격 이력']] },
-  { name: '원가·견적 분석', icon: 'calculator', items: [['cost', '원가·제안가'], ['discounts', '계약 할인·견적'], ['forecast', '장기계약 시뮬레이션']] },
+  { name: '원가·견적 분석', icon: 'calculator', items: [['cost', '원가·제안가'], ['discounts', '계약 할인·견적']] },
 ];
 const route = useRoute();
 const open = reactive(groups.map((_, index) => index === 0));

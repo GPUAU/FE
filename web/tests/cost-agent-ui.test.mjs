@@ -33,7 +33,12 @@ test('the completed report exposes the sensitivity review action', () => {
     simulation: { candidatePrice: '4.125', hourlyCost: '3', annualCost: '50000',
       appliedAssumptions: { gpuCount: 8, utilization: '0.75' } }
   };
-  assert.match(renderResult(completed), /data-ca-send>제안가 × 수익성 분석 보기/);
+  const html = renderResult(completed);
+  assert.match(html, /data-ca-send>수익성 분석으로 이어서 검토/);
+  // 다음 흐름이 보인다: 청구서 분석(완료) → 제안가 × 수익성 분석(다음) → 장기계약 시뮬레이션
+  assert.match(html, /<ol class="ca-flow"[^>]*><li class="is-done"><b>✓<\/b>청구서 분석<\/li><li class="is-next" aria-current="step"><b>2<\/b>제안가 × 수익성 분석<\/li><li><b>3<\/b>장기계약 시뮬레이션<\/li><\/ol>/);
+  assert.ok(html.indexOf('data-ca-reset') < html.indexOf('ca-next'), '산출물·새로 시작 버튼 다음에 다음 단계 블록');
+  assert.doesNotMatch(renderResult({ ...completed, report_ready: false }), /ca-next/);
   assert.doesNotMatch(renderResult({ ...completed, report_ready: false }), /data-ca-send/);
   assert.doesNotMatch(renderResult({ ...completed, simulation: { candidatePrice: '4.125' } }), /data-ca-send/);
 });
@@ -659,4 +664,37 @@ test('a step reopened from review says why and what to change', () => {
       meta: { kind: 'note', message: '3년가 손익분기', fix_step: '기간별 가격', todo: '할인율을 낮추세요' } }] };
   const html = renderQuestion(q, {});
   assert.ok(html.includes('class="ca-rv-todo"') && html.includes("'기간별 가격'에서: 할인율을 낮추세요") && /ca-rv-todo"[^>]*hidden/.test(html));
+});
+
+import { humanActions, renderReviewLog } from '../src/lib/legacy/cost-agent-ui.js';
+
+test('review log groups agent work by step and separates what the reviewer confirmed or changed', () => {
+  const s = {
+    board: [
+      { key: 'ANALYZE', title: '청구서 분석', status: 'DONE', summary: '총액 대조 일치', details: ['합계 일치'] },
+      { key: 'MISSING', title: '누락 확인', status: 'DONE', summary: '운영비 확인', details: [] },
+      { key: 'ASSUMPTIONS', title: '가정값 확인', status: 'DONE', summary: '', details: [] },
+      { key: 'REVIEW', title: '승인 검토', status: 'DONE', summary: '조건부', details: ['숨김'] },
+      { key: 'REPORT', title: '견적 근거서', status: 'PENDING', summary: '', details: [] },
+    ],
+    events: [
+      { step: 'ANALYZE', kind: 'tool', message: '표 분류' },
+      { step: 'MISSING', kind: 'answer', message: '연 1.8억 원 <입력>' },
+    ],
+    assumptions: { confirmed: true, gpu_count: 64 },
+    sheet: { cells: { gpu_count: { key: 'gpu_count', value: 32, unit: '장', status: 'filled' } } },
+    approval: { verdict: '조건부', findings: [{ level: '조건부', message: '전력 단가', reason: '별첨 확인' }, { level: '조건부', message: 'x', reason: '참고 확인' }] },
+    summary: ['요약 한 줄'],
+  };
+  assert.deepEqual(humanActions(s, 'MISSING').map(a => a.kind), ['answer']);
+  assert.equal(humanActions(s, 'ASSUMPTIONS')[0].kind, 'edit');
+  assert.match(humanActions(s, 'ASSUMPTIONS')[0].html, /GPU 수 <s>32장<\/s> → <b>64장<\/b>/);
+  assert.deepEqual(humanActions(s, 'REVIEW').map(a => a.text), ['전력 단가 — 진행 사유: 별첨 확인']);  // 자동 '참고 확인'은 뺀다
+  const html = renderReviewLog(s);
+  assert.equal((html.match(/class="ca-log-step"/g) || []).length, 4);  // 대기 단계는 넣지 않는다
+  assert.match(html, /담당자 수정 1/);
+  assert.match(html, /연 1\.8억 원 &lt;입력&gt;/);  // 답변은 이스케이프
+  assert.doesNotMatch(html, /숨김/);  // 승인 검토의 details는 위쪽 확인할 점 표와 겹치므로 뺀다
+  assert.match(html, /에이전트 판단 요약/);
+  assert.equal(renderReviewLog({}), '');
 });

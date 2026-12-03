@@ -10,11 +10,13 @@ export const routes = [
   { path: '/trend', name: 'trend', component: () => import('./views/TrendView.vue'), meta: { body: ['research-catalog', 'research-trend'] } },
   { path: '/cost', name: 'cost', component: () => import('./views/CostView.vue'), meta: { body: ['cost-workbench', 'invoice-analysis'] } },
   { path: '/cost/simulation', name: 'cost-simulation', component: () => import('./views/CostView.vue'), meta: { body: ['cost-workbench', 'lease-simulation'] } },
+  { path: '/cost/forecast', name: 'cost-forecast', component: () => import('./views/CostView.vue'), meta: { body: ['cost-workbench', 'contract-forecast', 'lease-simulation'] } },
   // 예전 원가 탭 주소 (#cost/manual, #cost/datacenter) 는 같은 검토 화면으로 연결한다
   { path: '/cost/:old(manual|datacenter)', redirect: '/cost/simulation' },
   { path: '/cost/:rest(.*)*', redirect: '/cost' },
   { path: '/discounts', name: 'discounts', component: () => import('./views/DiscountsView.vue'), meta: { body: ['research-catalog'], market: false } },
-  { path: '/forecast', name: 'forecast', component: () => import('./views/ForecastView.vue'), meta: { band: ['장기계약 가격 검토', '장기계약 가격 변동 시뮬레이션', '계약 기간 중 시장 단가 변동 범위에서 제안가가 어느 수준인지 확인합니다.'] } },
+  // 장기계약 시뮬레이션은 원가·제안가의 탭으로 옮겨졌다 (기존 cost-workspace.js 와 같음)
+  { path: '/forecast', redirect: '/cost/forecast' },
   { path: '/agent', name: 'agent', component: () => import('./views/AgentView.vue'), meta: { market: false, band: ['AI 질의', 'Pricing Copilot', 'GPU 가격과 상품 조건을 질문하고 출처를 확인합니다.'] } },
   // 예전 메뉴 주소
   { path: '/qa', redirect: '/trend' },
