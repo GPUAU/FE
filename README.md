@@ -1,9 +1,28 @@
-# GPUAU FE — Spring 연동 작업본
+# GPUAU FE
 
-HTML·JavaScript·Chart.js 프론트와 PM 몬테카를로 프로토타입 연동 코드입니다.
-작업 브랜치: `feat/frontend-integration-20261119`. main 병합 전 작업본입니다.
+GPU 클라우드 가격 비교 화면입니다. 화면은 Vue 3 앱(`web/`)이고, 기존 HTML·JavaScript 사이트(`docker_erd_20261117/app/web/static/`)는 배포에서 `/legacy/`로 남겨 두었습니다.
+이전 결과(화면별 방식, API 대응표, 버린 기능)는 `docs/VUE_MIGRATION.md`에 있습니다.
 
-## 실행
+## Vue 앱 실행
+
+Node 20.19 이상.
+
+```sh
+cd web
+npm ci
+npm run dev
+```
+
+화면: http://127.0.0.1:5173/ (예: `/#/cost`, `/#/forecast`).
+개발 서버는 `/api/v1`을 Spring(`GPU_SPRING_BASE_URL`, 기본 `http://127.0.0.1:18092`), `/agent`를 원가 에이전트(`GPU_COST_AGENT_URL`, 기본 `18096`), `/query`를 가격 질의 에이전트(`GPU_QUERY_AGENT_URL`, 기본 `18097`)로 넘깁니다.
+
+```sh
+cd web
+npm test
+npm run build
+```
+
+## 기존 사이트 실행 (비교용)
 
 Python 3.10 이상에서 저장소 루트를 기준으로 실행합니다.
 
@@ -44,6 +63,8 @@ GPU_SPRING_BASE_URL=http://127.0.0.1:18082 GPU_LEGACY_BASE_URL='' GPU_FE_PORT=18
 
 ## 검증
 
+Vue 앱 테스트는 위의 `cd web && npm test`입니다. 아래는 기존 사이트와 몬테카를로 엔진 테스트입니다.
+
 ```sh
 node --test tests/*.test.mjs
 python3 -m unittest discover -s montecarlo/engine -p tests.py
@@ -71,6 +92,6 @@ FE 테스트와 PM 엔진 검증은 각각의 명령으로 실행합니다.
 최종 서버 추천가격이 아닌 사용자 조건 검토입니다. 경쟁 상품의 동일 조건 판정은 연결하지 않았으며,
 PM 예측은 가상 자료입니다. 자세한 전달 규칙과 검증 기록은 `docs/FRONTEND_REVIEW_FLOW.md`를 참고하세요.
 
-## 배포 구조 (nginx + Vue 점진 이전)
+## 배포 구조
 
-배포 이미지는 nginx입니다. 기존 사이트(`docker_erd_20261117/app/web/static`)는 `/`와 `/static/`에서, 새 Vue 앱(`web/`)은 `/app/`에서 서비스하고 `/api/v1`은 Spring BE로 프록시합니다(gzip·캐시 적용). `serve.py`는 로컬 미리보기용으로 그대로 둡니다. 이전 계획과 경로 규칙은 `docs/VUE_MIGRATION.md`를 참고하세요.
+배포 이미지는 nginx입니다. `/`에서 Vue 앱(`web/dist`), `/static/`에서 이미지·글꼴 등 정적 파일, `/legacy/`에서 기존 사이트를 서비스하고 `/api/v1`은 Spring BE, `/agent`와 `/query`는 AI 에이전트로 프록시합니다. `/public-data`는 `/#/trend`로 넘깁니다. 경로 규칙은 `deploy/nginx/default.conf.template`과 `docs/VUE_MIGRATION.md`를 참고하세요.
