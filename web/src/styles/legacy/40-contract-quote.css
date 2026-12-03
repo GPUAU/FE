@@ -1,0 +1,120 @@
+/* Layout only; shared cp-page styles own the research header and controls. */
+html body.workspace-sidebar .cq-page{padding:0 0 40px;margin:0;max-width:none;min-width:0}
+.cq-page .cq-path{display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap;padding:18px 20px;background:#f5f6f7;border-left:2px solid var(--cp-red);margin-bottom:32px;font-size:14px;line-height:1.8;color:var(--cp-muted)}
+.cq-path b{font-weight:400;color:#9298a1}.cq-path strong{color:#303640;font-weight:500}
+.cq-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;align-items:start}
+.cq-panel,.cq-output:has(.cq-comparison){min-width:0;background:#fff;border:1px solid var(--cp-line);border-top:2px solid #282e35;padding:26px 24px}
+.cq-section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:15px;margin-bottom:22px}
+.cq-section-head p{font-size:14px;color:var(--cp-muted);line-height:1.8;margin-top:8px}
+.cq-page .cq-eyebrow{font-size:13px;font-weight:400;color:var(--cp-muted);letter-spacing:.02em;margin:0 0 8px}
+.cq-badge{display:inline-flex;white-space:nowrap;border:1px solid #e0d6da;padding:5px 9px;color:#a9263d;background:#fcf8f9;font-size:12px;font-weight:400}
+.cq-fields{display:grid;grid-template-columns:1fr 1fr;gap:20px 18px}
+.cq-page .cq-fields label{display:flex;flex-direction:column;gap:8px;line-height:1.6;min-width:0}
+html body.workspace-sidebar .cq-page .cq-fields :is(input,select){width:100%;min-width:0;height:46px;border:1px solid #d8dce1;background:#fff;color:#303640;font-size:15px;font-weight:400;padding:10px 12px;border-radius:0}
+.cq-fields small{font-size:13px;color:#72777f;font-weight:400;line-height:1.65}
+.cq-page .cq-source{font-size:13px;line-height:1.8;color:#676e78;border-left:2px solid #bcc1c8;background:#f5f6f7;padding:12px 14px;margin:18px 0 22px;overflow-wrap:anywhere}
+.cq-page [data-import-status]{font-size:14px;line-height:1.7;color:#676e78;margin:12px 0}.cq-page [data-import-status]:empty{display:none}
+.cq-discounts{border:0;border-top:1px solid var(--cp-line);margin:28px 0 24px;padding:18px 0 0;min-width:0}
+.cq-discounts legend{font-size:18px;font-weight:500;color:#303640;padding:0 10px 0 0}
+.cq-discounts>p{font-size:13px;line-height:1.8;color:#72777f;margin:0 0 18px}
+.cq-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.cq-link{font-size:14px;color:#555d68;text-underline-offset:4px}
+html body.workspace-sidebar .cq-page .cq-calculate{background:#db1b36;border-color:#db1b36;color:#fff}
+html body.workspace-sidebar .cq-page .cq-calculate:hover{background:#be1730;border-color:#be1730}
+.cq-output{min-width:0}.cq-empty{background:#f5f6f7;border-top:2px solid #282e35;padding:28px;min-height:300px}
+.cq-empty p{font-size:14px;line-height:1.85;margin-top:14px;color:#737b86}.cq-empty ul{padding-left:19px;margin:20px 0 0;line-height:2;font-size:14px;color:#737b86}
+.cq-assumptions,.cq-market{margin-top:32px;border:1px solid var(--cp-line);border-top:2px solid #282e35;background:#fff;padding:22px 24px}
+.cq-page summary{cursor:pointer;font-weight:500;font-size:17px;color:#303640;line-height:1.6}.cq-assumptions p,.cq-market-note{font-size:14px;color:#72777f;line-height:1.85;margin-top:14px}
+.cq-market summary strong{font-size:20px;font-weight:400}.cq-market summary small{display:block;font-size:13px;font-weight:400;color:#72777f;margin-top:5px}
+.cq-market-note{padding:14px 18px;background:#f5f6f7;border-left:2px solid var(--cp-red);margin:22px 0}
+.cq-page .cq-error{color:#b42318;font-size:14px;line-height:1.7;margin-top:12px}.cq-page [data-export-status]{font-size:14px;margin-top:12px;color:#676e78}
+.cq-page [hidden]{display:none!important}.cq-page .mv-tablebox{max-width:100%;overflow:auto}.cq-market .mv{padding:0}
+@media(max-width:1400px){.cq-layout{grid-template-columns:1fr}.cq-panel,.cq-output:has(.cq-comparison){padding:24px}.cq-fields{grid-template-columns:repeat(3,minmax(0,1fr))}.cq-discounts .cq-fields{grid-template-columns:1fr 1fr}.cq-empty{min-height:0}}
+@media(max-width:760px){.cq-fields{grid-template-columns:1fr 1fr}.cq-page .cq-path{gap:8px 10px;padding:15px}.cq-layout{gap:28px}.cq-panel,.cq-output:has(.cq-comparison),.cq-empty,.cq-assumptions,.cq-market{padding:20px}.cq-section-head{flex-wrap:wrap}}
+@media(max-width:540px){.cq-fields,.cq-discounts .cq-fields{grid-template-columns:1fr}.cq-actions{align-items:stretch}.cq-actions .mv-btn{flex:1 1 auto}}
+
+.cq-page input::placeholder{color:#9298a1;opacity:1;font-weight:400}
+
+.cq-benchmark{margin-top:40px;border-top:2px solid #282e35;padding-top:28px;min-width:0}.cq-benchmark-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:24px}.cq-benchmark-controls label{display:flex;flex-direction:column;gap:8px;font-size:14px;color:#606773}.cq-benchmark-controls select{width:100%;height:46px;border:1px solid #dfe2e7;background:#fff;padding:0 12px;color:#303640;font:inherit}.cq-benchmark-summary{background:#f5f6f7;padding:18px 20px;margin-bottom:20px;font-size:14px;line-height:1.8}.cq-benchmark-summary p{margin:5px 0 0}.cq-benchmark-table{min-width:1050px}.cq-benchmark-table td{vertical-align:top;line-height:1.7}.cq-benchmark-table td span,.cq-benchmark-table td small{display:block}.cq-benchmark-table td small{color:#747b86;font-size:13px}.cq-benchmark-table td:first-child{min-width:210px}.cq-benchmark-table .mv-btn{font-size:13px;margin:6px 0 10px}.cq-market-rate{color:#c31a33}.cq-market-pagination{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:20px;font-size:14px}.cq-market-pagination button:disabled{opacity:.4;cursor:default}@media(max-width:760px){.cq-benchmark-controls{grid-template-columns:1fr}.cq-market-pagination{flex-wrap:wrap}}
+
+/* Let the page scroll through the rows; wide tables can still pan horizontally. */
+.cq-benchmark-table-wrap { max-width:100%; overflow-x:auto; }
+.cq-benchmark-table thead th { background:#f5f6f7; }
+.cq-page .cq-benchmark-footnote {
+  margin:0 0 10px;
+  font-size:12px;
+  line-height:1.65;
+  font-weight:400;
+  color:#687180;
+  overflow-wrap:break-word;
+}
+
+html body.workspace-sidebar .cp-page.cq-page .cq-benchmark-table{width:100%;min-width:900px;table-layout:fixed}html body.workspace-sidebar .cp-page.cq-page .cq-benchmark-table th{width:15%;padding:14px 12px;white-space:normal}html body.workspace-sidebar .cp-page.cq-page .cq-benchmark-table th:first-child{width:23%}html body.workspace-sidebar .cp-page.cq-page .cq-benchmark-table th:nth-child(2){width:17%}html body.workspace-sidebar .cp-page.cq-page .cq-benchmark-table th:last-child{width:15%}html body.workspace-sidebar .cp-page.cq-page .cq-benchmark-table td{padding:18px 12px;font-size:14px;font-weight:400;white-space:normal;overflow-wrap:anywhere}html body.workspace-sidebar .cp-page.cq-page .cq-benchmark-table td:first-child{min-width:0}html body.workspace-sidebar .cp-page.cq-page .cq-benchmark-table .cq-market-rate{color:#c31a33}
+
+.cq-benchmark{scroll-margin-top:95px}.cq-benchmark-jump{margin:18px 0 24px}.cq-benchmark-jump>span{font-size:14px;color:#676e78}
+
+/* Secondary KRW amounts follow the shared display exchange rate. */
+.cq-page .cq-krw { display:block; color:#64748b; font-size:13px; font-weight:400; line-height:1.6; letter-spacing:0; margin-top:5px; font-variant-numeric:tabular-nums; }
+.cq-model-field { min-width:0; }
+.cq-model-field [data-model-custom] { margin-top:12px; }
+
+
+.cq-layout:has(.cq-comparison){align-items:stretch}
+.cq-output:has(.cq-comparison) .cq-assumptions{margin-top:20px;padding:14px 0 0;border:0;border-top:1px solid var(--cp-line)}
+.cq-page .cq-comparison{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;color:#343b46;font-variant-numeric:tabular-nums}
+.cq-comparison :is(th,td){padding:12px 10px;text-align:right;vertical-align:middle;line-height:1.5;white-space:normal;overflow-wrap:anywhere;border:0;border-bottom:1px solid var(--cp-line)}
+.cq-comparison th:first-child{width:29%;text-align:left;color:#606976;font-size:13px;font-weight:400}
+.cq-comparison thead th{background:#f5f6f7;border-top:1px solid #343b46;font-size:17px;font-weight:500}
+.cq-comparison thead small{display:block;font-size:13px;font-weight:400;color:#ad2136}
+.cq-comparison td{font-size:15px;font-weight:500;background:#fff}
+.cq-comparison .cq-estimate td{color:#ad2136;font-size:clamp(17px,1.35vw,22px)}
+.cq-comparison .cq-warning{color:#ad2136}
+.cq-comparison tbody tr:last-child td{font-size:13px}
+.cq-page :is(.cq-fee-note,.cq-fx-note){font-size:12px;color:#687180;line-height:1.6;margin:4px 0 0}
+.cq-page .cq-fee-note{margin-top:12px}
+.cq-result-actions{margin-top:18px}
+.cq-page [data-export-status]:empty{display:none}
+@media(max-width:540px){
+  .cq-output:has(.cq-comparison){padding:18px 12px}
+  .cq-comparison :is(th,td){padding:10px 4px}
+  .cq-comparison td,.cq-comparison .cq-estimate td{font-size:14px}
+  .cq-comparison th:first-child,.cq-page .cq-comparison .cq-krw{font-size:12px}
+}
+
+/* 요금제별 가격 조회: 카드 네 장 대신 계약 기간별 비교표 하나 + 요금제 전체 표 (얇은 선, 무채색) */
+.mv .ct{margin-top:18px;font-variant-numeric:tabular-nums}
+.mv .ct small{display:block;margin-top:2px;font-size:12px;font-weight:400;color:#6b7280;line-height:1.45}
+.mv .ct .ct-muted{color:#8a929c}
+.mv .ct small.ct-krw,.mv .ct .v02-krw{color:#6b7280!important;font-weight:400!important}
+/* 계약 기간별 요약 띠: 가격 관측 기록 요약처럼 네 칸을 세로선으로 잇는다. 가장 싼 계약만 빨간 윗선 */
+.mv .ct-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;border-top:1px solid #202124;border-bottom:1px solid #e3e6ea}
+.mv .ct-cell{position:relative;min-width:0;padding:16px 22px 18px;border-left:1px solid #e3e6ea}
+.mv .ct-cell:first-child{padding-left:0;border-left:0}
+.mv .ct-cell.is-best::before{content:"";position:absolute;top:-2px;left:0;right:0;height:3px;background:#d91f3a}
+.mv .ct-cell:first-child.is-best::before{left:0}
+.mv .ct-cell dt{font-size:13px;color:#4b5563}
+.mv .ct-cell.is-best dt{color:#202124;font-weight:600}
+.mv .ct-cell dd{margin:10px 0 0}
+.mv .ct-cell strong{display:block;font-size:34px;line-height:1.1;font-weight:300;letter-spacing:-.03em;color:#202124}
+.mv .ct-cell strong.ct-none{color:#b5bbc3}
+.mv .ct-cell .ct-line{display:block;margin-top:10px;font-size:13px;color:#4b5563}
+.mv .ct-cell .ct-line .ct-rate{font-size:14px;font-weight:600;color:#202124}
+.mv .ct-cell .ct-line .ct-rate{color:#d91f3a}
+.mv .ct-cell .ct-line small{display:inline;margin-left:6px}
+.mv .ct-cell .ct-plan{display:block;margin-top:12px;font-size:12.5px;color:#6b7280;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv .ct-cell select{display:block;width:100%;margin-top:12px;min-height:32px;padding:4px 24px 4px 0;border:0;border-bottom:1px solid #c9ced4;border-radius:0;background-color:transparent;background-position:right 2px center;font-size:12.5px;color:#4b5563;text-overflow:ellipsis}
+.mv .ct-cell select:hover,.mv .ct-cell select:focus{border-bottom-color:#202124;color:#202124}
+.mv .ct-cell.is-empty dt{color:#8a929c}
+@media(max-width:900px){.mv .ct-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.mv .ct-cell:nth-child(3){padding-left:0;border-left:0}.mv .ct-cell:nth-child(n+3){border-top:1px solid #e3e6ea}}
+/* 계약별 가격 표: 형식·값은 그대로, 줄바꿈과 정렬만 정리 */
+body .cp-page .mv table.ct-orig,body .cp-page.rw-contracts .mv table.ct-orig{table-layout:auto;min-width:1180px}
+body .cp-page .mv table.ct-orig :is(th,td){padding-left:14px;padding-right:14px}
+.mv table.ct-orig td{vertical-align:top}
+html body .cp-page .mv table.ct-orig th{width:auto;white-space:nowrap}
+.mv table.ct-orig td:nth-child(3),.mv table.ct-orig td:nth-child(4){word-break:keep-all}
+html body .cp-page .mv table.ct-orig th:nth-child(4){min-width:210px}
+.mv table.ct-orig td:nth-child(5),.mv table.ct-orig td:nth-child(6),.mv table.ct-orig td:nth-child(7){font-variant-numeric:tabular-nums}
+.mv table.ct-orig td:nth-child(6) span,.mv table.ct-orig td:nth-child(8){white-space:nowrap;font-variant-numeric:tabular-nums}
+.mv table.ct-orig td:nth-child(8) .mv-btn{display:block;width:max-content;margin:8px 0 0}
+html body .cp-page .mv table.ct-orig td>b.mv-saving{color:#d91f3a;font-weight:600}
+html body .cp-page .mv table.ct-orig td>b.mv-saving.is-base{color:#202124}
+html body .cp-page .mv table.ct-orig td>b.mv-saving.is-missing{color:#8a929c;font-weight:500}

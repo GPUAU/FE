@@ -6,7 +6,7 @@ RUN npm ci --no-audit --no-fund
 COPY web/ ./
 RUN npm run build
 
-# 2) nginx: 기존 정적 사이트 + Vue 앱 + /api/v1 프록시 (gzip·캐시)
+# 2) nginx: Vue 앱(/) + 기존 정적 사이트(/legacy/, /static) + /api/v1 프록시 (gzip·캐시)
 #    비루트(uid 101) 이미지. 컨테이너 시작 시 templates/*.template을 envsubst로 conf.d에 쓴다.
 FROM nginxinc/nginx-unprivileged:1.29-alpine
 ENV BACKEND_URL=http://backend.u1-3.svc.cluster.local \
