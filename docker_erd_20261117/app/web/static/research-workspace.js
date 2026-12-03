@@ -95,8 +95,6 @@
  function frame(root,title,accent,desc){root.innerHTML=`<div class="mv cp-page rw-page">${heading(title,accent,desc)}<div class="rw-loading" role="status">저장된 자료를 불러오고 있습니다.</div></div>`;}
  function error(root,e,retry){root.innerHTML=`<div class="mv cp-page rw-page">${heading('자료','조회 실패','연결 상태를 확인한 뒤 다시 시도해 주세요.')}<div class="rw-empty"><p>${mh(e.message)}</p><button class="mv-btn" id="rwRetry">다시 조회</button></div></div>`;root.querySelector('#rwRetry').onclick=retry;}
  function chartCard(id,title,desc){return `<section class="rw-chart-card" aria-labelledby="${id}Title"><div class="cp-results-head"><div><h2 id="${id}Title">${title}</h2><p>${desc}</p></div><span class="rw-muted">USD / GPU·시간</span></div><div class="rw-chart" id="${id}Area"><canvas id="${id}" role="img" aria-label="${title}. 정확한 가격과 상품 조건은 아래 목록에서 확인하세요."></canvas></div></section>`;}
- // 막대 색: 첫 사업자 주황, 나머지 청록. 옅은 채움 + 같은 색 테두리 (사업자 비교의 사각 표시와 같은 값)
- const BAR_COLORS=[{line:'#fb4a1e',fill:'rgba(251,74,30,.14)'},{line:'#15c89a',fill:'rgba(21,200,154,.14)'}];
  function bars(id,rows,{label=r=>r.provider_name+' · '+r.region_code,price=r=>r.display_price,description=r=>r.original_product_name,maxRows=10}={}){
   destroyCharts(id);
   const shown=rows.filter(r=>valid(price(r))).slice(0,maxRows),canvas=document.getElementById(id);
@@ -104,7 +102,7 @@
   if(!shown.length){canvas.parentElement.innerHTML=empty('그래프로 표시할 가격이 없습니다.');return;}
   canvas.parentElement.style.height=Math.max(145,shown.length*38+45)+'px';
   const providers=[...new Set(shown.map(r=>r.provider_name))];
-  RW.charts.set(id,new Chart(canvas,{type:'bar',data:{labels:shown.map(label),datasets:[{data:shown.map(r=>Number(price(r))),backgroundColor:shown.map(r=>BAR_COLORS[providers.indexOf(r.provider_name)===0?0:1].fill),borderColor:shown.map(r=>BAR_COLORS[providers.indexOf(r.provider_name)===0?0:1].line),borderWidth:{top:1.5,right:2,bottom:1.5,left:0},borderRadius:0,maxBarThickness:22}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,animation:{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:250},scales:{x:{beginAtZero:true,grid:{color:'#eceef1'},border:{display:false},ticks:{color:'#80868e',callback:v=>'$'+v}},y:{grid:{display:false},border:{display:true,color:'#202124'},ticks:{color:'#40464f',font:{size:12},autoSkip:false}}},plugins:{legend:{display:false},tooltip:{backgroundColor:'#202124',cornerRadius:0,padding:12,callbacks:{label:c=>mp(c.parsed.x)+' / GPU·시간',afterLabel:c=>description(shown[c.dataIndex])}}}}}));
+  RW.charts.set(id,new Chart(canvas,{type:'bar',data:{labels:shown.map(label),datasets:[{data:shown.map(r=>Number(price(r))),backgroundColor:shown.map(r=>providers.indexOf(r.provider_name)===0?'#e5233c':'#546b8d'),borderRadius:4,maxBarThickness:18}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,animation:{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:250},scales:{x:{beginAtZero:true,grid:{color:'#eef0f4'},border:{display:false},ticks:{color:'#7b8493',callback:v=>'$'+v}},y:{grid:{display:false},border:{display:false},ticks:{color:'#566172',font:{size:12},autoSkip:false}}},plugins:{legend:{display:false},tooltip:{backgroundColor:'#252c38',padding:12,callbacks:{label:c=>mp(c.parsed.x)+' / GPU·시간',afterLabel:c=>description(shown[c.dataIndex])}}}}}));
  }
  window.renderComparisonPriceChart=(root,rows,selection,{collapsed=false}={})=>{
   const wasOpen=root.querySelector('.rw-comparison-graph')?.open;
