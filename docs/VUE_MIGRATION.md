@@ -1,93 +1,24 @@
-# Vue 점진 이전 계획 (초안 — FE 담당자와 합의 필요)
+# Vue 프런트엔드
 
-> 이 문서와 함께 들어간 것은 **기반(인프라)만**입니다. 기존 화면 코드는 바꾸지 않았습니다.
-> 화면을 언제, 어떤 순서로, 어떤 구조로 옮길지는 FE 담당자와 합의한 뒤 진행합니다.
+운영 진입점은 `web/index.html`이다. Vite가 Vue 3 앱을 빌드하고 Nginx가 `web/dist`의 HTML·JavaScript·CSS·이미지·글꼴을 제공한다. Vue Router는 예전 `#home` 형식의 북마크를 `#/home`으로 정규화한다.
 
-## 1. 왜 바꾸나
-
-| 현재 | 문제 |
-|---|---|
-| 정적 HTML + JS 54개(약 710KB, 빌드 없음) + CSS 28개 | 화면 간 공유 상태(`MV`, `SG`, `CP` 등 전역 변수)와 스크립트 로딩 순서에 의존. 화면을 덮어쓰는 파일(`research-workspace.js`, `home-overview.js`)이 늘어남 |
-| Python `serve.py`(표준 라이브러리)로 서빙 | gzip 없음, 모든 응답 `Cache-Control: no-store` → 방문마다 약 10MB 전송 |
-| 아키텍처 그림은 "Vue.js / Nginx :80" | 실제와 다름 |
-
-## 2. 이번에 들어간 기반
-
-```
-FE/
-├─ docker_erd_20261117/app/web/static/   # 기존 사이트 (그대로)
-├─ serve.py                              # 로컬 미리보기용 (그대로)
-├─ web/                                  # ★ 새 Vue 3 + Vite 앱
-│  ├─ package.json, package-lock.json, vite.config.js, index.html
-│  ├─ src/main.js, App.vue, router.js
-│  ├─ src/api/client.js                  # Spring 응답({isSuccess, result}) 공통 처리
-│  ├─ src/views/MigrationStatus.vue      # 연결 확인용 첫 화면
-│  └─ tests/*.test.mjs
-├─ deploy/nginx/default.conf.template    # ★ serve.py 경로 규칙을 옮긴 nginx 설정
-└─ Dockerfile                            # ★ node로 web/ 빌드 → nginx 이미지
-```
-
-### nginx 경로 규칙 (serve.py와 동일하게 맞춤)
-
-| 경로 | 처리 | 캐시 |
+| 기능 | Vue 경로 | 구현 및 데이터 흐름 |
 |---|---|---|
-| `/`, `/index.html` | 기존 `index-erd.html` | `no-cache` |
-| `/public-data` | `public-data.html` | `no-cache` |
-| `/static/*` | 기존 정적 파일 | 1일 (`?v=` 버전이 바뀌면 새로 받음) |
-| `/app/*` | **새 Vue 앱** | `index.html`은 `no-cache`, `/app/assets/*`는 1년(파일명 해시) |
-| `/api/v1/*` | Spring BE 프록시(`BACKEND_URL`) | `no-store` |
-| 그 밖의 `/api/*` | 503 (레거시 호환 서버 없음) | — |
-| 그 밖 | 기존 정적 폴더에서 찾기 | — |
+| 홈 | `#/home` | 모델·사업자·계약 조건을 선택해 카탈로그로 이동한다. |
+| GPU 탐색·가격 비교 | `#/catalog`와 하위 경로 | 카탈로그, 모델·사업자 상세, 가격과 근거를 조회한다. |
+| 사업자 비교 | `#/dashboard`와 하위 경로 | 같은 모델의 두 사업자·리전·조건을 선택한다. |
+| 가격 이력 | `#/trend` | 관측 이력을 필터링하고 차트와 근거 창을 표시한다. |
+| 계약 할인·견적 | `#/discounts` | 3년·5년 견적을 계산하고 사업자별 공개 약정 가격과 비교한다. |
+| 청구서 분석 | `#/cost` | 원가 에이전트에 파일을 전달하고 진행 상태, 추가 질문, 검토 결과와 보고서를 표시한다. |
+| 제안가 × 수익성 분석 | `#/cost/simulation` | 청구서 보고서의 원가와 제안가를 바탕으로 가동률별 손익을 계산한다. 선택한 조건을 장기계약 탭으로 전달한다. |
+| 장기계약 시뮬레이션 | `#/cost/forecast` | Spring의 계약 가격 시나리오 API와 연결해 기간별 누적 매출, 가격 범위, 위험과 IRR을 표시한다. 기존 `#forecast`도 이 탭을 연다. |
+| Pricing Copilot | `#/agent` 및 상단 패널 | 두 화면이 대화를 공유한다. 질의 에이전트의 SSE 응답을 받아 텍스트·표·그래프·출처를 그린다. |
+| 투자수익률·가동률 검토 | `#/bizcase`, `#/decision` | 직접 접근 경로를 유지한다. IRR 계산 API와 가동률·가격 시나리오를 연결한다. |
 
-gzip: HTML·CSS·JS·JSON·SVG. `.mjs`는 `application/javascript`로 보냅니다(기본 mime에 없어서 ES 모듈 import가 거부되던 문제).
+`/api/v1/*`는 Spring, `/agent/*`는 원가 에이전트, `/query/*`는 질의 에이전트로 연결한다. 계산과 응답 변환 함수는 JavaScript 모듈에, 사용자 입력과 화면 상태는 Vue 컴포넌트와 저장소에 둔다. 그래프에는 Chart.js와 Vue SVG 컴포넌트를 쓴다.
 
-### 측정 (로컬, 배포 BE 연결)
+`/app/`과 예전 HTML 진입 주소는 Vue 앱으로 이동한다. `/public-data`, `#data`, `#qa`는 기존 동작에 맞춰 가격 이력으로 이동한다. 원본 정적 화면은 저장소에 보관하며 로컬에서 `python3 serve.py --legacy`로 비교할 수 있다.
 
-- 오퍼 API 한 번: 536KB → **24KB** (gzip)
-- 여러 화면을 열었을 때 API 합계: 34.1MB → **1.6MB**
-- 두 번째 방문: 정적 파일 82개 전부 브라우저 캐시에서 로드
+## 검증
 
-## 3. 이전 방식 (제안)
-
-1. 화면 하나를 Vue로 옮긴다: `web/src/views/<Screen>.vue` + `router.js`에 경로 추가.
-2. 기존 사이트의 해당 메뉴 링크를 `/app/#/<경로>`로 바꾼다.
-3. 기존 JS에서 그 화면 코드를 지운다.
-4. 모든 화면이 옮겨지면 `/`를 Vue 앱으로 바꾸고 `static/`과 `serve.py`를 정리한다.
-
-제안 순서(의존성이 적고 효과가 큰 순):
-
-| 순서 | 화면 | 이유 |
-|---|---|---|
-| 1 | 홈 (`#home`) | 첫 진입 화면. 지금은 모든 모델의 오퍼 상세(약 7MB)를 받아 요약을 계산 → 요약 API로 바꾸면 체감 속도가 가장 크게 개선 |
-| 2 | 조건별 비교 (`#compare`) | 이미 Spring API만 사용 |
-| 3 | 카탈로그·사업자 비교·가격 이력 | `research-workspace.js`가 덮어쓰는 화면 |
-| 4 | 계약 할인·관심 사업자 | |
-| 5 | 원가·사업성·가격 검토·Copilot·시뮬레이션 | 계산 로직(`v02-calculations.js`, `decision-logic.js`)을 모듈로 옮기며 테스트 이관 |
-
-## 4. 합의할 것
-
-- [ ] Vue 전환 자체와 순서
-- [ ] 상태 관리(Pinia 사용 여부), 차트(Chart.js 유지 / vue-chartjs), UI 컴포넌트(sk-ui 유지 여부)
-- [ ] 스타일 정리 방식(기존 CSS 28개 → 화면별 scoped / 공통 토큰)
-- [ ] 작업 중 zip 전달 대신 `web/`에 직접 PR하는 흐름
-- [ ] 테스트: 기존 `tests/*.test.mjs`(node --test)를 화면 이전과 함께 `web/tests`로 이관
-
-## 5. 로컬 개발
-
-```bash
-cd web
-npm ci
-GPU_SPRING_BASE_URL=http://127.0.0.1:18092 npm run dev   # http://localhost:5173/app/
-npm test
-npm run build
-```
-
-기존 사이트 미리보기는 지금처럼 `python3 serve.py`.
-
-배포 이미지와 같은 nginx로 확인하려면:
-
-```bash
-docker build -t gpuau-fe:nginx .
-docker run --rm -p 18391:8080 --user 101 -e BACKEND_URL=http://host.docker.internal:18092 gpuau-fe:nginx
-# http://localhost:18391/ (기존 사이트), http://localhost:18391/app/ (Vue)
-```
+`web/`에서 `npm ci`, `npm test`, `npm run build`를 실행한다. 루트의 `tests/`에는 기존 계산·API 테스트와 로컬 미리보기 테스트가 있다. 실제 청구서 업로드와 질의 응답의 운영 검증에는 각 에이전트가 필요하다.

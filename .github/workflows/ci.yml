@@ -29,8 +29,8 @@ jobs:
         run: |
           python -m unittest discover -s montecarlo/engine -p tests.py
           python -m unittest discover -s montecarlo -p 'test*.py'
-      - name: Python syntax check
-        run: python -m py_compile serve.py
+      - name: Local preview tests
+        run: python -m unittest discover -s tests -p test_local_frontend.py
   web:
     # 새 Vue 앱(web/) 테스트와 빌드
     runs-on: ubuntu-latest
@@ -58,5 +58,16 @@ jobs:
           context: .
           platforms: linux/amd64
           push: false
+          load: true
+          tags: gpuau-fe:pr
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - name: Smoke-test Vue deployment and existing bookmarks
+        run: |
+          docker run -d --name vue-smoke -p 127.0.0.1:8080:8080 \
+            -e BACKEND_URL=http://127.0.0.1:1 \
+            -e AGENT_URL=http://127.0.0.1:1 \
+            -e QUERY_AGENT_URL=http://127.0.0.1:1 gpuau-fe:pr
+          trap 'docker logs vue-smoke; docker rm -f vue-smoke >/dev/null' EXIT
+          curl --fail --silent --show-error --retry 12 --retry-connrefused --retry-delay 1 http://127.0.0.1:8080/ >/dev/null
+          python3 scripts/smoke_vue_deployment.py
