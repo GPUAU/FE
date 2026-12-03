@@ -79,3 +79,43 @@ html body.workspace-sidebar .cp-page.cq-page .cq-benchmark-table{width:100%;min-
   .cq-comparison td,.cq-comparison .cq-estimate td{font-size:14px}
   .cq-comparison th:first-child,.cq-page .cq-comparison .cq-krw{font-size:12px}
 }
+
+/* 요금제별 가격 조회: 카드 네 장 대신 계약 기간별 비교표 하나 + 요금제 전체 표 (얇은 선, 무채색) */
+.mv .ct{margin-top:18px;font-variant-numeric:tabular-nums}
+.mv .ct small{display:block;margin-top:2px;font-size:12px;font-weight:400;color:#6b7280;line-height:1.45}
+.mv .ct .ct-muted{color:#8a929c}
+.mv .ct small.ct-krw,.mv .ct .v02-krw{color:#6b7280!important;font-weight:400!important}
+.mv .ct-ladder td,.mv .ct-ladder tbody th{vertical-align:middle}
+.mv .ct-meta{margin:0 0 10px;font-size:12.5px;color:#6b7280}
+.mv .ct table{width:100%;border-collapse:collapse;border:0;background:none;box-shadow:none}
+.mv .ct th,.mv .ct td{padding:12px 14px 12px 0;border:0;border-bottom:1px solid #e3e6ea;background:none;text-align:left;vertical-align:top;font-size:14px;line-height:1.5;color:#202124}
+.mv .ct thead th{padding-top:0;padding-bottom:8px;border-bottom:1px solid #202124;font-size:12px;font-weight:400;color:#6b7280;white-space:nowrap}
+.mv .ct .ct-num{text-align:right}
+.mv .ct-ladder tbody th{width:96px;font-weight:600}
+.mv .ct-ladder td:nth-child(2){width:38%}
+.mv .ct-ladder td.ct-num{width:150px;font-size:20px;font-weight:300;letter-spacing:-.02em}
+.mv .ct-ladder td.ct-num small{letter-spacing:0}
+.mv .ct-ladder tr.is-base td.ct-num:nth-child(3){font-weight:400}
+.mv .ct-ladder select{width:100%;max-width:420px;min-height:36px;padding:5px 28px 5px 10px;border:1px solid #d5d9de;border-radius:0;background-color:#fff;font-size:13.5px;color:#202124}
+.mv .ct-barcell{width:22%;padding-right:0!important;vertical-align:middle!important}
+.mv .ct-bar{display:block;height:8px;background:#f0f1f3}
+.mv .ct-bar i{display:block;height:100%;background:#9aa1aa}
+.mv .ct-bar.is-base i{background:#4b5563}
+.mv .ct-rate{font-weight:500}
+.mv .ct-rate.is-up{color:#bd1933}
+.mv .ct-base{font-size:13px;color:#6b7280}
+.mv .ct-ladder tr.is-empty th{color:#8a929c;font-weight:500}
+.mv .ct-title{margin:36px 0 10px;font-size:16px;font-weight:600;color:#202124}
+.mv .ct-title small{display:inline;margin-left:6px;font-size:13px;color:#8a929c}
+.mv .ct-tablebox{border:0;border-radius:0;box-shadow:none;background:none}
+.mv .ct-table{min-width:760px}
+.mv .ct-table tr.ct-group th{padding:16px 0 6px;border-bottom:1px solid #c9ced4;font-size:12.5px;font-weight:600;color:#202124}
+.mv .ct-table td:first-child{width:30%}
+.mv .ct-table td.ct-raw{font-size:13px;color:#4b5563}
+.mv .ct-table td.ct-num{width:150px}
+.mv .ct-table td.ct-num:nth-child(3){font-size:15px;font-weight:500}
+.mv .ct-table td.ct-src{width:96px;padding-right:0;text-align:right}
+.mv .ct-table td.ct-src .mv-btn{min-height:30px;padding:3px 10px;font-size:12.5px;border-radius:0}
+.mv .ct-table tr.is-missing td{color:#8a929c}
+.mv .ct-foot{margin:14px 0 0;font-size:12px;line-height:1.6;color:#8a929c}
+@media(max-width:760px){.mv .ct-barcell,.mv .ct-ladder thead th:last-child{display:none}.mv .ct-ladder td:nth-child(2){width:auto}}
