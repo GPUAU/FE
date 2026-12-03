@@ -632,3 +632,31 @@ test('choosing fix turns the review button into going back to that step', () => 
   const html = renderQuestion(q, {});
   assert.ok(html.includes('data-mode="fix"') && html.includes(">&#39;기간별 가격&#39; 단계로 돌아가 고치기</button>") && html.includes('data-label="결정 완료하고 보고서 만들기"'));
 });
+
+import { backTarget, renderFixContext, BACK } from '../docker_erd_20261117/app/web/static/cost-agent-ui.mjs';
+test('back button goes to the step the user answered just before', () => {
+  assert.equal(BACK, '__back__');
+  assert.equal(backTarget({ answered: ['ASSUMPTIONS'] }, 'TERMS'), 'ASSUMPTIONS');
+  assert.equal(backTarget({ answered: ['MISSING', 'ASSUMPTIONS', 'TERMS'] }, 'REVIEW'), 'TERMS');
+  assert.equal(backTarget({ answered: ['MISSING'] }, 'ASSUMPTIONS'), 'MISSING');
+  assert.equal(backTarget({ answered: [] }, 'ASSUMPTIONS'), null);  // 첫 질문에는 버튼 없음
+  const s = { ...session, answered: ['ASSUMPTIONS'] };
+  const q = { id: 'q', step: 'TERMS', title: '할인율', text: '', options: [], submit_label: '기간별 가격 계산',
+    fields: [{ name: 'discount_3', label: '3년', type: 'number', value: 8 }] };
+  const html = renderQuestion(q, s);
+  assert.ok(html.includes('data-back') && html.includes('단계로 돌아가기'));
+  assert.ok(!renderQuestion({ ...q, step: 'ASSUMPTIONS' }, { ...session, answered: [] }).includes('data-back'));
+});
+
+test('a step reopened from review says why and what to change', () => {
+  const s = { ...session, fix_context: [{ code: 'THIN_BREAKEVEN', message: '3년가 기준 가동률이 61% 아래로 떨어지면 손실이에요', step: 'TERMS',
+    step_title: '기간별 가격', todo: '손익분기 가동률이 가정 가동률보다 10%p 넘게 낮아지도록 할인율을 낮추세요' }] };
+  const box = renderFixContext(s, { step: 'TERMS' });
+  assert.ok(box.includes('승인 검토에서 고치러 왔어요') && box.includes('61% 아래로') && box.includes('→ 손익분기 가동률이'));
+  assert.equal(renderFixContext(s, { step: 'ASSUMPTIONS' }), '');
+  const q = { id: 'q', step: 'REVIEW', title: '승인 전 확인', text: '', options: [], submit_label: '결정 완료하고 보고서 만들기', fields: [
+    { name: 'finding:THIN_BREAKEVEN', type: 'select', value: 'ack', options: [{ value: 'ack' }, { value: 'fix' }],
+      meta: { kind: 'note', message: '3년가 손익분기', fix_step: '기간별 가격', todo: '할인율을 낮추세요' } }] };
+  const html = renderQuestion(q, {});
+  assert.ok(html.includes('class="ca-rv-todo"') && html.includes("'기간별 가격'에서: 할인율을 낮추세요") && /ca-rv-todo"[^>]*hidden/.test(html));
+});

@@ -503,3 +503,14 @@
 /* 고치기를 고른 승인 검토: 완료 버튼이 보고서 대신 이전 단계로 간다는 것을 글과 색으로 */
 .ca-rv-foot[data-mode="fix"] .ca-rv-left{color:var(--ca-accent);font-weight:600}
 .ca-rv-foot[data-mode="fix"] [data-submit]{white-space:nowrap}
+/* 이전 단계로 돌아가기 · 고치러 온 이유 */
+.ca-actions .ca-back{margin-right:auto;color:var(--ca-ink2)}
+.ca-rv-foot .ca-back{margin-right:auto}
+.ca-fixctx{margin:10px 0 16px;padding:12px 14px;border-left:3px solid var(--ca-accent);background:#fdf3f4}
+.ca-fixctx-k{margin:0 0 6px;font-size:12.5px;font-weight:600;color:var(--ca-accent)}
+.ca-fixctx ol{margin:0;padding:0 0 0 18px;font-size:13.5px;line-height:1.55}
+.ca-fixctx li b{display:block;font-weight:600;color:var(--ca-ink)}
+.ca-fixctx li span{display:block;color:var(--ca-ink2)}
+.ca-fixctx small{display:block;margin-top:6px;font-size:12px;color:var(--ca-muted)}
+.ca-rv-todo{display:block;margin:4px 0 0;font-size:12.5px;font-weight:600;color:var(--ca-accent)}
+.ca-rv-todo[hidden]{display:none}
