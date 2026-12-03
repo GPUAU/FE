@@ -146,7 +146,7 @@ watch(() => route.fullPath, () => close());
                 <button class="mv-btn" type="submit">적용</button>
                 <button class="mv-btn" type="button" id="v02FxReset" @click="resetManual">자동 환율로 복귀</button>
               </div>
-              <small id="v02FxNote" role="status">{{ note }}</small>
+              <small id="v02FxNote" role="status">{{ note || (applied.manual ? '사용자 가정 적용 중 · 새로고침하면 초기화' : '') }}</small>
             </form>
           </div>
         </details>

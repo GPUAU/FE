@@ -38,6 +38,8 @@ watch(() => route.params.rest, () => {
   </header>
   <div v-if="route.meta.band" id="band" class="band">
     <div class="wrap band-in">
+      <!-- 기존 띠의 첫 칸(빈 칸). 기존 CSS가 좁은 화면에서 '.band-in > div:first-child'를 숨기므로 자리를 맞춘다. -->
+      <div></div>
       <div class="band-title">
         <p id="pageEyebrow" class="page-eyebrow">{{ route.meta.band[0] }}</p>
         <h1 id="pageTitle">{{ route.meta.band[1] }}</h1>
