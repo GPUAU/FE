@@ -29,7 +29,6 @@ html body.workspace-sidebar .cq-page .cq-calculate:hover{background:#be1730;bord
 .cq-total{display:block;color:#202124;font-size:clamp(24px,2.2vw,34px);font-weight:300;line-height:1.45;letter-spacing:-.04em;margin:8px 0 24px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .cq-result-card dl{margin:0}.cq-result-card dl>div{display:flex;flex-direction:column;gap:7px;border-top:1px solid #e5e7ea;padding:14px 0}.cq-result-card dt{font-size:13px;color:#747b86}.cq-result-card dd{margin:0;font-size:15px;font-weight:500;color:#414852;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .cq-page .cq-warning{font-size:14px;line-height:1.8;padding:12px 14px;margin:15px 0 0;background:#fcf4f5;color:#ac243a;border-left:2px solid var(--cp-red)}.cq-page .cq-neutral{font-size:13px;color:#72777f;line-height:1.8;margin-top:12px}
-.cq-formula{background:#f5f6f7;border-left:2px solid var(--cp-red);padding:18px 20px;margin:24px 0;font-size:14px;line-height:1.85;color:#676e78}.cq-formula b{font-weight:500;color:#303640}.cq-formula p{margin:8px 0 0}
 .cq-assumptions,.cq-market{margin-top:32px;border:1px solid var(--cp-line);border-top:2px solid #282e35;background:#fff;padding:22px 24px}
 .cq-page summary{cursor:pointer;font-weight:500;font-size:17px;color:#303640;line-height:1.6}.cq-assumptions p,.cq-market-note{font-size:14px;color:#72777f;line-height:1.85;margin-top:14px}
 .cq-market summary strong{font-size:20px;font-weight:400}.cq-market summary small{display:block;font-size:13px;font-weight:400;color:#72777f;margin-top:5px}
@@ -58,3 +57,6 @@ html body.workspace-sidebar .cp-page.cq-page .cq-benchmark-table{width:100%;min-
 
 .cq-model-field { min-width:0; }
 .cq-model-field [data-model-custom] { margin-top:12px; }
+
+.cq-result-card > .cq-fee-note{display:block;margin:4px 0 18px;line-height:1.5}
+.cq-page .cq-result-card > :is(.cq-total,.cq-krw):has(+ .cq-fee-note){margin-bottom:0}

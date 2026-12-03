@@ -12,7 +12,7 @@ export function mountQuote({host, saved, getSource, loadMarket, request}) {
   const number = (key, label, note, step='any') => `<label for="cq-${key}">${label}<input id="cq-${key}" name="${key}" type="number" min="0" step="${step}" value="${esc(d[key])}" placeholder="${esc(examples()[key])}"><small>${note}</small></label>`;
   host.innerHTML = `<div class="mv cp-page rw-page rw-contracts cq-page">
     <header class="cp-hero"><p class="cp-eyebrow">GPU 시세 인덱스</p><h1>계약 할인 <em>· 예상 견적</em></h1><p>우리 판매단가와 할인율로 장기계약 견적을 계산하고 경쟁사 공개 가격을 참고합니다.</p></header>
-    <div class="cq-path"><span>GPU 1개당 시간당 판매단가</span><b>×</b><span>(1 − 할인율 ÷ 100)</span><b>×</b><span>GPU 수</span><b>×</b><span>계약 전체 과금 시간</span><b>=</b><strong>예상 계약금액</strong></div>
+    <div class="cq-path"><span>GPU 1개당 시간당 판매단가</span><b>×</b><span>(1 − 할인율 ÷ 100)</span><b>×</b><span>GPU 수</span><b>×</b><span>계약 전체 과금 시간</span><b>=</b><strong>예상 GPU 이용료</strong></div>
     <div class="cq-layout"><section class="cq-panel"><div class="cp-results-head cq-section-head"><div><h2>계약 조건 입력</h2><p>경쟁사 온디맨드 가격이 없어도 직접 입력한 단가로 계산할 수 있습니다.</p></div></div>
     <p role="status" data-import-status></p>
     <form data-quote-form novalidate><div class="cq-fields">
@@ -26,9 +26,13 @@ export function mountQuote({host, saved, getSource, loadMarket, request}) {
     </div><fieldset class="cq-discounts"><legend>계약기간별 할인율</legend><p>확인할 기간만 입력하세요. 0%는 무할인, 빈칸은 해당 기간 계산 제외입니다.</p><div class="cq-fields">
       ${number('discount3','3년 계약 할인율 (%)','사용자 지정 · 0~100%', '0.01')}${number('discount5','5년 계약 할인율 (%)','사용자 지정 · 0~100%', '0.01')}
     </div></fieldset><div class="cq-actions"><button type="submit" class="mv-btn primary cq-calculate">예상 견적 계산</button><button type="button" class="mv-btn" data-example>가상 예시 적용</button><button type="button" class="mv-btn" data-clear>초기화</button></div><p data-error role="alert" class="cq-error"></p></form></section>
-    <section class="cq-output" aria-label="견적 계산 결과"><div data-result aria-live="polite"></div></section></div>
+    <section class="cq-output" aria-label="견적 계산 결과"><div data-result aria-live="polite"></div><details class="cq-assumptions"><summary>계산 방식</summary>
+      <p>할인 단가 = 기준 판매단가 × (1 − 할인율 ÷ 100)</p>
+      <p>예상 GPU 이용료 = 할인 단가 × GPU 수 × GPU당 연간 과금 시간 × 계약 연수</p>
+      <p>24시간 전체 예약은 GPU당 연 8,760시간(365일), 월평균 730시간입니다. 월 과금 시간을 직접 입력하면 입력값 × 12개월을 연간 과금 시간으로 사용합니다.</p>
+      <p data-applied-hours hidden></p>
+    </details></section></div>
     <section class="cq-benchmark" data-benchmark tabindex="-1"><div class="cp-results-head cq-section-head"><div><h2>경쟁사 장기약정 가격 비교</h2><p>같은 GPU의 3년·5년 공개 관측가와 온디맨드 대비 할인율을 확인합니다.</p></div></div><div data-benchmark-body></div></section>
-    <details class="cq-assumptions"><summary>계산 방식과 견적에 포함되지 않는 항목</summary><p>할인 단가 = 기준 판매단가 × (1 − 할인율 ÷ 100)</p><p>계약 총액 = 할인 단가 × GPU 수 × 연 과금 시간 × 계약 연수</p><p>1년은 365일(8,760시간), 1개월은 평균 730시간으로 계산합니다. 직접 입력한 월 과금 시간은 연 12개월에 동일하게 적용합니다. 윤년·실제 시작일·사용량 변동은 반영하지 않습니다.</p><p>단가와 할인율은 계약기간 중 고정입니다. 세금 및 별도 네트워크·스토리지·부가서비스 비용은 제외합니다. 선납·분납 일정과 현재가치 할인도 반영하지 않습니다. 표시 총액은 마지막에 소수 2자리로 반올림하며 단가 표시값으로 중간 반올림하지 않습니다.</p><p>참고 원가는 입력 시점의 고정 가정입니다. 원가 미달 표시는 손익 검토를 돕는 알림이며 장기 수익성을 보장하지 않습니다.</p></details>
     <details class="cq-market"><summary><strong>경쟁사 공개 가격 참고</strong><small>온디맨드 · 스팟 · 1년·3년 약정 관측가와 비교 가능한 할인율</small></summary><div class="cq-market-note">아래는 수집된 경쟁사 가격입니다. 위의 우리 판매단가·할인율에 자동 적용하지 않습니다. 동일 상품·리전의 온디맨드 기준가가 없으면 약정 할인율을 산출하지 않습니다.</div><div data-market></div></details>
   </div>`;
   const form = host.querySelector('[data-quote-form]');
@@ -63,16 +67,19 @@ export function mountQuote({host, saved, getSource, loadMarket, request}) {
     const benchmarkBody=host.querySelector('[data-benchmark-body]');
     benchmarkBody.replaceChildren();benchmark.hidden=false;
     if (stale()) {saved.result=null;message='원가·제안가의 가정이 변경되었습니다. 다시 계산한 결과를 가져오거나 기준 판매단가를 직접 입력하세요.';}
+    const appliedHours = host.querySelector('[data-applied-hours]');
+    appliedHours.hidden = !saved.result;
+    appliedHours.textContent = saved.result ? `이번 견적에 적용한 GPU당 연간 과금 시간은 ${saved.result.annualHours.toLocaleString('ko-KR')}시간입니다.` : '';
     if (!saved.result) {
       benchmarkBody.innerHTML='<p class="cq-market-note">GPU와 계약 조건을 입력하고 <b>예상 견적 계산</b>을 누르면, 이곳에 경쟁사의 온디맨드·3년·5년 약정 가격을 함께 표시합니다.</p>';
-      resultHost.innerHTML=`<div class="cq-empty"><span class="cq-eyebrow">예상 견적</span><h2>계약 조건을 먼저 확인하세요</h2><p>${esc(message || '판매단가·수량·할인율을 입력하면 3년과 5년 견적을 나란히 보여드립니다.')}</p><ul><li>할인율을 임의로 추천하지 않습니다.</li><li>월 평균과 총 계약금액을 함께 확인합니다.</li><li>참고 원가가 있으면 원가 미달 여부를 점검합니다.</li></ul></div>`;return;
+      resultHost.innerHTML=`<div class="cq-empty"><span class="cq-eyebrow">예상 견적</span><h2>계약 조건을 먼저 확인하세요</h2><p>${esc(message || '판매단가·수량·할인율을 입력하면 3년과 5년 견적을 나란히 보여드립니다.')}</p><ul><li>할인율을 임의로 추천하지 않습니다.</li><li>월평균과 계약기간 전체의 예상 GPU 이용료를 함께 확인합니다.</li><li>참고 원가가 있으면 원가 미달 여부를 점검합니다.</li></ul></div>`;return;
     }
     const r=saved.result, i=r.input;
     if(request){benchmark.hidden=false;const target=document.createElement('div');benchmarkBody.append(target);mountQuoteMarket({host:target,quote:r,request});}
     resultHost.innerHTML=`<div class="cp-results-head cq-section-head"><div><p class="cq-eyebrow">견적 결과</p><h2>장기계약 예상 견적</h2><p>${esc(i.model)} · ${esc(i.quantity)} GPU · ${esc(i.currency)}</p></div><span class="cq-badge">확정 계약가 아님</span></div><p class="cq-source">${esc(i.sourceLabel)}</p><div class="cq-actions cq-benchmark-jump"><button type="button" class="mv-btn primary" data-show-benchmark>경쟁사 약정 가격 보기</button><span>같은 GPU의 온디맨드·3년·5년 약정 비교</span></div>
-      <div class="cq-result-grid">${r.rows.map(row=>`<article class="cq-result-card"><div class="cq-term"><h3>${row.years}년 계약</h3><span>${row.discount}% 할인</span></div><small>총 계약금액 · 세금 별도</small><strong class="cq-total">${money(row.totalCents,i.currency)}</strong>${krw(row.totalCents/100,i.currency)}<dl><div><dt>할인 전 총액</dt><dd>${money(row.baselineCents,i.currency)}${krw(row.baselineCents/100,i.currency)}</dd></div><div><dt>절감액</dt><dd>${money(row.savingCents,i.currency)}${krw(row.savingCents/100,i.currency)}</dd></div><div><dt>할인 단가 / GPU·시간</dt><dd>${row.unit.toLocaleString('ko-KR',{maximumFractionDigits:10})} ${esc(i.currency)}${krw(row.unit,i.currency)}</dd></div><div><dt>월 평균 환산</dt><dd>${money(row.monthlyCents,i.currency)}${krw(row.monthlyCents/100,i.currency)}</dd></div><div><dt>총 과금 GPU·시간</dt><dd>${row.gpuHours.toLocaleString('ko-KR')}</dd></div></dl>
+      <div class="cq-result-grid">${r.rows.map(row=>`<article class="cq-result-card"><div class="cq-term"><h3>${row.years}년 계약</h3><span>${row.discount}% 할인</span></div><small>예상 GPU 이용료</small><strong class="cq-total">${money(row.totalCents,i.currency)}</strong>${krw(row.totalCents/100,i.currency)}<small class="cq-fee-note">세금·네트워크·스토리지 등 부가 비용 별도</small><dl><div><dt>할인 전 총액</dt><dd>${money(row.baselineCents,i.currency)}${krw(row.baselineCents/100,i.currency)}</dd></div><div><dt>절감액</dt><dd>${money(row.savingCents,i.currency)}${krw(row.savingCents/100,i.currency)}</dd></div><div><dt>할인 단가 / GPU·시간</dt><dd>${row.unit.toLocaleString('ko-KR',{maximumFractionDigits:10})} ${esc(i.currency)}${krw(row.unit,i.currency)}</dd></div><div><dt>월 평균 환산</dt><dd>${money(row.monthlyCents,i.currency)}${krw(row.monthlyCents/100,i.currency)}</dd></div><div><dt>총 과금 GPU·시간</dt><dd>${row.gpuHours.toLocaleString('ko-KR')}</dd></div></dl>
       ${row.free?'<p class="cq-warning">100% 할인: GPU 이용료가 0입니다. 할인율을 확인하세요.</p>':''}${row.belowCost?'<p class="cq-warning">원가 미달 · 할인 단가가 입력한 참고 원가보다 낮습니다.</p>':i.cost===''?'<p class="cq-neutral">참고 원가 미입력 · 수익성 미검증</p>':`<p class="cq-neutral">${row.margin==null?'이익률 산출 불가':'입력 원가 기준 이익률 '+(row.margin*100).toFixed(2)+'%'} · 고정 원가 가정</p>`}</article>`).join('')}</div>
-      ${i.currency==='USD'?'<p class="cq-fx-note">원화는 상단 표시 환율로 환산한 참고금액입니다. 실제 계약 환율에 따라 달라질 수 있습니다.</p>':''}<div class="cq-formula"><b>적용한 계산 근거</b><p>${esc(i.price)} ${esc(i.currency)} × (1 − 기간별 할인율 ÷ 100) × ${esc(i.quantity)} GPU × 연 ${r.annualHours.toLocaleString('ko-KR')}시간 × 계약 연수</p><p>월 평균은 총액 ÷ 계약 개월 수이며 실제 월 청구액이 아닙니다.</p></div>
+      ${i.currency==='USD'?'<p class="cq-fx-note">원화는 상단 표시 환율로 환산한 참고금액입니다. 실제 계약 환율에 따라 달라질 수 있습니다.</p>':''}
       <div class="cq-actions"><button type="button" class="mv-btn" data-copy>견적 요약 복사</button><button type="button" class="mv-btn" data-download>견적 TXT 저장</button></div><p data-export-status role="status"></p>`;
     resultHost.querySelector('[data-show-benchmark]').onclick=()=>{benchmark.scrollIntoView({behavior:'smooth',block:'start'});benchmark.focus({preventScroll:true});};
     resultHost.querySelector('[data-copy]').onclick=async()=>{
