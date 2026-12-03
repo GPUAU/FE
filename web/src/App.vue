@@ -3,6 +3,7 @@
 import { watch } from 'vue';
 import { useRoute } from 'vue-router';
 import AgentLauncher from './components/AgentLauncher.vue';
+import EvidenceDialog from './components/EvidenceDialog.vue';
 import HeaderFx from './components/HeaderFx.vue';
 import WorkspaceSidebar from './components/WorkspaceSidebar.vue';
 import { menuState, toggleMenu } from './stores/menu.js';
@@ -53,4 +54,5 @@ watch(() => route.params.rest, () => {
   </div>
   <footer class="app-footer wrap">SKALA · GPU Market Intelligence</footer>
   <WorkspaceSidebar />
+  <EvidenceDialog />
 </template>

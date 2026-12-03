@@ -77,3 +77,19 @@ export function downloadCSV(name, header, rows) {
 }
 
 export const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** HTML 문자열을 만들 때 쓰는 이스케이프 (기존 esc/mh) */
+export const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+/** 비었으면 '미확인' (기존 market-erd.js mv) */
+export const escOrUnknown = value => value == null || value === '' ? '미확인' : esc(value);
+export const marketFreshness = { CURRENT: '관측 시각 확인', STALE: '관측 시각 확인', UNKNOWN: '확인 시각 미확인' };
+export const contractPriceKind = { EXACT: '확정가', SCENARIO: '시나리오', FROM: '시작가', RANGE: '가격 범위', UNKNOWN: '가격 구분 미확인' };
+export const marketFieldLabels = {
+  providerType: '사업자 유형', countryCode: '국가', regionCode: '리전', systemType: '시스템',
+  serviceOption: '서비스', gpuCount: 'GPU 수', contractType: '계약', contractProductType: '계약 상품',
+  commitmentMonths: '약정 개월', paymentOption: '지불 방식', minimumQuantity: '최소 물량',
+  minimumQuantityUnit: '최소 물량 단위', intraNodeInterconnect: '노드 내 연결', vcpuCount: 'vCPU',
+  ramGb: 'RAM(GB)', vramGbPerGpu: 'GPU당 VRAM(GB)', specScope: '구성 범위',
+  storageDescription: '스토리지', interNodeNetwork: '노드 간 네트워크',
+};
+export const safeLink = (url, label) => /^https?:\/\//.test(url || '') ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>` : '미확인';
