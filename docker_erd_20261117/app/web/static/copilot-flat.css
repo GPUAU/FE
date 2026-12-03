@@ -36,3 +36,8 @@ html body #v-agent .copilot-context .copilot-guide li:last-child{border-bottom:0
 html body #v-agent .copilot-context .copilot-guide li::before{grid-column:1;grid-row:1 / span 2;position:static!important;margin:0!important;color:#d91f3a;font-size:12px;font-weight:600;line-height:1.7}
 html body #v-agent .copilot-context .copilot-guide a{color:#d91f3a;font-weight:500}
 html body #v-agent .copilot-context .chat-extras{border-radius:0;background:none}
+
+/* 제목 옆 SK 나비 (로고 이미지에서 나비만 잘라 씀). 미니 창·임베드는 기존 흐린 나비를 쓰므로 숨김 */
+.agent-welcome h2 .agent-title-wing{display:inline-block;position:relative;width:56px;height:44px;margin-left:12px;vertical-align:-10px;overflow:hidden;pointer-events:none}
+.agent-welcome h2 .agent-title-wing img{position:absolute;left:-27.9px;top:0;width:164.3px;height:64.7px;max-width:none;clip-path:polygon(17% 0%,30% 0%,34% 24%,46% 29%,51% 48%,34% 68%,29% 56%,27% 48%,17% 49%);user-select:none}
+:is(#agentMiniWindow, #agentEmbeddedPanel) .agent-welcome h2 .agent-title-wing{display:none}
