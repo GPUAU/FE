@@ -16,7 +16,8 @@ html body.workspace-sidebar:not(.is-home) #layout{padding:0 var(--cw-gutter)!imp
 html body.workspace-sidebar:not(.is-home) #content{max-width:none!important;min-width:0}
 html body.workspace-sidebar .cp-page{--cp-red:#df1b36;--cp-ink:#202124;--cp-muted:#686c73;--cp-line:#dde0e4;color:#202124;max-width:none}
 /* Every research route shares a compact version of the homepage photograph. */
-html body.workspace-sidebar .cp-page .cp-hero{position:relative;isolation:isolate;overflow:hidden;text-align:left;min-height:266px;padding:49px var(--cw-gutter) 44px;margin:0 calc(-1 * var(--cw-gutter)) 34px;background:#171d23;display:flex;flex-direction:column;justify-content:center;border:0;border-radius:0;box-sizing:border-box}
+html body.workspace-sidebar .cp-page .cp-hero,
+html body.workspace-sidebar .gx-hero{position:relative;isolation:isolate;overflow:hidden;text-align:left;min-height:266px;padding:49px var(--cw-gutter) 44px;margin:0 calc(-1 * var(--cw-gutter)) 34px;background:#171d23;display:flex;flex-direction:column;justify-content:center;border:0;border-radius:0;box-sizing:border-box}
 html body.workspace-sidebar .cp-page .cp-hero:before{content:'';position:absolute;inset:0;z-index:-2;background:url('/static/img/gpu-datacenter-hero.jpg') 76% 48%/cover no-repeat;opacity:.7}
 html body.workspace-sidebar .cp-page .cp-hero:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#11171eea 15%,#11171eb3 52%,#11171e15)}
 html body.workspace-sidebar .cp-page .cp-hero .cp-eyebrow{display:flex;align-items:center;gap:12px;color:#fff;font-size:14px;font-weight:400;letter-spacing:.045em;margin:0 0 16px}
@@ -166,7 +167,8 @@ html body.workspace-sidebar:not(.is-home) .main-footer{color:#747b84;border-colo
 @media(max-width:1100px){html body.workspace-sidebar{--cw-gutter:28px}html body.workspace-sidebar .cp-page .rw-catalog-top{grid-template-columns:1fr 1fr;gap:20px}html body.workspace-sidebar .cp-page .rw-catalog-trend{padding:18px 15px 12px}html body.workspace-sidebar .cp-page .cp-overview>div{padding-inline:18px}html body.workspace-sidebar .cp-page .rw-pair-card{padding:20px}}
 @media(max-width:760px){
  html body.workspace-sidebar{--cw-gutter:22px}
- html body.workspace-sidebar .cp-page .cp-hero{min-height:245px;padding-block:38px;margin-bottom:28px}
+ html body.workspace-sidebar .cp-page .cp-hero,
+html body.workspace-sidebar .gx-hero{min-height:245px;padding-block:38px;margin-bottom:28px}
  html body.workspace-sidebar .cp-page .cp-hero h1{font-size:34px}
  html body.workspace-sidebar .cp-page .cp-hero>p:last-child{font-size:15px;max-width:500px}
  html body.workspace-sidebar .cp-page .rw-catalog-top{grid-template-columns:1fr;gap:10px;padding-block:25px}
