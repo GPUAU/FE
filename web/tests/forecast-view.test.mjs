@@ -3,6 +3,7 @@ import test from 'node:test';
 import { createRenderer, defineComponent, h, nextTick } from 'vue';
 import { useForecast } from '../src/components/forecast/useForecast.js';
 import { saveContractHandoff } from '../src/stores/contract-handoff.js';
+import { fxState, setManualFx } from '../src/stores/fx.js';
 import { chunkPlan } from '../src/components/forecast/forecast-engine.js';
 
 test('reproduces the Spring batch schedule for every supported path count', () => {
@@ -120,4 +121,25 @@ test('simulation keeps updating across navigation and resets only when the incom
   assert.equal(next.tier.value, 'hyper');
   next.select('B300', next.form.value.months);
   assert.equal(next.tier.value, 'gpuaas');
+});
+
+
+test('forecast uses the active display rate and a new quote cannot reuse a previous project IRR', async t => {
+  t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify({ isSuccess: true, result: {} })));
+  const first = mountForecast();
+  const previous = first.forecast.form.value;
+  Object.assign(previous, { exampleCost: false, inv: 700000, opex: 80000, target: 15, salvage: 0 });
+  first.app.unmount();
+  saveContractHandoff({ model: 'B300', years: 3, priceUsd: 4, gpuCount: 8, utilization: 75 });
+  const { forecast, app } = mountForecast();
+  t.after(() => { setManualFx(null); app.unmount(); });
+  assert.equal(forecast.ctx.value.IRR_IN.inv, null);
+  assert.equal(forecast.ctx.value.IRR_IN.opex, null);
+  assert.equal(forecast.ctx.value.IRR_IN.tgt, null);
+  fxState.fx = { status: 'available', rate: { rate: 1300, reference_date: '2026-12-01' } };
+  setManualFx(1500);
+  assert.equal(forecast.ctx.value.fxRate(), 1500);
+  assert.match(forecast.ctx.value.fxNote(), /사용자 입력/);
+  setManualFx(null);
+  assert.equal(forecast.ctx.value.fxRate(), 1300);
 });

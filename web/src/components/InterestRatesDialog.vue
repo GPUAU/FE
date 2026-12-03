@@ -12,6 +12,11 @@ const highlights = computed(() => ['1년', '3년', '5년']
   .map(term => rates.value.find(row => row.rate_name === '수은채 유통수익률 ' + term))
   .filter(Boolean));
 
+function displayRate(value) {
+  if (!['number', 'string'].includes(typeof value) || String(value).trim() === '' || !Number.isFinite(Number(value))) return '미제공';
+  return Number(value).toFixed(2) + '%';
+}
+
 watch(() => props.open, async (open, _, onCleanup) => {
   if (!open) { dialog.value?.close(); return; }
   const controller = new AbortController();
@@ -43,7 +48,7 @@ watch(() => props.open, async (open, _, onCleanup) => {
       <template v-else>
         <p>기준일 {{ capture.reference_date }} · {{ rates.length }}개 항목 <a v-if="sourceUrl" :href="sourceUrl" target="_blank" rel="noopener noreferrer">API 출처 ↗</a><br>수집 시각 {{ kstTime(capture.collected_at) }} · 매일 자동 수집 미설정</p>
         <p>{{ note }} 원가 계산의 조달금리는 실제 계약 조건을 직접 입력하세요.</p>
-        <div class="v02-results"><div v-for="row in highlights" :key="row.rate_name">{{ row.rate_name }}<strong>{{ Number(row.rate_percent).toFixed(2) }}%</strong></div></div>
+        <div class="v02-results"><div v-for="row in highlights" :key="row.rate_name">{{ row.rate_name }}<strong>{{ displayRate(row.rate_percent) }}</strong></div></div>
         <details><summary>전체 금리 {{ rates.length }}개 보기</summary>
           <table class="mv-table"><thead><tr><th>고시 항목 원문</th><th>금리 (%)</th></tr></thead>
             <tbody><tr v-for="row in rates" :key="row.rate_name"><td>{{ row.rate_name }}</td><td>{{ Number(row.rate_percent).toFixed(2) }}</td></tr></tbody>

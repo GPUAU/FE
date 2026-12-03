@@ -18,7 +18,7 @@ import { fxState } from '../stores/fx.js';
 import { historyState as H, leaveHistory } from '../stores/research.js';
 
 const MT = { ON_DEMAND: '온디맨드', SPOT: '스팟', '1_YEAR': '1년 약정', '3_YEAR': '3년 약정' };
-const snapshot = shallowRef(null), historyRows = shallowRef([]), failures = ref([]), error = ref(''), busyModel = ref('');
+const snapshot = shallowRef(null), historyRows = shallowRef([]), error = ref(''), busyModel = ref('');
 const canvas = ref(null), root = ref(null);
 let chart = null;
 
@@ -42,14 +42,12 @@ async function load() {
   const model = requestedModel.value;
   busyModel.value = model;
   error.value = '';
-  failures.value = [];
   try {
     const [snap, history] = await Promise.all([marketSnapshot(), modelHistory(model)]);
     if (ticket !== requestId) return;
     if (model !== H.model) Object.assign(H, { model, provider: 'ALL', region: 'ALL', offer: 'ALL', page: 0 });
     snapshot.value = snap;
     historyRows.value = named(history.history, productNames(snap.comparison.candidates));
-    failures.value = history.historyFailures || [];
   } catch (e) {
     if (ticket === requestId) error.value = e.message;
   } finally {
@@ -239,7 +237,6 @@ watch([chartKey, canvas, historyRows], drawChart, { flush: 'post' });
         <label class="cp-search"><span>검색</span><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 4.5 4.5" /></svg><input id="rwHistorySearch" type="search" placeholder="예: AWS, p6-b300, us-west-2" :value="H.q" @input="set('q', $event.target.value)"></div></label>
       </div>
       <div class="cp-context"><p><b>참고 자료</b>{{ note }}</p></div>
-      <div v-if="failures.length" class="rw-warning" role="status">일부 모델 이력 조회 실패: {{ failures.map(r => r.model + ' (' + r.reason + ')').join(' · ') }}</div>
       <HistoryTools v-if="!plotted.length" :key="`t${chartKey}`" />
       <section v-section-enter class="rw-chart-card" :class="{ 'history-price-card': plotted.length }" aria-labelledby="rwHistoryChartTitle">
         <div class="cp-results-head"><div><h2 id="rwHistoryChartTitle">가격 변동 이력</h2><p>{{ chartDesc }}</p></div><span class="rw-muted">USD / GPU·시간</span></div>

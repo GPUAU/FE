@@ -43,8 +43,7 @@ const breakdown = computed(() => providers.value.map(name => ({
 const status = computed(() => {
   if (failed.value) return '상품 목록은 계속 확인할 수 있습니다.';
   if (!snapshot.value) return '';
-  const failure = (snapshot.value.historyFailures || []).some(r => r.model === props.model);
-  return `전체 등록 ${snapshot.value.catalog.providers.length}개 사업자 · 요금제별 집계 수는 가격 아래 표시${failure ? ' · 일부 이력 조회 실패' : ''}`;
+  return `전체 등록 ${snapshot.value.catalog.providers.length}개 사업자 · 요금제별 집계 수는 가격 아래 표시`;
 });
 const ariaLabel = computed(() => !result.value ? `${props.model} 온디맨드·약정·스팟 주별 중앙값 추이`
   : props.model + ' 최근 3개월 사업자 중앙값 추이. ' + result.value.series.map((s, i) => labels.value[i] + ': ' + (s.latest ? money(s.latest.y) + ' USD, ' + s.latest.providers + '개 사업자, ' + day(s.latest.x) + ' 시작 주' : '이력 미확보')).join('. '));
@@ -57,7 +56,7 @@ function draw() {
   chart = new Chart(canvas.value, {
     type: 'line',
     plugins: [createWeeklyHover({ series: data.series, labels: labels.value, colors, money, day })],
-    data: { datasets: data.series.map((s, i) => ({ label: labels.value[i], data: s.points.filter(p => p.y != null), borderColor: colors[i], backgroundColor: colors[i], borderDash: i ? [5, 4] : [], borderWidth: 2, pointRadius: 2, pointHoverRadius: 5, pointHitRadius: 10, tension: 0, spanGaps: false })) },
+    data: { datasets: data.series.map((s, i) => ({ label: labels.value[i], data: s.points, borderColor: colors[i], backgroundColor: colors[i], borderDash: i ? [5, 4] : [], borderWidth: 2, pointRadius: 2, pointHoverRadius: 5, pointHitRadius: 10, tension: 0, spanGaps: false })) },
     options: {
       responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: 'nearest', intersect: false },
       scales: {

@@ -16,7 +16,7 @@ function importIrrAssumptions() {
     inv: fields.initial,
     opex: fields.opex,
     salvage: fields.salvage === '' ? 0 : fields.salvage,
-    target: fields.target === '' ? form.value.target : fields.target,
+    target: fields.target,
   });
 }
 
@@ -75,7 +75,7 @@ const presetTitle = (p) =>
         </div>
       </fieldset>
       <label class="review-price"
-        >시간당 제안가 ($)<input id="mfsPrice" inputmode="decimal" v-model.number="form.price"
+        >시간당 제안가 ($)<input id="mfsPrice" type="number" step="any" inputmode="decimal" v-model.number="form.price"
       /></label>
       <fieldset class="mfc-group">
         <legend>가격 인하 예상 시점</legend>

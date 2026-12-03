@@ -66,7 +66,6 @@ export function analyze(ctx, ACC) {
     P_UP,
     P_NONE,
     PRESET,
-    FX,
     fxRate,
     fxNote,
   } = ctx;
@@ -319,7 +318,7 @@ export function analyze(ctx, ACC) {
     }
     L.push(
       `계산 가정 — 계약 중 인하가 없을 확률 ${pp(P_NONE)}, 인하 시점 ${TIME_TRI[0]}~${TIME_TRI[2]}개월(가장 유력한 시점 ${TIME_TRI[1]}개월), 인하 폭 ${Math.round(SIZE_TRI[0] * 100)}~${pct(SIZE_TRI[2])}, 인하 전 상승 확률 ${pct(P_UP)}(가장 유력한 상승 폭 ${pct(UP_TRI[1])}, 최대 ${pct(UP_TRI[2])}). 시나리오 ${n}개, 시드 ${SEED}.`,
-      `자료 출처 — GetDeploying 공개 가격 집계(${MD.asOf}) 및 GPU rental price history(CC BY 4.0), NVIDIA 공개 사양, AWS 가격 인하 공지(2025년 6월).${FX && fxRate() != null ? ` ${fxNote()}` : ''}`,
+      `자료 출처 — GetDeploying 공개 가격 집계(${MD.asOf}) 및 GPU rental price history(CC BY 4.0), NVIDIA 공개 사양, AWS 가격 인하 공지(2025년 6월).${fxRate() != null ? ` ${fxNote()}` : ''}`,
     );
     return L.join('\n');
   }

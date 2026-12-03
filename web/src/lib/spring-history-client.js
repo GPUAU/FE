@@ -13,8 +13,8 @@ export async function fetchHistory(request, modelId, from, to, paginate = true) 
       if (paginate) params.set('limit', '50');
       if (cursor) params.set('cursor', cursor);
       const response = await request('/api/v1/market/price-histories?' + params);
-      if (!response.isSuccess || !Array.isArray(response.result?.series))
-        throw Error(response.message || '가격 이력 응답을 확인할 수 없습니다.');
+      if (!response?.isSuccess || !Array.isArray(response.result?.series))
+        throw Error(response?.message || '가격 이력 응답을 확인할 수 없습니다.');
       for (const series of response.result.series) {
         const key = series.offerId ?? series.seriesId;
         const prior = merged.get(key);

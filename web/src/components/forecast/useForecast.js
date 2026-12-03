@@ -85,10 +85,12 @@ export function useForecast() {
       (k) => PRESETS[k].t.join() === f.timing.join() && Math.round(PRESETS[k].none * 100) === f.noDrop,
     );
     const FX = fxState.fx;
-    const fxRate = () => appliedRate(FX, null).rate;
+    const applied = appliedRate(FX, fxState.manual);
+    const fxRate = () => applied.rate;
     const fxNote = () =>
       fxRate() == null
         ? ''
+        : applied.manual ? `원화 환산 ${applied.rate.toLocaleString('ko-KR')}원/USD · 사용자 입력 환율`
         : `원화 환산 ${fxRate().toLocaleString('ko-KR')}원/USD · ${FX.rate.source_name || '한국수출입은행'} ${FX.rate.reference_date} 고시${FX.stale ? ' · 최신 환율이 아닐 수 있습니다' : ''}`;
     const metadata = acc.value?.metadata;
     return {
@@ -128,7 +130,6 @@ export function useForecast() {
       MODEL_PARAM: backend.supportsModel,
       termPts: (pts) => termPrices(pts, M),
       volModel: () => metadata?.modelCode || (backend.supportsModel ? f.model : 'B300'),
-      FX,
       fxRate,
       fxNote,
     };
@@ -199,6 +200,10 @@ export function useForecast() {
     form.value.price = validPrice ? Number(h.priceUsd) : '';
     if (Number.isInteger(Number(h.gpuCount)) && h.gpuCount > 0) form.value.gpus = Number(h.gpuCount);
     if (h.utilization > 0 && h.utilization <= 100) form.value.util = Number(h.utilization);
+    // A new analysis must not inherit another investment's cash flows.
+    if (!form.value.exampleCost || decision) {
+      Object.assign(form.value, { exampleCost: false, inv: '', opex: '', salvage: '', target: '' });
+    }
     if (decision && h.irr) {
       const { initial, opex, salvage, target } = h.irr;
       const fields = [initial, opex, salvage, target];

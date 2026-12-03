@@ -25,3 +25,17 @@ test('rejects invalid ranges before making a request',async()=>{
 test('keeps the currently running old backend compatible until activation',async()=>{
  await fetchHistory(async path=>{assert.equal(new URL(path,'http://test').searchParams.has('limit'),false);return {isSuccess:true,result:{series:[]}};},1,from,to,false);
 });
+
+test('opening the same model retries a failed history request and caches a successful empty response', async t => {
+  const { modelHistory, resetModelHistory } = await import('../src/lib/model-history.js');
+  resetModelHistory();
+  let calls = 0;
+  t.mock.method(globalThis, 'fetch', async () => ++calls === 1
+    ? new Response(null, { status: 503 })
+    : new Response(JSON.stringify({ isSuccess: true, result: { series: [] } })));
+  const catalog = { models: [{ name: 'B300', id: 1 }] };
+  await assert.rejects(modelHistory('B300', catalog), /503/);
+  assert.deepEqual((await modelHistory('B300', catalog)).history, []);
+  await modelHistory('B300', catalog);
+  assert.equal(calls, 2);
+});

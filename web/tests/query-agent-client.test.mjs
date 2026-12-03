@@ -96,3 +96,16 @@ test('메시지 한도는 1000자이고, 만료된 대화는 expired 로 알려 
   assert.equal(out.expired, true);
   assert.equal(out.threadId, 't-1');
 });
+
+test('done releases the reader even when the SSE transport stays open', async () => {
+  let cancelled = false;
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode('data: {"type":"done","answer":"완료"}\n\n'));
+    },
+    cancel() { cancelled = true; },
+  });
+  const result = await queryAgent.ask('test', null, {}, async () => new Response(stream));
+  assert.equal(result.answer, '완료');
+  assert.equal(cancelled, true);
+});

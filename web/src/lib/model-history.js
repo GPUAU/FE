@@ -3,21 +3,21 @@
 import { requestJson } from '../api/client.js';
 import { marketCatalog } from './market-data.js';
 import { mapSeries } from './spring-history-adapter.js';
-import { fetchModelHistories } from './spring-history-client.js';
+import { fetchHistory } from './spring-history-client.js';
 
 const historyBy = new Map();
 
-async function springHistory(models) {
+async function springHistory(model) {
   const end = new Date(), from = new Date(end.getTime() - 730 * 86400000).toISOString();
-  const result = await fetchModelHistories(requestJson, models, from, end.toISOString(), true);
-  return { history: mapSeries(result.series), historyFailures: result.failures, end };
+  const series = model ? await fetchHistory(requestJson, model.id, from, end.toISOString(), true) : [];
+  return { history: mapSeries(series), end };
 }
 
 export async function modelHistory(name, catalog) {
   catalog ||= await marketCatalog();
   if (!historyBy.has(name)) {
     const model = catalog.models.find(item => item.name === name);
-    const pending = springHistory(model ? [model] : []);
+    const pending = springHistory(model);
     historyBy.set(name, pending);
     pending.catch(() => { if (historyBy.get(name) === pending) historyBy.delete(name); });
   }

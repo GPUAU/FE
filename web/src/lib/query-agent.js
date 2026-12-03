@@ -54,13 +54,16 @@ async function ask(message, threadId, handlers = {}, fetcher = fetch) {
         else if (event.type === 'token') handlers.token?.(event.text || '');
         else if (event.type === 'metadata') out.metadata = event;
         else if (event.type === 'result') out.result = event;  // 조회 결과(columns·rows): 답변 아래 그래프로 (재시도하면 마지막 것)
-        else if (event.type === 'done') out.answer = event.answer || '';
+        else if (event.type === 'done') {
+          out.answer = event.answer || '';
+          return out;
+        }
         else if (event.type === 'error') throw new Error(event.message || 'AI 분석 중 오류가 발생했습니다.');
       }
       if (done) { finished = true; break; }
     }
   } finally {
-    if (!finished) reader.cancel?.().catch?.(() => {});  // 오류로 빠져나오면 연결을 닫는다(서버도 그래프를 멈춘다)
+    if (!finished) reader.cancel?.().catch?.(() => {});  // Stop reading on the terminal event, even if keepalives continue.
   }
   if (out.answer === null) throw new Error('AI 분석 응답이 끝까지 오지 않았습니다. 다시 시도하세요.');
   return out;

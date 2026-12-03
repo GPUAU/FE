@@ -70,6 +70,7 @@ function invalidate(event) {
 }
 async function calculate() {
   const version = ++ticket;
+  const costBasis = draft.costBasis;
   draft.result = null;
   loading.value = true;
   message.value = 'IRR 계산 중…';
@@ -78,6 +79,10 @@ async function calculate() {
       constraint: draft.constraint, filters: draft.scope ? JSON.parse(draft.scope) : null,
     }, controller.signal);
     if (ticket !== version) return;
+    if (costBasis !== draft.costBasis) {
+      message.value = '원가 보고서가 변경되었습니다. 가정을 확인하고 IRR을 다시 계산하세요.';
+      return;
+    }
     if (!response?.candidateResults?.length || !response.targetPrice || !response.marketReference) throw new Error('서버의 IRR 계산 결과를 확인할 수 없습니다.');
     draft.result = response;
     draft.model = models.value.find(m => String(m.id) === draft.modelId)?.name;
