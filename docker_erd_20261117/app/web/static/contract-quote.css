@@ -119,3 +119,33 @@ html body.workspace-sidebar .cp-page.cq-page .cq-benchmark-table{width:100%;min-
 .mv .ct-table tr.is-missing td{color:#8a929c}
 .mv .ct-foot{margin:14px 0 0;font-size:12px;line-height:1.6;color:#8a929c}
 @media(max-width:760px){.mv .ct-barcell,.mv .ct-ladder thead th:last-child{display:none}.mv .ct-ladder td:nth-child(2){width:auto}}
+/* 시안 비교 탭 · 2번 눈금자 · 3번 계단형 */
+.mv .ct-tabs{display:flex;gap:0;margin:0 0 18px;border-bottom:1px solid #e3e6ea}
+.mv .ct-tabs button{margin:0 22px -1px 0;padding:8px 0;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;font-size:14px;color:#6b7280;cursor:pointer}
+.mv .ct-tabs button[aria-selected="true"]{color:#202124;font-weight:600;border-bottom-color:#202124}
+.mv .ct-ruler{padding:70px 24px 92px}
+.mv .ct-r-track{position:relative;height:1px;background:#202124}
+.mv .ct-r-tick{position:absolute;top:0;width:1px;height:6px;background:#9aa1aa}
+.mv .ct-r-tick small{position:absolute;top:-22px;left:0;transform:translateX(-50%);margin:0;font-size:11.5px;color:#8a929c;white-space:nowrap}
+.mv .ct-r-mark{position:absolute;top:0}
+.mv .ct-r-dot{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid #6b7280}
+.mv .ct-r-mark.is-base .ct-r-dot{background:#202124;border-color:#202124}
+.mv .ct-r-label{position:absolute;bottom:14px;left:0;transform:translateX(-50%);font-size:15px;font-weight:300;color:#202124;white-space:nowrap;text-align:center;line-height:1.3}
+.mv .ct-r-label b{display:block;font-size:12px;font-weight:600}
+.mv .ct-r-label small{display:block;margin:0;font-size:12px;color:#4b5563}
+.mv .ct-r-mark.is-low .ct-r-label{bottom:auto;top:34px}
+.mv .ct-r-mark.is-low .ct-r-dot::after{content:"";position:absolute;left:3px;top:8px;width:1px;height:22px;background:#c9ced4}
+.mv .ct-r-empty{margin:4px 0 0;font-size:12.5px}
+.mv .ct-steps{margin:0}
+.mv .ct-steps svg{display:block;width:100%;height:auto}
+.mv .ct-s-grid{stroke:#eceef1;stroke-width:1}
+.mv .ct-s-axis{font-size:12px;fill:#8a929c}
+.mv .ct-s-line{fill:none;stroke:#4b5563;stroke-width:2}
+.mv .ct-s-dot{fill:#fff;stroke:#4b5563;stroke-width:2}
+.mv .ct-s-dot.is-base{fill:#202124;stroke:#202124}
+.mv .ct-s-val{font-size:14px;fill:#202124}
+.mv .ct-s-pct{font-size:12px;fill:#4b5563}
+.mv .ct-picks{display:flex;flex-wrap:wrap;gap:12px 24px;margin-top:14px;padding-top:12px;border-top:1px solid #e3e6ea}
+.mv .ct-picks label{display:flex!important;flex-direction:row!important;align-items:center;margin:0;gap:10px;font-size:13px;color:#4b5563}
+.mv .ct-picks select{min-height:34px;padding:4px 28px 4px 10px;border:1px solid #d5d9de;border-radius:0;background-color:#fff;font-size:13px;color:#202124}
+.mv .ct-picks label>span{white-space:nowrap}
