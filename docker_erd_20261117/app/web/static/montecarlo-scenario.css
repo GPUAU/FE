@@ -437,5 +437,5 @@
 @keyframes mftDraw{to{stroke-dashoffset:0}}
 @keyframes mftFade{from{opacity:0}to{opacity:1}}
 @keyframes mftGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@keyframes mftPin{from{transform:translateX(200px);opacity:0}to{transform:none;opacity:1}}
+@keyframes mftPin{from{transform:translateX(-200px);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.mft-art *{animation:none!important;stroke-dashoffset:0!important;opacity:1!important}.mft-spot,.mft-card{transition:none}}
