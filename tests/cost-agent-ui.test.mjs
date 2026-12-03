@@ -33,7 +33,12 @@ test('the completed report exposes the sensitivity review action', () => {
     simulation: { candidatePrice: '4.125', hourlyCost: '3', annualCost: '50000',
       appliedAssumptions: { gpuCount: 8, utilization: '0.75' } }
   };
-  assert.match(renderResult(completed), /data-ca-send>제안가 × 수익성 분석 보기/);
+  const html = renderResult(completed);
+  assert.match(html, /data-ca-send>수익성 분석으로 이어서 검토/);
+  // 다음 흐름이 보인다: 청구서 분석(완료) → 제안가 × 수익성 분석(다음) → 장기계약 시뮬레이션
+  assert.match(html, /<ol class="ca-flow"[^>]*><li class="is-done"><b>✓<\/b>청구서 분석<\/li><li class="is-next" aria-current="step"><b>2<\/b>제안가 × 수익성 분석<\/li><li><b>3<\/b>장기계약 시뮬레이션<\/li><\/ol>/);
+  assert.ok(html.indexOf('data-ca-reset') < html.indexOf('ca-next'), '산출물·새로 시작 버튼 다음에 다음 단계 블록');
+  assert.doesNotMatch(renderResult({ ...completed, report_ready: false }), /ca-next/);
   assert.doesNotMatch(renderResult({ ...completed, report_ready: false }), /data-ca-send/);
   assert.doesNotMatch(renderResult({ ...completed, simulation: { candidatePrice: '4.125' } }), /data-ca-send/);
 });

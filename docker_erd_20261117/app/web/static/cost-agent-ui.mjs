@@ -895,10 +895,25 @@ export function renderResult(s) {
     <div class="ca-actions">
       ${s.report_ready && s.approval ? `<a class="ca-btn ca-btn-primary" href="${reportPdfUrl(s.id)}" target="_blank" rel="noopener">승인 보고서 PDF 저장</a>` : ''}
       ${s.report_ready ? `<a class="ca-btn ${s.approval ? 'ca-btn-ghost' : 'ca-btn-primary'}" href="${reportUrl(s.id)}" download>견적 근거서 엑셀 다운로드</a>` : ''}
-      ${reportBasis(s) ? '<button type="button" class="ca-btn ca-btn-ghost" data-ca-send>제안가 × 수익성 분석 보기</button>' : ''}
       <button type="button" class="ca-btn ca-btn-text" data-ca-reset>${resetLabel(s)}</button>
     </div>
+    ${reportBasis(s) ? renderNextStep() : ''}
   </div>`;
+}
+
+// 결과 다음 흐름: 청구서 분석(완료) → 제안가 × 수익성 분석 → 장기계약 시뮬레이션
+export const COST_FLOW = ['청구서 분석', '제안가 × 수익성 분석', '장기계약 시뮬레이션'];
+export function renderNextStep() {
+  const steps = COST_FLOW.map((name, i) => `<li${i === 0 ? ' class="is-done"' : i === 1 ? ' class="is-next" aria-current="step"' : ''}><b>${i === 0 ? '✓' : i + 1}</b>${esc(name)}</li>`).join('');
+  return `<section class="ca-next" aria-labelledby="caNextTitle">
+    <ol class="ca-flow" aria-label="검토 흐름">${steps}</ol>
+    <div class="ca-next-body">
+      <div><p class="ca-eyebrow">다음 단계</p>
+        <h4 id="caNextTitle">제안가 × 수익성 분석</h4>
+        <p class="ca-desc">온디맨드·3년·5년 계약가로 가동률별 손익(표·히트맵)을 확인하고, 고른 계약가로 장기계약 시뮬레이션까지 이어서 검토합니다.</p></div>
+      <button type="button" class="ca-btn ca-btn-next" data-ca-send>수익성 분석으로 이어서 검토 <span aria-hidden="true">→</span></button>
+    </div>
+  </section>`;
 }
 
 // ------------------------------------------------------------------ 확인된 내용 (오른쪽)
