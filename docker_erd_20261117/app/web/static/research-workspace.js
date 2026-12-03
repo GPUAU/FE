@@ -303,7 +303,7 @@
    <td><b>${mh(row.model_name)}</b><span>${mh(row.original_product_name||'상품명 미확인')}</span><span>${count>0?count+' GPU':'GPU 수 미확인'}</span></td>
    <td><b>${mh(row.provider_name||'사업자 미확인')}</b><span>${mh(row.region_code||'리전 미확인')}</span></td>
    <td>${mh(contract)}${row.contract_product_type&&row.contract_product_type!==contract?`<span>${mh(row.contract_product_type)}</span>`:''}<span>${duration}</span></td>
-   <td class="rw-history-price">${valid(row.price)?historyUnitPrice.format(row.price):'—'}</td>
+   <td class="rw-history-price">${valid(row.price)?historyUnitPrice.format(row.price):'—'}${valid(row.price)?`<small class="rw-history-krw" data-usd="${Number(row.price)}" data-krw-compact></small>`:''}</td>
    <td>${Number.isFinite(collected)?historyCollectedTime.format(collected):'수집 시각 미확인'}${source?`<span>${mh(source)}</span>`:''}</td>
    <td><button class="mv-btn" data-observation="${mh(row.observation_id)}" data-history-pricing-url="${mh(pricingLink(row)?.url||'')}">상세</button></td>
   </tr>`;
@@ -359,7 +359,8 @@
     <section class="rw-history-records" aria-labelledby="rwHistoryRecordTitle">
     <div class="cp-results-head"><div><h2 id="rwHistoryRecordTitle">가격 관측 기록</h2><p>표와 요약은 조회 조건에 맞는 모든 페이지의 기록을 포함합니다. 그래프에서 기간을 바꿔도 이 범위는 유지됩니다.</p></div><button class="mv-btn" id="rwHistoryCSV">전체 선택 기록 CSV</button></div>
     <div class="rw-record-summary" role="group" aria-label="가격 관측 기록 요약">${historyRecordSummary(rows)}</div>
-    <div class="mv-tablebox" tabindex="0" role="region" aria-label="가격 관측 기록 표"><table class="mv-table rw-history-table"><thead><tr>${['GPU / 상품','사업자 / 리전','계약 조건','USD / GPU·시간','수집 시각 · KST','출처 / 상세'].map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead><tbody>${rows.slice(H.page*20,(H.page+1)*20).map(row=>historyTableRow(row,officialPricingLink)).join('')||`<tr><td colspan="6">${empty('선택한 조건의 관측 기록이 없습니다.')}</td></tr>`}</tbody></table></div>${pager('rwHistory',H.page,pages)}</section></div>`;
+    <p class="rw-history-fx">원화는 상단 USD/KRW 환율로 다시 계산한 참고값이며, 수집 당시의 원화 가격이 아닙니다.</p>
+    <div class="mv-tablebox" tabindex="0" role="region" aria-label="가격 관측 기록 표"><table class="mv-table rw-history-table"><thead><tr>${['GPU / 상품','사업자 / 리전','계약 조건','GPU·시간당 가격','수집 시각 · KST','출처 / 상세'].map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead><tbody>${rows.slice(H.page*20,(H.page+1)*20).map(row=>historyTableRow(row,officialPricingLink)).join('')||`<tr><td colspan="6">${empty('선택한 조건의 관측 기록이 없습니다.')}</td></tr>`}</tbody></table></div>${pager('rwHistory',H.page,pages)}</section></div>`;
    root.querySelectorAll('[data-rw-history-model]').forEach(b=>b.onclick=async()=>{Object.assign(H,{model:b.dataset.rwHistoryModel,provider:'ALL',region:'ALL',offer:'ALL',page:0});if(!RW.historyRows.some(r=>r.model_name===H.model)){b.setAttribute('aria-busy','true');try{const s=await sgModelHistory(H.model);if(ticket!==RW.seq||H.model!==b.dataset.rwHistoryModel)return;RW.historyRows=namedHistoryRows(s.history,names);SG.historyFailures=s.historyFailures||[];}catch(e){error(root,e,history);return;}}draw();root.querySelector(`[data-rw-history-model="${H.model}"]`).focus({preventScroll:true});});
    for(const [id,key] of [['rwHistoryTerm','term'],['rwHistoryProvider','provider'],['rwHistoryRegion','region'],['rwHistoryOffer','offer']])$('#'+id).onchange=e=>{H[key]=e.target.value;H.page=0;if(key==='term')H.provider='ALL';if(['term','provider'].includes(key)){H.region='ALL';H.offer='ALL';}draw();};
    $('#rwHistorySearch').oninput=e=>{H.q=e.target.value;H.page=0;draw();};$('#rwHistoryPrev').onclick=()=>{H.page--;draw();};$('#rwHistoryNext').onclick=()=>{H.page++;draw();};
