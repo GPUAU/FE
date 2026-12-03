@@ -1,0 +1,53 @@
+/* 사업자 비교: 보고서형 정리. 둥근 타일·상자·색 배경 대신 얇은 선과 표로 보여 준다.
+ * 이 화면(.rw-pair-page)에만 적용한다. 다른 화면의 같은 부품은 그대로 둔다. */
+html body.workspace-sidebar .cp-page.rw-pair-page{--pc-ink:#202124;--pc-ink2:#555d68;--pc-muted:#747980;--pc-line:#dde0e4;--pc-a:#e5233c;--pc-b:#546b8d}
+
+/* GPU 모델: 가운데 정렬 타일 → 왼쪽 정렬 밑줄 탭 */
+html body.workspace-sidebar .cp-page.rw-pair-page .cp-model-tabs{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:0 28px;margin:8px 0 32px;border-bottom:1px solid var(--pc-line)}
+html body.workspace-sidebar .cp-page.rw-pair-page .cp-model-tabs button{flex:none;min-height:0;padding:12px 0 13px;margin:0 0 -1px;display:flex;flex-direction:row;align-items:baseline;gap:8px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;box-shadow:none;color:var(--pc-ink2)}
+html body.workspace-sidebar .cp-page.rw-pair-page .cp-model-tabs img{display:none}
+html body.workspace-sidebar .cp-page.rw-pair-page .cp-model-tabs b{font-size:17px;font-weight:400;color:inherit}
+html body.workspace-sidebar .cp-page.rw-pair-page .cp-model-tabs span{font-size:12px;color:var(--pc-muted)}
+html body.workspace-sidebar .cp-page.rw-pair-page .cp-model-tabs button:hover{background:none;border-color:#b9bfc7;color:var(--pc-ink)}
+html body.workspace-sidebar .cp-page.rw-pair-page .cp-model-tabs button[aria-pressed=true]{background:none;box-shadow:none;border-color:var(--pc-ink);color:var(--pc-ink)}
+html body.workspace-sidebar .cp-page.rw-pair-page .cp-model-tabs button[aria-pressed=true] b{color:var(--pc-ink);font-weight:600}
+
+/* 두 사업자: 상자 두 개 → 위 굵은 선 하나와 가운데 세로선으로 나눈 두 열 */
+html body.workspace-sidebar .cp-page.rw-pair-page .rw-pair-grid{gap:0;margin-top:28px;border-top:1px solid var(--pc-ink);border-bottom:1px solid var(--pc-line)}
+html body.workspace-sidebar .cp-page.rw-pair-page .rw-pair-card{border:0;border-radius:0;box-shadow:none;background:none;padding:24px 32px 28px 0}
+html body.workspace-sidebar .cp-page.rw-pair-page .rw-pair-card:last-child{border:0;border-left:1px solid var(--pc-line);padding:24px 0 28px 32px}
+html body.workspace-sidebar .cp-page.rw-pair-page .rw-pair-card h2{display:flex;align-items:center;gap:10px}
+html body.workspace-sidebar .cp-page.rw-pair-page .rw-pair-key{width:10px;height:10px;flex:none;background:var(--pc-a)}
+html body.workspace-sidebar .cp-page.rw-pair-page .rw-pair-card[data-side="1"] .rw-pair-key{background:var(--pc-b)}
+html body.workspace-sidebar .cp-page.rw-pair-page .rw-pair-price{padding:24px 0 20px;margin-top:22px;border-top:1px solid var(--pc-line)}
+html body.workspace-sidebar .cp-page.rw-pair-page .rw-pair-price>strong{font-size:44px;font-weight:300;letter-spacing:-.04em;color:var(--pc-ink)}
+html body.workspace-sidebar .cp-page.rw-pair-page .rw-pair-price .cp-status{background:none;border-radius:0;padding:0;color:var(--pc-muted)}
+html body.workspace-sidebar .cp-page.rw-pair-page .rw-pair-gap{display:block;margin-top:10px;font-style:normal;font-size:13.5px;color:var(--pc-ink2)}
+html body.workspace-sidebar .cp-page.rw-pair-page .rw-pair-gap[data-dir="low"]{color:var(--pc-ink);font-weight:600}
+html body.workspace-sidebar .cp-page.rw-pair-page .rw-pair-card .mv-btn{border-radius:0}
+
+/* 참고 안내: 회색 상자·빨간 세로선 → 표 아래 주석처럼 한 줄 */
+html body.workspace-sidebar .cp-page.rw-pair-page .cp-context{background:none;border:0;border-radius:0;padding:12px 0 0;margin:0 0 8px;color:var(--pc-muted)}
+html body.workspace-sidebar .cp-page.rw-pair-page .cp-context>p{display:block;font-size:12.5px;line-height:1.8}
+html body.workspace-sidebar .cp-page.rw-pair-page .cp-context>p b{font-weight:600;color:var(--pc-ink2);margin-right:8px}
+
+/* 가격 차트: 상자 → 위 굵은 선만 */
+html body.workspace-sidebar .cp-page.rw-pair-page .rw-chart-card{border:0;border-top:1px solid var(--pc-ink);border-radius:0;box-shadow:none;background:none;padding:18px 0 8px;margin-block:40px 32px}
+html body.workspace-sidebar .cp-page.rw-pair-page .rw-chart-card h2{font-size:20px;font-weight:500}
+
+/* 상품 구성 표: 회색 항목 칸 없이, 두 상품이 다른 행만 표시 */
+html body.workspace-sidebar .cp-page.rw-pair-page .rw-spec-table tbody th{background:none;font-weight:400;color:var(--pc-ink2);padding:14px 16px 14px 0}
+html body.workspace-sidebar .cp-page.rw-pair-page .rw-spec-table td{padding:14px 16px 14px 0;color:var(--pc-ink)}
+html body.workspace-sidebar .cp-page.rw-pair-page .rw-spec-table thead th{background:none;padding-left:0}
+html body.workspace-sidebar .cp-page.rw-pair-page .rw-spec-table thead th:nth-child(2)::before,
+html body.workspace-sidebar .cp-page.rw-pair-page .rw-spec-table thead th:nth-child(3)::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;background:var(--pc-a)}
+html body.workspace-sidebar .cp-page.rw-pair-page .rw-spec-table thead th:nth-child(3)::before{background:var(--pc-b)}
+html body.workspace-sidebar .cp-page.rw-pair-page .rw-spec-table tr[data-diff] td{font-weight:600}
+html body.workspace-sidebar .cp-page.rw-pair-page .rw-diff{margin-left:8px;font-size:11.5px;color:var(--pc-a)}
+
+@media(max-width:760px){
+  html body.workspace-sidebar .cp-page.rw-pair-page .rw-pair-card,
+  html body.workspace-sidebar .cp-page.rw-pair-page .rw-pair-card:last-child{padding:22px 0;border-left:0}
+  html body.workspace-sidebar .cp-page.rw-pair-page .rw-pair-card:last-child{border-top:1px solid var(--pc-line)}
+  html body.workspace-sidebar .cp-page.rw-pair-page .cp-model-tabs{gap:0 20px}
+}
