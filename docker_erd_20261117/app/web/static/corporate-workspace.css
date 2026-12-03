@@ -165,7 +165,6 @@ html body.workspace-sidebar:not(.is-home) .main-footer{color:#747b84;border-colo
 html body.workspace-sidebar :is(.cp-page .cp-hero,.gx-hero):has(> .banner-label){justify-content:flex-start;padding-top:var(--banner-label-top)}
 html body.workspace-sidebar .banner-label{display:flex;align-items:center;gap:12px;margin:0 0 15px;color:#667686;font-size:12px;font-weight:500;letter-spacing:normal;line-height:1.7}
 html body.workspace-sidebar .banner-label::before{content:'';flex:0 0 25px;height:2px;background:#f52c48}
-html body.workspace-sidebar .hc-hero>.banner-label{position:absolute;top:var(--banner-label-top);left:var(--cw-gutter);z-index:1}
 /* A restrained entrance, with the OS reduced-motion preference respected. */
 @media(prefers-reduced-motion:no-preference){html body.workspace-sidebar .polish-enter{animation:corporate-enter .6s cubic-bezier(.2,.65,.2,1) both;animation-delay:var(--polish-delay,0ms)}@keyframes corporate-enter{from{opacity:.3;translate:0 12px}to{opacity:1;translate:0 0}}}
 @media(prefers-reduced-motion:reduce){html body.workspace-sidebar .polish-enter{animation:none}}
