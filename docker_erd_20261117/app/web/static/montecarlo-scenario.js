@@ -162,7 +162,7 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
  // 가격 인하 상황이 무엇을 뜻하는지: 신모델이 나오면서 지금 고른(구) 모델 가격이 내려가는 상황
  const SUCCESSOR={H100:'B200·B300',B200:'B300·베라루빈',B300:'베라루빈'};
  function presetNote(){const p=PRESETS[PRESET],head=`신모델(${SUCCESSOR[MODEL]||'후속 모델'})이 출시·공급되면서 ${MODEL} 가격이 내려가는 시점입니다.`;
-  return p?`${head} 가장 유력한 시점을 고르면, 계산할 때는 인하 시점을 그 앞뒤(${p.t[0]}~${p.t[2]}개월)로 넓혀 뽑고 계약 기간 안에 인하가 없는 경우(${Math.round(p.none*100)}%)도 함께 넣습니다.`:`${head} 지금은 '가격 변동 가정'에서 직접 넣은 값으로 계산합니다.`;}
+  return p?`${head} ${p.t[1]}개월 뒤를 고르면 인하가 딱 ${p.t[1]}개월 뒤에만 온다고 보지 않고, 빠르면 ${p.t[0]}개월·늦으면 ${p.t[2]}개월 뒤에 오는 경우까지 골고루 따져 봅니다(${p.t[1]}개월 무렵이 가장 많음). 계약 기간 내내 인하가 없는 경우도 100번 중 ${Math.round(p.none*100)}번꼴로 넣어 봅니다.`:`${head} 지금은 '가격 변동 가정'에서 직접 넣은 값으로 계산합니다.`;}
  function presetHelp(){const p=PRESETS[PRESET];if(!p)return '고급 설정에서 직접 넣은 값으로 계산합니다.';const succ=MODEL==='B300'?'베라루빈':'후속 모델';
   const why={fast:`${succ} 선주문 물량이 예정대로 풀리는 경우`,base:MODEL==='B300'?'베라루빈 온디맨드 0개·선주문 10개인 지금 판매 단계 기준':'B300·베라루빈 근거로 잡은 기본값',slow:`${succ} 공급이 밀리는 경우`}[PRESET];
   return `${why} · 인하 시점 ${p.t[0]}~${p.t[2]}개월(유력 ${p.t[1]}개월) · 계약 기간 안에 인하 없음 ${pct(p.none)}`;}
@@ -517,7 +517,7 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
  const TOUR=[
   {art:'intro',title:'이 화면은 무엇을 보여주나요?',body:()=>`지금 단가로 ${MODEL} GPU를 3년·5년 <b>고정 계약</b>했을 때, 앞으로의 <b>시장 가격</b>보다 비싸게 받는 건지 싸게 받는 건지 판정합니다. 신모델이 나오면 시장 가격은 내려가지만 계약 단가는 그대로이기 때문입니다.`},
   {sel:'.review-fields .mfc-group:nth-of-type(1), .review-fields .mfc-group:nth-of-type(2), .review-price',art:'cond',title:'① 계약 조건을 넣습니다',body:()=>`GPU 모델, 계약 기간, 시간당 제안가를 정합니다. 제안가 칸에는 비교 사업자 시세 중앙값이 미리 들어 있으니, 검토할 단가가 있으면 바꿔 넣으세요.`},
-  {sel:'[data-preset]',art:'drop',title:'② 가격이 언제쯤 내릴지 고릅니다',body:()=>`신모델(${SUCCESSOR[MODEL]||'후속 모델'})이 나오면 ${MODEL} 가격이 내려갑니다. 그 시점이 가장 유력한 때를 3·6·12개월 중에서 고르면, 계산은 그 앞뒤 기간과 계약 기간 안에 인하가 없는 경우도 함께 섞습니다.`},
+  {sel:'[data-preset]',art:'drop',title:'② 가격이 언제쯤 내릴지 고릅니다',body:()=>`신모델(${SUCCESSOR[MODEL]||'후속 모델'})이 나오면 ${MODEL} 가격이 내려갑니다. 가장 그럴듯한 시점을 3·6·12개월 중에서 고르면, 그보다 빠르거나 늦게 내리는 경우와 계약 기간 내내 안 내리는 경우까지 함께 따져 봅니다.`},
   {sel:'#mfsRun',art:'run',title:'③ 실행하면 미래 가격을 5,000번 그려 봅니다',body:()=>`인하 시점·폭과 매달의 등락을 조금씩 다르게 뽑아 앞으로 ${M}개월 시장 가격 경로를 5,000개 만들고, 각 경로의 평균 시장 가격을 제안가와 비교합니다.`},
   {sel:'.review-baseline',art:'result',title:'④ 결과에서 확인하는 세 가지',body:()=>`<span class="mft-q"><b>① 이 단가로 장기 계약을 맺어도 괜찮은가</b><small>계약 기간 동안 시장 가격이 움직이는 범위와 비교해, 이 단가가 시장보다 높게 유지되는지 봅니다.</small></span><span class="mft-q"><b>② 어떤 상황이 오면 불리해지는가</b><small>예: 신모델 공급이 늦어 가격이 오래 안 내려가는 경우. 이게 걱정되면 단가를 올리거나, 계약 기간을 줄이거나, 중간에 가격을 다시 정하는 조항을 넣을지 판단합니다.</small></span><span class="mft-q"><b>③ 가격이 오르면 손실이 어떻게 생기는가</b><small>시장 가격이 올라도 계약 단가는 그대로라, 같은 GPU를 시장가에 팔았을 때보다 매출이 줄어듭니다. 원가를 넣으면 그때도 수익률(IRR)이 목표를 지키는지, 실제 적자인지 확인할 수 있습니다.</small></span>`}];
  let tourAt=-1,tourEl=null;
