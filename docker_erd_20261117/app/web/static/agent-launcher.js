@@ -14,6 +14,12 @@
     welcome.prepend(mark);
     welcome.querySelector('h2').textContent = 'GPU 가격, 무엇이 궁금하세요?';
     welcome.querySelector('p:not(.eyebrow)').textContent = 'GPU 모델과 궁금한 내용을 입력해 주세요.';
+    // 제목 옆 SK 나비: 같은 로고 이미지에서 나비 부분만 잘라 원색으로 둔다.
+    const wing = document.createElement('span');
+    wing.className = 'agent-title-wing';
+    wing.setAttribute('aria-hidden', 'true');
+    wing.innerHTML = '<img src="/static/img/skt-logo.png" alt="" width="640" height="252" draggable="false">';
+    welcome.querySelector('h2').append(wing);
   }
 
 
