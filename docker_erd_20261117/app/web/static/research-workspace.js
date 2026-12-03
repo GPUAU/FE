@@ -35,7 +35,8 @@
   });
   return [['ALL','전체'],...regions];
  }
- const heading=(title,accent,description)=>`<header class="cp-hero"><h1>${title} <em>${accent}</em></h1><p>${description}</p></header>`;
+ const bannerLabels={catalog:'GPU 상품 탐색',dashboard:'사업자별 요금 비교',trend:'시세 변동 추이',discounts:'계약 조건 검토'};
+ const heading=(title,accent,description)=>`<header class="cp-hero"><span class="banner-label">${bannerLabels[route()]||'GPU 시세 분석'}</span><h1>${title} <em>${accent}</em></h1><p>${description}</p></header>`;
  const metric=(label,value,note)=>`<div><span>${label}</span><strong>${value}</strong><p>${note}</p></div>`;
  const overview=rows=>`<section class="cp-overview" aria-label="전체 수집 현황">${metric('조사 대상 GPU',RW.meta.models.length+'<small>개 모델</small>',count(rows,'model_name')+'개 모델 가격 확보')}${metric('가격 확보 사업자',count(rows,'provider_id')+'<small>개 사업자</small>',[...new Set(rows.map(r=>r.provider_name))].sort((a,b)=>catalogProviderRank(a)-catalogProviderRank(b)).map(mh).join(' · ')||'자료 없음')}${metric('수집된 가격 오퍼',count(rows,'offer_id').toLocaleString()+'<small>개</small>','온디맨드 · 스팟 · 장기약정')}${cpCollectionCard(rows)}</section>`;
  function pairOverview(pair, choices){

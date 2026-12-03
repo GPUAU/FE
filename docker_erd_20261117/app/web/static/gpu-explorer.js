@@ -4,7 +4,7 @@
   const shell=document.createElement('section');
   shell.id='gpuExplorer';
   shell.setAttribute('aria-label','GPU 모델·사업자 탐색');
-  shell.innerHTML=`<header class="gx-hero"><h1>GPU 모델<span>·</span>사업자 탐색</h1><p>GPU 모델이나 사업자를 선택하면 상품 구성과 국가별 가격을 함께 확인할 수 있습니다.</p></header>`;
+  shell.innerHTML=`<header class="gx-hero"><span class="banner-label">GPU 상품 탐색</span><h1>GPU 모델<span>·</span>사업자 탐색</h1><p>GPU 모델이나 사업자를 선택하면 상품 구성과 국가별 가격을 함께 확인할 수 있습니다.</p></header>`;
   document.getElementById('content').prepend(shell);
   function sync(){
     const [view,kind]=location.hash.slice(1).split('/');
