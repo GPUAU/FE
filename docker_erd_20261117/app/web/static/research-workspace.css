@@ -53,6 +53,15 @@ html body.research-catalog .rw-page{--cp-red:#e5233c;--cp-ink:#20242d;--cp-muted
 .cp-page .rw-spec-table th:nth-child(1){width:22%}.cp-page .rw-spec-table th:nth-child(2),.cp-page .rw-spec-table th:nth-child(3){width:39%}
 .cp-page .rw-spec-table tbody th{background:#fafbfc;border-bottom:1px solid #e9ecf1;padding:17px;font-size:13px;vertical-align:top}
 .cp-page .rw-spec-table td{padding:17px;font-size:14px}
+#v-trend .rw-history-records>.mv-tablebox {
+ border:0;
+ border-top:1px solid #252a30;
+ border-bottom:1px solid #dfe3e6;
+ border-radius:0;
+ box-shadow:none;
+}
+#v-trend .rw-history-table,
+#v-trend .rw-history-table th {border-radius:0}
 .cp-page .rw-history-table{min-width:900px}
 .cp-page .rw-history-table th:nth-child(1){width:16%}
 .cp-page .rw-history-table th:nth-child(2){width:13%}
