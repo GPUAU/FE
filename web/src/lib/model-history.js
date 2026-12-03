@@ -23,3 +23,7 @@ export async function modelHistory(name, catalog) {
   }
   return { ...await historyBy.get(name), catalog };
 }
+
+export function resetModelHistory() {
+  historyBy.clear();
+}
