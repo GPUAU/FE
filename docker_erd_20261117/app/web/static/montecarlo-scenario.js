@@ -570,9 +570,21 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
   tourEl.addEventListener('click',e=>{const t=e.target.closest('[data-t]')?.dataset.t;if(t==='skip')tourClose();else if(t==='next')tourStep(1);else if(t==='prev')tourStep(-1);});
   addEventListener('resize',tourPlace);addEventListener('scroll',tourPlace,true);document.addEventListener('keydown',tourKey);tourShow(0);}
  function maybeTour(){if(tourSeen())return;setTimeout(()=>{const v=$('v-forecast');if(v&&v.offsetParent&&!tourSeen())startTour();},500);}
- window.GpuContractScenario={render(){
+ // 원가·제안가 화면에서 넘겨받은 조건: 계약 기간(3·5년)과 그 기간의 계약가, GPU 수, 기준 가동률. 다음 render()에서 화면에 반영한다.
+ let HANDOFF_NOTE='';
+ function apply(h){if(running||!h)return false;const years=Number(h.years),price=Number(h.priceUsd);if(![3,5].includes(years)||!(price>0&&price<1000))return false;
+  const id=String(h.model||'').toUpperCase().trim(),known=MODELS[id]?id:null;
+  for(const k in RES)delete RES[k];for(const k in TERMCMP)delete TERMCMP[k];resetAcc();SIM=null;
+  if(known&&known!==MODEL){useModel(known);setTier('gpuaas');}
+  USER_PRICE=price;setTerm(years*12);
+  const g=Number(h.gpuCount),u=Number(h.utilization);if(Number.isInteger(g)&&g>0)GPUS=g;if(u>0&&u<=100)UTIL=u/100;HOURS=730*UTIL*GPUS;if(IRR_EX)irrExample();
+  HIST.status='idle';HIST.pts=[];
+  const src=h.priceSource==='review'?'검토 판매가':`${years}년 계약가`;
+  HANDOFF_NOTE=`제안가 × 수익성 분석에서 ${src} ${money(price)}, ${years}년 계약, GPU ${GPUS.toLocaleString()}장 · 가동률 ${Math.round(UTIL*100)}%를 가져왔습니다.`+(known?'':` ${h.model||''} 모델은 시뮬레이션 대상이 아니라 ${MODEL} 시세로 비교합니다.`)+' 시뮬레이션을 실행해 결과를 확인하세요.';
+  return true;}
+ window.GpuContractScenario={apply,render(){
   calculatorFrame('장기계약 가격 변동 시뮬레이션','계약 기간 중 시장 단가 변동 범위에서 제안가가 어느 수준인지 확인합니다.');
-  setTerm(M);mount();histNote();loadHistory();if(window.GpuFx&&!FX)GpuFx.fetchLatestFx().then(d=>{FX=d;krwRefresh();if(SIM)update();});
+  setTerm(M);mount();histNote();if(HANDOFF_NOTE){const el=$('mfsProgMsg');if(el)el.textContent=HANDOFF_NOTE;HANDOFF_NOTE='';}loadHistory();if(window.GpuFx&&!FX)GpuFx.fetchLatestFx().then(d=>{FX=d;krwRefresh();if(SIM)update();});
   maybeTour();
  }};
 })();
