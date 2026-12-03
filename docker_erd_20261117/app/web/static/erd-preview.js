@@ -212,7 +212,6 @@ const contractSelect = (id, label, options, selected) => `<label>${label}<select
 function contractProductName(product) {
   return [product.providerName, product.modelName, product.originalProductName, product.regionCode,
     product.gpuCount == null ? 'GPU 수 미확인' : product.gpuCount+' GPU',
-    product.sku, product.configurationVersion == null ? null : '구성 v'+product.configurationVersion, '상품 #'+product.id,
   ].filter(Boolean).join(' · ');
 }
 
@@ -269,7 +268,7 @@ function contractCards(rows, baseline) {
       offer.contractType === 'COMMITMENT' && String(offer.months) === key);
     const selected = options.find(offer => offer.offerId === contractChoices[key]) ?? options[0];
     const choices = options.map(offer => [offer.offerId,
-      [contractOfferName(offer), contractPayName(offer), mp(contractAmount(offer))+' / GPU·시간', '#'+offer.offerId].join(' · ')]);
+      [contractOfferName(offer), contractPayName(offer), mp(contractAmount(offer))+' / GPU·시간'].join(' · ')]);
     return `<article class="mv-contractcard featured"><span class="mv-chip">${key==='spot'?'중단 가능':'장기 약정'}</span><h3>${title}</h3>
       ${selected?`${contractSelect('contractChoice'+key,'비교 요금제',choices,selected.offerId)}
       <strong>${fxPrice(contractAmount(selected))}<small>USD / GPU·시간</small></strong>
