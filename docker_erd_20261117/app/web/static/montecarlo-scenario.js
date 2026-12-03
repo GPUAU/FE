@@ -589,7 +589,12 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
   tourEl.innerHTML='<div class="mft-spot" hidden></div><div class="mft-card"></div>';document.body.appendChild(tourEl);
   tourEl.addEventListener('click',e=>{const t=e.target.closest('[data-t]')?.dataset.t;if(t==='skip')tourClose();else if(t==='next')tourStep(1);else if(t==='prev')tourStep(-1);});
   addEventListener('resize',tourPlace);addEventListener('scroll',tourPlace,true);document.addEventListener('keydown',tourKey);tourShow(0);}
- function maybeTour(){const force=TOUR_FORCE;TOUR_FORCE=false;if(!force&&tourSeen())return;setTimeout(()=>{const v=$('v-forecast');if(v&&v.offsetParent&&(force||!tourSeen()))startTour();},force?250:500);}
+ // 이전 단계에서 넘어온 경우(force)는 화면이 늦게 그려져도 놓치지 않도록 보일 때까지 잠깐 기다렸다가 연다(최대 약 5초).
+ let tourWait=0;
+ let tourForcing=false;
+ function maybeTour(){const force=TOUR_FORCE;TOUR_FORCE=false;if(tourForcing&&!force)return;if(!force&&tourSeen())return;clearTimeout(tourWait);tourForcing=force;let tries=force?20:1;
+  const attempt=()=>{const v=$('v-forecast');if(v&&v.offsetParent&&!running&&(force||!tourSeen())){tourForcing=false;startTour();return;}if(--tries>0)tourWait=setTimeout(attempt,250);else tourForcing=false;};
+  tourWait=setTimeout(attempt,force?250:500);}
  // 수익성 분석에서 넘어온 경우: 처음 보는 화면이라 이미 본 적이 있어도 사용 방법부터 연다
  let TOUR_FORCE=false,TOUR_FROM='';
  // 원가·제안가 화면에서 넘겨받은 조건: 계약 기간(3·5년)과 그 기간의 계약가, GPU 수, 기준 가동률. 다음 render()에서 화면에 반영한다.
@@ -604,7 +609,7 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
   const src=h.priceSource==='review'?'검토 판매가':`${years}년 계약가`;TOUR_FORCE=true;TOUR_FROM=`${src} ${money(price)}`;
   HANDOFF_NOTE=`제안가 × 수익성 분석에서 ${src} ${money(price)}, ${years}년 계약, GPU ${GPUS.toLocaleString()}장 · 가동률 ${Math.round(UTIL*100)}%를 가져왔습니다.`+(known?'':` ${h.model||''} 모델은 시뮬레이션 대상이 아니라 ${MODEL} 시세로 비교합니다.`)+' 시뮬레이션을 실행해 결과를 확인하세요.';
   return true;}
- window.GpuContractScenario={apply,render(){
+ window.GpuContractScenario={apply,guide(){TOUR_FORCE=true;},render(){
   calculatorFrame('장기계약 가격 변동 시뮬레이션','계약 기간 중 시장 단가 변동 범위에서 제안가가 어느 수준인지 확인합니다.');
   setTerm(M);mount();histNote();if(HANDOFF_NOTE){const el=$('mfsProgMsg');if(el)el.textContent=HANDOFF_NOTE;HANDOFF_NOTE='';}loadHistory();if(window.GpuFx&&!FX)GpuFx.fetchLatestFx().then(d=>{FX=d;krwRefresh();if(SIM)update();});
   maybeTour();

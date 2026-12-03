@@ -892,9 +892,10 @@ export function renderResult(s) {
     <h4>시장에서의 위치</h4>${renderMarket(s.market)}
     ${renderSheet(s)}
     ${renderReviewLog(s)}
-    <div class="ca-actions">
+    <div class="ca-actions ca-result-actions">
       ${s.report_ready && s.approval ? `<a class="ca-btn ca-btn-primary" href="${reportPdfUrl(s.id)}" target="_blank" rel="noopener">승인 보고서 PDF 저장</a>` : ''}
       ${s.report_ready ? `<a class="ca-btn ${s.approval ? 'ca-btn-ghost' : 'ca-btn-primary'}" href="${reportUrl(s.id)}" download>견적 근거서 엑셀 다운로드</a>` : ''}
+      ${reportBasis(s) ? `<span class="ca-flow-sep" aria-hidden="true"></span>${nextStepButton()}` : ''}
       <button type="button" class="ca-btn ca-btn-text" data-ca-reset>${resetLabel(s)}</button>
     </div>
     ${reportBasis(s) ? renderNextStep() : ''}
@@ -902,18 +903,15 @@ export function renderResult(s) {
 }
 
 // 결과 다음 흐름: 청구서 분석(완료) → 제안가 × 수익성 분석 → 장기계약 시뮬레이션
+// 산출물 버튼 바로 옆에 다음 단계 버튼을 두어 '저장 → 이어서 검토' 순서가 버튼 줄에서 보이게 하고, 아래 한 줄로 이어지는 흐름을 설명한다.
 export const COST_FLOW = ['청구서 분석', '제안가 × 수익성 분석', '장기계약 시뮬레이션'];
+const nextStepButton = () => `<button type="button" class="ca-btn ca-btn-next" data-ca-send>수익성 · 시뮬레이션 검토 <span aria-hidden="true">→</span></button>`;
 export function renderNextStep() {
   const steps = COST_FLOW.map((name, i) => `<li${i === 0 ? ' class="is-done"' : i === 1 ? ' class="is-next" aria-current="step"' : ''}><b>${i === 0 ? '✓' : i + 1}</b>${esc(name)}</li>`).join('');
-  return `<section class="ca-next" aria-labelledby="caNextTitle">
+  return `<div class="ca-next" role="note" aria-label="다음 단계">
     <ol class="ca-flow" aria-label="검토 흐름">${steps}</ol>
-    <div class="ca-next-body">
-      <div><p class="ca-eyebrow">다음 단계</p>
-        <h4 id="caNextTitle">제안가 × 수익성 분석</h4>
-        <p class="ca-desc">온디맨드·3년·5년 계약가로 가동률별 손익(표·히트맵)을 확인하고, 고른 계약가로 장기계약 시뮬레이션까지 이어서 검토합니다.</p></div>
-      <button type="button" class="ca-btn ca-btn-next" data-ca-send>수익성 분석으로 이어서 검토 <span aria-hidden="true">→</span></button>
-    </div>
-  </section>`;
+    <p class="ca-desc">제안가를 기준으로 가동률별 손익 히트맵을 확인하고, 3·5년 계약가로 장기계약 시뮬레이션까지 바로 이어갈 수 있습니다. 시뮬레이션 화면은 사용 방법 안내부터 열립니다.</p>
+  </div>`;
 }
 
 // ------------------------------------------------------------------ 확인된 내용 (오른쪽)

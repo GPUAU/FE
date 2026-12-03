@@ -557,16 +557,17 @@ html body .ca .ca-review-log .ca-log-head h4{margin:0;padding:0;border:0;font-si
 .ca-review-log .ca-summary{margin-top:14px;border-top:0;padding-top:0}
 @media(max-width:640px){.ca-log-step>details>summary{grid-template-columns:26px minmax(0,1fr) 14px}.ca-log-badges{grid-column:2;justify-content:flex-start}.ca-log-body{padding-left:4px}}
 /* 결과 다음 흐름 (청구서 분석 → 제안가 × 수익성 분석 → 장기계약 시뮬레이션) */
-.ca .ca-next{margin-top:20px;padding:20px 22px;border:1px solid var(--ca-line);border-radius:12px;background:var(--ca-soft)}
-.ca .ca-flow{display:flex;flex-wrap:wrap;gap:6px 0;margin:0 0 16px;padding:0;list-style:none;font-size:12.5px;font-weight:700;color:var(--ca-muted)}
+.ca .ca-result-actions{align-items:stretch}
+.ca .ca-flow-sep{align-self:center;width:1px;height:28px;margin:0 4px;background:var(--ca-line)}
+.ca .ca-result-actions .ca-btn-text{margin-left:auto}
+.ca .ca-next{margin-top:14px}
+.ca .ca-flow{display:flex;flex-wrap:wrap;gap:6px 0;margin:0 0 8px;padding:0;list-style:none;font-size:12.5px;font-weight:700;color:var(--ca-muted)}
 .ca .ca-flow li{display:inline-flex;align-items:center;gap:6px;margin:0;padding:0}
 .ca .ca-flow li+li::before{content:"";width:28px;height:1px;margin:0 10px;background:#c9ced6}
 .ca .ca-flow b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1px solid #c9ced6;background:#fff;color:inherit;font-size:11px;font-weight:800}
 .ca .ca-flow .is-done{color:var(--ca-ok)}.ca .ca-flow .is-done b{border-color:var(--ca-ok);background:var(--ca-ok);color:#fff}
 .ca .ca-flow .is-next{color:var(--ca-ink)}.ca .ca-flow .is-next b{border-color:var(--ca-ink);background:var(--ca-ink);color:#fff}
-.ca .ca-next-body{display:flex;align-items:center;justify-content:space-between;gap:16px 24px;flex-wrap:wrap}
-.ca .ca-next-body>div{flex:1 1 320px;min-width:0}
-.ca .ca-next .ca-eyebrow{margin:0}
-.ca .ca-result .ca-next h4,.ca .ca-next h4{margin:4px 0 6px;padding:0;border:0;font-size:16px;font-weight:700;color:var(--ca-ink)}
+.ca .ca-next .ca-desc{margin:0}
+@media(max-width:640px){.ca .ca-flow-sep{display:none}.ca .ca-result-actions .ca-btn-text{margin-left:0}}
 .ca .ca-btn-next{flex-direction:row;gap:8px;background:var(--ca-ink);color:#fff;white-space:nowrap}
 .ca .ca-btn-next:hover{filter:brightness(1.25)}
