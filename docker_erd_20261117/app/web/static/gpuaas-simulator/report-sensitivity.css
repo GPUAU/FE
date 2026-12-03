@@ -154,7 +154,8 @@ tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
   --pin-bg: #f9eff2;
   --bep-bg: #fff1d6;
   --bep-ink: #684717;
-  --current: #b82741;
+  --current: #cd353d;
+  --current-ink: #b72b35;
 }
 thead th, .heatmap-table thead th:first-child { background: var(--head-bg); color: #424a50; }
 .sensitivity-table .bep-column { background: var(--pick-bg); }
@@ -180,9 +181,10 @@ thead th, .heatmap-table thead th:first-child { background: var(--head-bg); colo
 .profit-legend li.profit-nonnegative::before { background: var(--nonnegative-bg); }
 .profit-legend li.profit-target::before { background: var(--target-bg); }
 
-/* 현재 입력 단가 열: 빨간 테두리, 머리글은 빨간 바탕 */
-.heatmap-table .heat-current { box-shadow: inset 1px 0 var(--current), inset -1px 0 var(--current); }
-.heatmap-table thead .heat-current { background: var(--current); }
+/* 현재 입력 단가 열: 열 전체를 굵은 빨간 테두리로 감싸고, 머리글은 흰 바탕에 빨간 단가 */
+.heatmap-table .heat-current { box-shadow: inset 2px 0 var(--current), inset -2px 0 var(--current); }
+.heatmap-table thead .heat-current { background: var(--white); box-shadow: inset 2px 0 var(--current), inset -2px 0 var(--current), inset 0 2px var(--current); }
+.heatmap-table tbody tr:last-child .heat-current { box-shadow: inset 2px 0 var(--current), inset -2px 0 var(--current), inset 0 -2px var(--current); }
 .heatmap-table thead .heat-current button,
-.heatmap-table thead .heat-current button[aria-pressed="true"] { color: var(--white); border-bottom-color: transparent; }
-.heatmap-table thead .heat-current .quote-pin { background: transparent; color: var(--white); }
+.heatmap-table thead .heat-current button[aria-pressed="true"] { color: var(--current-ink); font-weight: 700; border-bottom-color: transparent; }
+.heatmap-table thead .heat-current .quote-pin { background: transparent; color: #845962; font-weight: 500; }

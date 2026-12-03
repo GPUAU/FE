@@ -106,7 +106,7 @@
     });
     try {
       const [{ mountReportSensitivity }, { missingReportDetails, normalizeReportBasis, reportBasis, reportSessionIdFromLink, sameReportBasis }] = await Promise.all([
-        import('/static/gpuaas-simulator/report-sensitivity-ui.mjs?v=tone-colors1203'),
+        import('/static/gpuaas-simulator/report-sensitivity-ui.mjs?v=tone-colors1203b'),
         import('/static/gpuaas-simulator/report-sensitivity.mjs?v=report-margin-target')
       ]);
       if (ticket !== revision || state.view !== 'cost' || current() !== 'simulation') return;
