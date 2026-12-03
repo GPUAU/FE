@@ -80,10 +80,12 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
   box.innerHTML=`<div class="mfs-irr-head"><b>이 계약이 손해가 되는 경우</b><span>가격이 예상만큼 안 내리거나 오히려 오르면</span></div>
    <dl class="mfs-risk">
     <div class="${c.k==='warn'?'is-warn':''}"><dt>언제부터 손해?</dt><dd><strong>${c.t}</strong><small>${c.k==='safe'?'제안가가 지금 시세 이상이라 가격이 내리기만 하면 유리합니다':c.k==='warn'?'제안가가 시세보다 많이 낮습니다':`${MODEL} 가격이 이 기간 안에 ${pct(SIZE_TRI[1])} 내려야 고정가가 유리합니다`}</small></dd></div>
-    <div class="is-rise"><dt>가격이 오히려 오르면?</dt><dd><strong>시장가로 팔 때보다 ${mil(Math.abs(rs.gain))} ${loss?'덜 법니다':'더 받습니다'}</strong><small>지금 ${money(BASE)} → <label class="mfs-rise-in">+<input id="mfsRise" type="number" step="1" min="0" max="100" value="${up}" aria-label="시장가 상승 폭(%)">%</label> 오른 ${money(rs.end)}가 계약 끝까지 이어진다고 가정 · ${up}%는 확률이 아니라 오른 폭</small></dd></div>
+    <div class="is-rise"><dt>가격이 오히려 오르면?</dt><dd><strong>시장가로 팔 때보다 ${mil(Math.abs(rs.gain))} ${loss?'덜 법니다':'더 받습니다'}</strong><small>지금 ${money(BASE)}에서 ${up}% 올라 ${money(rs.end)}가 된 채 계약 끝까지 이어진다고 가정 · ${up}%는 '먼저 오르나'의 최대 상승 폭(고급 설정에서 변경)</small></dd></div>
     <div><dt>그래도 수익은 나나?</dt><dd>${rs.irrFixed==null?'<strong>—</strong><small>수익성(IRR) 가정을 넣으면 보여줍니다</small>':`<strong>고정 계약 IRR ${pctIrr(rs.irrFixed)} · 목표 ${pctIrr(IRR_IN.tgt)} ${rs.irrFixed>=IRR_IN.tgt?'달성':'미달'}</strong><small>가격이 올라도 고정 계약 수익은 그대로입니다 · 시장가로 팔았다면 IRR ${pctIrr(rs.irrMarket)}</small>`}</dd></div>
    </dl>`;
-  const inp=$('mfsRise');if(inp)inp.onchange=()=>{const v=Number(inp.value);if(v>=0&&v<=100){RISE_G=v/100;renderStress();const ch=charts[0];if(ch){const H0=HIST.pts.length;ch.data.datasets[4].data=[...Array(H0).fill(null),...risePath()];ch.data.datasets[4].label=`상승 후 유지 (+${Math.round(riseG()*100)}%)`;Object.assign(ch.options.scales.y,yRange());ch.update('none');}}};}
+}
+ // 최악의 경우 선(차트)을 지금 상승 폭으로 다시 그린다
+ function refreshRise(){renderStress();const ch=charts[0];if(ch){const H0=HIST.pts.length;ch.data.datasets[4].data=[...Array(H0).fill(null),...risePath()];ch.data.datasets[4].label=`상승 후 유지 (+${Math.round(riseG()*100)}%)`;Object.assign(ch.options.scales.y,yRange());ch.update('none');}}
  // 세로축: 그려지는 값에 맞춰 위아래 여유만 두고 좁힌다
  function yRange(){const vs=[CONTRACT,...risePath(),...HIST.pts.map(p=>p.v)];if(SIM){vs.push(...SIM.p10.slice(1),...SIM.p90.slice(1));}else vs.push(BASE*(1-SIZE_TRI[2]));
   return {min:Math.max(0,Math.floor(Math.min(...vs)-0.2)),max:Math.ceil(Math.max(...vs)+0.2)};}
@@ -497,6 +499,7 @@ const HIST_DAYS=120,HIST_WEEKS=12,HIST_MIN_PROVIDERS=3;
   root.querySelectorAll('[data-term]').forEach(el=>el.onclick=()=>switchTerm(+el.dataset.term));
   root.querySelectorAll('[data-model]').forEach(el=>el.onclick=()=>switchModel(el.dataset.model));
   $('mfsPrice').addEventListener('input',()=>{if(!running)renderStress();});
+  $('mfsUpX')?.addEventListener('input',()=>{const v=Number($('mfsUpX').value);if(!running&&v>=0&&v<=100&&v/100>=UP_TRI[1]){UP_TRI=[UP_TRI[0],UP_TRI[1],v/100];refreshRise();}});
   root.querySelectorAll('[data-preset]').forEach(el=>el.onclick=()=>setPreset(el.dataset.preset));
   ['mfsT0','mfsT1','mfsT2','mfsNone'].forEach(id=>$(id)?.addEventListener('input',()=>{const v=x=>Number($(x).value);const t=[v('mfsT0'),v('mfsT1'),v('mfsT2')];if(t.every(Number.isFinite))TIME_TRI=t;PRESET=Object.keys(PRESETS).find(k=>PRESETS[k].t.join()===t.join()&&Math.round(PRESETS[k].none*100)===v('mfsNone'))||null;document.querySelectorAll('#v-forecast [data-preset]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.preset===PRESET));const h=$('mfsPresetHelp');if(h)h.textContent=presetHelp();renderStress();}));
   ['mfsS1'].forEach(id=>$(id)?.addEventListener('input',()=>{const z=Number($(id).value)/100;if(z>0&&z<=0.95){SIZE_TRI=[SIZE_TRI[0],z,SIZE_TRI[2]];renderStress();}}));
