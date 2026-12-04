@@ -37,7 +37,7 @@ Docker로 띄우는 방법(권장)과, 코드를 고치면서 각 서비스를 �
 ```
 
 GitHub에서 **Code → Download ZIP**으로 받으면 폴더 이름이 `FE-main`처럼 된다. 그대로 둬도 `start.sh`가 찾는다.
-직접 `docker compose`를 쓸 때는 `.env`의 `BE_DIR`·`AI_DIR`을 맞춘다(예: `BE_DIR=../../BE-main`).
+직접 `docker compose`를 쓸 때는 `.env`에 `BE_DIR`·`AI_DIR`을 추가한다(예: `BE_DIR=../../BE-main`).
 
 ## 2. 실행
 
@@ -70,12 +70,13 @@ docker compose up -d --build
 | 변수 | 쓰는 곳 | 없으면 |
 | --- | --- | --- |
 | `OPENAI_API_KEY`, `OPENAI_MODEL` | cost-agent(LLM 매퍼·판단자), query-agent(Copilot) | cost-agent는 규칙 매퍼, Copilot은 오류 문구로 답함 |
-| `EMBEDDING_MODEL` | query-agent 템플릿 검색·저장 | 템플릿 기능만 꺼짐 |
-| `ROUTER_MODEL`, `REVIEW_MODEL` | query-agent | `OPENAI_MODEL` 사용 |
-| `KOREAEXIM_API_KEY` | 수집기 `collect fx` (화면 USD/KRW 환율) | 환율 "미확보" |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | 수집기 `collect aws` | AWS 가격 없음 |
-| `HYPERSTACK_API_KEY` | 수집기 `collect hyperstack` | Hyperstack 가격 없음 |
-| `LANGSMITH_API_KEY`, `LANGSMITH_TRACING` | 두 에이전트 추적(선택) | 추적 안 함 |
+| `KOREAEXIM_API_KEY` | 수집기 `collect fx` (화면 USD/KRW 환율) | 직접 수집 시 환율 "미확보" (RDS 덤프를 쓰면 덤프의 환율 사용) |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD` | backend, 두 에이전트, 수집기, 스키마 준비 | 기본값: 로컬 DB 컨테이너 `db:5432/gpu_erd`, `postgres`/`postgres` |
+
+- DB 기본값은 이 스택의 `db` 컨테이너다. 로컬 실행이면 그대로 둔다. `db` 컨테이너의 계정은 `AI/docker-compose.yml`이 `postgres`/`postgres`로 만든다.
+- 다른 PostgreSQL을 쓰면 실행할 때 그 DB에 스키마(seed)·조회 뷰·템플릿 테이블을 만든다. **운영 RDS를 넣지 않는다**(4절 덤프로 옮긴다). 비밀번호에 `@ : / #` 같은 문자가 있으면 URL 인코딩한다.
+- `restore.sh`와 자동 적재는 `db` 컨테이너에만 넣는다.
+- 그 밖에 compose가 받는 선택 값(필요할 때만 `.env`에 추가): `EMBEDDING_MODEL`(Copilot 템플릿 검색, 없으면 그 기능만 꺼짐), `ROUTER_MODEL`·`REVIEW_MODEL`(없으면 `OPENAI_MODEL`), `OPENAI_BASE_URL`, `LANGSMITH_API_KEY`·`LANGSMITH_TRACING`, 수집기 `AWS_ACCESS_KEY_ID`·`AWS_SECRET_ACCESS_KEY`·`HYPERSTACK_API_KEY`, 포트 `WEB_PORT`(8088)·`BACKEND_PORT`(18092)·`COST_AGENT_PORT`(18096)·`QUERY_AGENT_PORT`(18097), 저장소 경로 `BE_DIR`·`AI_DIR`(`start.sh`가 자동으로 채움).
 
 ## 4. 가격 데이터 넣기
 

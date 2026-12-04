@@ -7,6 +7,9 @@
 #
 # 저장소 폴더 이름이 FE·BE·AI가 아니면(예: zip을 풀어 생긴 BE-main) .env의 BE_DIR·AI_DIR을 바꾼다.
 # 자세한 내용은 같은 폴더의 README.md.
+#
+# DB 접속(DB_HOST·DB_PORT·DB_NAME·DB_USERNAME·DB_PASSWORD)은 .env에서 바꿀 수 있다. 기본값은 아래 db 컨테이너(postgres/postgres).
+# BE는 JDBC URL, Python 서비스는 postgresql:// URL을 써서 URL 하나 대신 조각으로 받아 두 형식을 만든다.
 
 name: gpuau
 
@@ -38,7 +41,7 @@ services:
     image: gpuau-local/collector
     command: ["python", "-m", "gpu_collector.erd", "init"]
     environment:
-      DATABASE_URL: postgresql://postgres:postgres@db:5432/gpu_erd
+      DATABASE_URL: postgresql://${DB_USERNAME:-postgres}:${DB_PASSWORD:-postgres}@${DB_HOST:-db}:${DB_PORT:-5432}/${DB_NAME:-gpu_erd}
     depends_on:
       db:
         condition: service_healthy
@@ -50,7 +53,7 @@ services:
     image: gpuau-local/query-agent
     command: ["sh", "-c", "python -m app.template_admin views && python -m app.template_admin init"]
     environment:
-      QUERY_DATABASE_URL: postgresql://postgres:postgres@db:5432/gpu_erd
+      QUERY_DATABASE_URL: postgresql://${DB_USERNAME:-postgres}:${DB_PASSWORD:-postgres}@${DB_HOST:-db}:${DB_PORT:-5432}/${DB_NAME:-gpu_erd}
       EMBEDDING_MODEL: ""
     depends_on:
       schema:
@@ -66,9 +69,9 @@ services:
       SPRING_PROFILES_ACTIVE: local
       SERVER_ADDRESS: 0.0.0.0
       SERVER_PORT: "8080"
-      DATABASE_URL: jdbc:postgresql://db:5432/gpu_erd
-      DATABASE_USER: postgres
-      DATABASE_PASSWORD: postgres
+      DATABASE_URL: jdbc:postgresql://${DB_HOST:-db}:${DB_PORT:-5432}/${DB_NAME:-gpu_erd}
+      DATABASE_USER: ${DB_USERNAME:-postgres}
+      DATABASE_PASSWORD: ${DB_PASSWORD:-postgres}
       # 환율은 BE가 직접 받지 않고 DB에서 읽는다(collector의 `collect fx`가 적재).
     ports:
       - "127.0.0.1:${BACKEND_PORT:-18092}:8080"   # Swagger: http://127.0.0.1:18092/swagger-ui.html
@@ -105,7 +108,7 @@ services:
     build: *query-agent-build
     image: gpuau-local/query-agent
     environment:
-      QUERY_DATABASE_URL: postgresql://postgres:postgres@db:5432/gpu_erd
+      QUERY_DATABASE_URL: postgresql://${DB_USERNAME:-postgres}:${DB_PASSWORD:-postgres}@${DB_HOST:-db}:${DB_PORT:-5432}/${DB_NAME:-gpu_erd}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-not-set}
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-6.2-astra}
       ROUTER_MODEL: ${ROUTER_MODEL:-}
@@ -132,10 +135,15 @@ services:
       QUERY_AGENT_URL: http://query-agent:8000
     ports:
       - "127.0.0.1:${WEB_PORT:-8088}:8080"
+    # nginx는 /api/v1 대상 주소를 시작할 때 한 번만 찾는다. backend가 다시 만들어지면(.env 변경 등) 함께 재시작해 502를 막는다
     depends_on:
-      - backend
-      - cost-agent
-      - query-agent
+      backend:
+        condition: service_started
+        restart: true
+      cost-agent:
+        condition: service_started
+      query-agent:
+        condition: service_started
     restart: unless-stopped
 
   # 가격 수집기(필요할 때만 실행). 예: docker compose run --rm collector collect azure
@@ -146,7 +154,7 @@ services:
     entrypoint: ["python", "-m", "gpu_collector.erd"]
     command: ["report"]
     environment:
-      DATABASE_URL: postgresql://postgres:postgres@db:5432/gpu_erd
+      DATABASE_URL: postgresql://${DB_USERNAME:-postgres}:${DB_PASSWORD:-postgres}@${DB_HOST:-db}:${DB_PORT:-5432}/${DB_NAME:-gpu_erd}
       AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
       AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
       KOREAEXIM_API_KEY: ${KOREAEXIM_API_KEY:-}

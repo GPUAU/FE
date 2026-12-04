@@ -27,4 +27,4 @@ echo "   provider $providers건, 가격 관측 $(psql_db 'select count(*) from p
 docker compose exec -T db vacuumdb -U postgres -d gpu_erd --analyze-only -q  # 통계(첫 조회가 느리지 않게)
 echo "5) 스키마 보정·조회 뷰 다시 만들기, 앱 기동"
 docker compose up -d
-echo "완료: http://127.0.0.1:$(grep -E '^WEB_PORT=' .env | cut -d= -f2 | sed 's/^$/8088/')"
+port="$(grep -E '^WEB_PORT=' .env | cut -d= -f2 || true)"; echo "완료: http://127.0.0.1:${port:-8088}"
