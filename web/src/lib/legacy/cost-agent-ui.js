@@ -1070,8 +1070,8 @@ export function fmtElapsed(ms) {
   const sec = Math.max(0, Math.round(ms / 1000));
   return sec < 60 ? `${sec}초` : `${Math.floor(sec / 60)}분 ${String(sec % 60).padStart(2, '0')}초`;
 }
-// 다른 탭으로 옮겼으면 화면을 덮어쓰지 않는다 (#/cost 가 에이전트 탭)
-const onAgentTab = () => /^#\/cost(?:\?|$)/.test(location.hash);
+// 다른 탭으로 옮겼으면 화면을 덮어쓰지 않는다 (/cost 가 에이전트 탭)
+const onAgentTab = () => /^\/cost\/?$/.test(location.pathname);
 
 /** 단계 표시줄을 다시 그리지 않고 상태만 바꿔 전환 애니메이션이 보이게 한다. */
 function updateStepper(root, s, open = null) {

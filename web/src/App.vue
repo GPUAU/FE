@@ -31,7 +31,7 @@ watch(() => route.params.rest, () => {
   <header class="gnb">
     <div class="wrap gnb-in">
       <button id="workspaceMenuToggle" type="button" aria-controls="workspaceSidebar" :aria-expanded="String(menuState.open)" @click="toggleMenu">☰ 메뉴</button>
-      <a class="logo" href="#/home" aria-label="홈"><img src="/static/img/skt-logo.png" alt="SK telecom"></a>
+      <a class="logo" href="/home" aria-label="홈"><img src="/static/img/skt-logo.png" alt="SK telecom"></a>
       <HeaderFx />
       <AgentLauncher />
     </div>

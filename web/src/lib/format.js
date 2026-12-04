@@ -58,7 +58,7 @@ export function priceOrder(a, b, descending = false) {
 
 export function catalogModelListUrl(model, params = new URLSearchParams()) {
   const query = params.toString();
-  return '#/catalog/models/' + encodeURIComponent(model) + (query ? '?' + query : '');
+  return '/catalog/models/' + encodeURIComponent(model) + (query ? '?' + query : '');
 }
 
 /** 엑셀에서 수식으로 해석되지 않게 막은 CSV 다운로드 */

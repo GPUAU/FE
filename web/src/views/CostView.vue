@@ -1,5 +1,5 @@
 <script setup>
-// 원가·제안가 (#/cost, #/cost/simulation, #/cost/forecast). 기존 cost-workspace.js 의 탭 틀을 템플릿으로 옮기고,
+// 원가·제안가 (/cost, /cost/simulation, /cost/forecast). 기존 cost-workspace.js 의 탭 틀을 템플릿으로 옮기고,
 // 각 탭의 본문은 기존 모듈을 옮긴 lib/legacy/*.js 가 그린다 (템플릿으로 다시 쓴 것이 아니라 감싼 것).
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -25,9 +25,9 @@ const PAGES = {
   },
 };
 const TABS = [
-  { id: 'agent', title: '청구서 분석', href: '#/cost' },
-  { id: 'simulation', title: '제안가 × 수익성 분석', href: '#/cost/simulation' },
-  { id: 'forecast', title: '장기계약 시뮬레이션', href: '#/cost/forecast' },
+  { id: 'agent', title: '청구서 분석', href: '/cost' },
+  { id: 'simulation', title: '제안가 × 수익성 분석', href: '/cost/simulation' },
+  { id: 'forecast', title: '장기계약 시뮬레이션', href: '/cost/forecast' },
 ];
 
 const route = useRoute();

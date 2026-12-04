@@ -3,7 +3,7 @@ import { ask, frame, MAX_MESSAGE, renderMarkdown, renderSources } from '../lib/q
 import { render as renderChart } from '../lib/query-result-chart.js';
 
 // Pricing Copilot 대화 상태 (기존 spring-copilot.js). 질문은 모두 query-agent(/query/v1/messages)로 보낸다.
-// 화면(#/agent)과 머리글 패널이 같은 대화를 공유한다. query-agent 대화는 서버에서 30분 뒤 만료된다.
+// 화면(/agent)과 머리글 패널이 같은 대화를 공유한다. query-agent 대화는 서버에서 30분 뒤 만료된다.
 export const copilot = reactive({
   messages: [],          // { id, role: 'user' | 'assistant', text?, html?, error? }
   history: [],           // 최근 질문 (최신이 앞)

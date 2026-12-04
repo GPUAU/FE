@@ -1,5 +1,5 @@
 # Vue 앱(web/dist)을 서빙하고 BE·에이전트로 프록시하는 설정. ${BACKEND_URL}은 컨테이너 시작 시 envsubst로 채운다.
-#   /                → Vue 앱 (web/dist/index.html, 해시 라우터 #/home 등)
+#   /, /home, /catalog/… → Vue 앱 (web/dist/index.html). 화면 주소는 경로(/home)이고, 없는 파일 경로는 index.html 로 연다
 #   /assets/*        → Vue 빌드 산출물 (파일명에 해시)
 #   /static/*        → 이미지·글꼴·아이콘 (web/public/static)
 #   /app/*           → / 로 넘긴다 (이전 중에 쓰던 주소)
@@ -7,7 +7,8 @@
 #   /agent/*         → 원가 에이전트(cost-agent) 프록시. ${AGENT_URL}, 리졸버는 NGINX_LOCAL_RESOLVERS
 #   /query/*         → 가격 질의 챗봇(query-agent, SSE) 프록시. ${QUERY_AGENT_URL}
 #   그 밖의 /api/*    → 503 (레거시 호환 서버는 배포하지 않음)
-#   /public-data     → /#/trend 로 넘긴다 (공개 데이터 화면은 이전하지 않음)
+#   /public-data     → /trend 로 넘긴다 (공개 데이터 화면은 이전하지 않음)
+#   /agent           → Copilot 화면 (Vue 앱). /agent/ 아래만 원가 에이전트로 프록시한다
 
 gzip on;
 gzip_comp_level 5;
@@ -33,8 +34,13 @@ server {
         add_header Cache-Control "no-cache" always;
         try_files /index.html =404;
     }
+    # Copilot 화면 주소. 아래 location /agent/ 가 proxy_pass 라서, 이것이 없으면 nginx가 /agent 를 /agent/ 로 301 보낸다.
+    location = /agent {
+        add_header Cache-Control "no-cache" always;
+        try_files /index.html =404;
+    }
     location ~ ^/public-data/?$ {
-        return 302 /#/trend;
+        return 302 /trend;
     }
 
     # 이미지·글꼴·아이콘. 파일명에 해시가 없어 하루 캐시하고, 바뀌면 ETag로 다시 받는다.
@@ -103,8 +109,9 @@ server {
         return 503 '{"isSuccess":false,"code":"LEGACY_UNAVAILABLE","message":"Compatibility backend unavailable"}';
     }
 
-    # 그 밖의 경로(예전 /legacy/ 등)는 Vue 앱 첫 화면으로 보낸다
+    # 화면 주소(/home, /catalog/gpu/H100, /agent …)는 Vue 앱이 연다. 없는 화면은 앱이 /home 으로 보낸다.
     location / {
-        return 302 /;
+        add_header Cache-Control "no-cache" always;
+        try_files $uri /index.html;
     }
 }

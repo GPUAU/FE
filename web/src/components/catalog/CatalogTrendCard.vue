@@ -98,7 +98,7 @@ onBeforeUnmount(() => chart?.destroy());
       <select id="rwTrendPayment" v-model="payment" aria-label="그래프 선납 조건"><option value="NO_UPFRONT">선납 없음</option><option value="PARTIAL_UPFRONT">부분 선납</option><option value="ALL_UPFRONT">전액 선납</option></select>
     </div>
     <div id="rwCatalogTrendArea" class="rw-mini-plot">
-      <div v-if="failed" class="rw-mini-empty"><strong>가격 이력을 불러오지 못했습니다.</strong><a href="#/trend">가격 이력에서 다시 조회 →</a></div>
+      <div v-if="failed" class="rw-mini-empty"><strong>가격 이력을 불러오지 못했습니다.</strong><a href="/trend">가격 이력에서 다시 조회 →</a></div>
       <template v-else>
         <canvas id="rwCatalogTrend" ref="canvas" role="img" :aria-label="ariaLabel" :hidden="!loading && !hasData"></canvas>
         <p v-if="loading" id="rwCatalogTrendLoading" role="status">가격 이력 불러오는 중…</p>

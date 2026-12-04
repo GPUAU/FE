@@ -20,15 +20,15 @@
 
 | 화면 (주소) | 방식 | 비교 결과 |
 |---|---|---|
-| 홈 `#/home` | 템플릿 | 0px |
-| Pricing Copilot `#/agent` | 템플릿 (`components/copilot/CopilotPanel.vue`, `stores/copilot.js`) | 0px |
-| GPU 탐색·가격 비교 `#/catalog/...` | 템플릿 | 0px (H100 상세 포함) |
-| 사업자 비교 `#/dashboard` | 템플릿 | 0px (조작 포함) |
-| 가격 이력 `#/trend` | 템플릿 | 0px (조작 포함) |
-| 계약 할인·견적 `#/discounts` | 템플릿 | 0px (예시 계산, 시장 탭, 벤치마크 필터) |
-| 원가·제안가 › 청구서 분석 `#/cost` | 탭 틀은 템플릿, 본문은 **기존 모듈 감싸기** (`lib/legacy/cost-agent-ui.js`) | 0px (첫 화면, 탭 전환). 업로드 오류 문구는 아래 참고 |
-| 원가·제안가 › 제안가 × 수익성 분석 `#/cost/simulation` | 탭 틀은 템플릿, 본문은 **기존 모듈 감싸기** (`lib/legacy/report-sensitivity-ui.js`, 그림자 DOM) | 0px (보고서 없음, 보고서 적용, 히트맵 단가 선택) |
-| 원가·제안가 › 장기계약 시뮬레이션 `#/cost/forecast` | 탭 틀은 템플릿, 본문은 **기존 모듈 감싸기** (`lib/legacy/contract-scenario.js`). 예전 `#/forecast`는 이 탭으로 넘어간다 | 0px (첫 화면, 둘러보기, 실행 결과, 사업자 유형·위험 탭, 세부 설정 패널, 수익성 분석에서 계약가 넘기기) |
+| 홈 `/home` | 템플릿 | 0px |
+| Pricing Copilot `/agent` | 템플릿 (`components/copilot/CopilotPanel.vue`, `stores/copilot.js`) | 0px |
+| GPU 탐색·가격 비교 `/catalog/...` | 템플릿 | 0px (H100 상세 포함) |
+| 사업자 비교 `/dashboard` | 템플릿 | 0px (조작 포함) |
+| 가격 이력 `/trend` | 템플릿 | 0px (조작 포함) |
+| 계약 할인·견적 `/discounts` | 템플릿 | 0px (예시 계산, 시장 탭, 벤치마크 필터) |
+| 원가·제안가 › 청구서 분석 `/cost` | 탭 틀은 템플릿, 본문은 **기존 모듈 감싸기** (`lib/legacy/cost-agent-ui.js`) | 0px (첫 화면, 탭 전환). 업로드 오류 문구는 아래 참고 |
+| 원가·제안가 › 제안가 × 수익성 분석 `/cost/simulation` | 탭 틀은 템플릿, 본문은 **기존 모듈 감싸기** (`lib/legacy/report-sensitivity-ui.js`, 그림자 DOM) | 0px (보고서 없음, 보고서 적용, 히트맵 단가 선택) |
+| 원가·제안가 › 장기계약 시뮬레이션 `/cost/forecast` | 탭 틀은 템플릿, 본문은 **기존 모듈 감싸기** (`lib/legacy/contract-scenario.js`). 예전 `/forecast`는 이 탭으로 넘어간다 | 0px (첫 화면, 둘러보기, 실행 결과, 사업자 유형·위험 탭, 세부 설정 패널, 수익성 분석에서 계약가 넘기기) |
 
 - "감싸기"는 HTML 문자열로 화면을 그리는 큰 기존 코드를 템플릿으로 다시 쓰지 않고, 전역 변수 대신 `import`를 쓰는 ES 모듈로 옮겨 Vue 뷰에서 호출한 것이다. 화면 동작은 기존 코드 그대로다.
 - 원가 에이전트(`/agent`)는 로컬에서 띄우지 않았다. 청구서 업로드는 오류 화면까지만 비교했다. 에이전트가 꺼져 있을 때 예전 `serve.py`는 503, Vite 개발 서버는 502를 돌려주고 화면 문구는 상태 코드로 고르기 때문에 문구 한 줄이 다르게 나온다. 같은 코드 경로이고, 배포(nginx)에서는 두 사이트가 같은 응답을 받는다.
@@ -51,17 +51,17 @@
 |---|---|---|---|
 | 환율 팝오버 | "금리 자료 보기" 버튼 | 없음 | `/api/erd/interest`가 BE에 없어 배포된 예전 사이트에서도 늘 조회 실패 |
 | 환율 팝오버 출처 링크 | "환율 출처 보기 ↗ ↗" | "환율 출처 보기 ↗" | 예전은 화살표가 두 번 붙었다 |
-| 없는 주소 (`#nope`) | 머리글 환율·메뉴 강조가 빠진 홈 | `#/home`으로 이동 | 예전 동작이 깨져 있었다 |
+| 없는 주소 (`#nope`) | 머리글 환율·메뉴 강조가 빠진 홈 | `/home`으로 이동 | 예전 동작이 깨져 있었다 |
 | 사업자 비교 › 비교 상품 | 마지막 중복 항목 | 첫 항목 | 아래 "고친 기존 버그" |
 
 ### 이전하지 않은 화면
 
 | 화면 | 처리 |
 |---|---|
-| 로그인, 사용자 관리, DB 조회, QA, 문의 관리 (`#users`, `#db`, `#qa`, `#admin-inquiries`) | 버림. `#/qa`, `#/data`는 `#/trend`로, 나머지는 홈으로 넘어간다. |
+| 로그인, 사용자 관리, DB 조회, QA, 문의 관리 (`#users`, `#db`, `#qa`, `#admin-inquiries`) | 버림. `/qa`, `/data`는 `/trend`로, 나머지는 홈으로 넘어간다. |
 | 워크스페이스 문의 `#inquiries` | 버림. `/api/inquiries*`만 쓰고 BE에 없으며, 기존 사이드바에도 메뉴가 없다. |
 | 사업성 `#bizcase` | 버림. `/api/bc/*`만 쓰고 BE에 없다. 메뉴에도 없다. |
-| 공개 데이터 `/public-data` | 버림. nginx가 `/#/trend`로 넘긴다. |
+| 공개 데이터 `/public-data` | 버림. nginx가 `/trend`로 넘긴다. |
 | 원가 입력 계산기·1GW 데이터센터 모형·리스 원가 화면 | 예전 사이트에서도 `cost-workspace.js`가 `#cost`를 청구서 분석·수익성 분석 두 탭으로 덮어써 닿지 않던 코드다. 옮기지 않았다. |
 
 ## 3. 예전 `/api/*` → `/api/v1/*`
@@ -97,16 +97,16 @@
 
 | 경로 | 처리 |
 |---|---|
-| `/`, `/index.html` | Vue 앱 (`web/dist/index.html`). 해시 라우터라 화면 주소는 `/#/home` 형식 |
+| `/`, `/index.html` | Vue 앱 (`web/dist/index.html`). 화면 주소는 경로(`/home`) 형식 (history 모드 라우터) |
 | `/assets/*` | Vue 빌드 산출물 (1년 캐시, 파일명 해시) |
 | `/static/*` | 이미지·글꼴·아이콘 (`web/public/static`, 하루 캐시) |
 | `/app/*` | `/`로 넘긴다 (이전 중에 쓰던 주소) |
-| 그 밖의 경로 (예전 `/legacy/` 포함) | `/`로 넘긴다 |
-| `/public-data` | `/#/trend`로 넘긴다 |
+| 그 밖의 경로 (`/home`, `/catalog/...`, 예전 `/legacy/` 포함) | Vue 앱 (`index.html`). 없는 화면은 앱이 `/home`으로 보낸다 |
+| `/public-data` | `/trend`로 넘긴다 |
 | `/api/v1/*`, `/agent/*`, `/query/*` | Spring BE, 원가 에이전트, 가격 질의 에이전트 프록시 (변경 없음) |
 | 그 밖의 `/api/*` | 503 |
 
-예전 주소 `/#catalog/gpu/H100` 같은 해시는 Vue 앱이 `/#/catalog/gpu/H100`으로 바꿔 연다. `#cost/manual`, `#cost/datacenter`는 수익성 분석 탭으로, `#forecast`는 장기계약 탭(`#/cost/forecast`)으로 간다.
+예전 해시 주소(`/#/catalog/gpu/H100`, 더 예전의 `/#catalog/gpu/H100`)로 들어오면 Vue 앱이 `/catalog/gpu/H100`으로 바꿔 연다. `#cost/manual`, `#cost/datacenter`는 수익성 분석 탭으로, `#forecast`는 장기계약 탭(`/cost/forecast`)으로 간다. 화면 링크는 `main.js`의 클릭 위임이 라우터로 열어 페이지를 새로 받지 않는다.
 
 Dockerfile은 `web/`을 빌드해 nginx 이미지에 넣고, CI(`.github/workflows/ci.yml`)의 `web` 작업이 `npm test`와 `npm run build`를 돌린다.
 

@@ -1,5 +1,5 @@
 <script setup>
-// Pricing Copilot 화면 (#/agent)
+// Pricing Copilot 화면 (/agent)
 import CopilotPanel from '../components/copilot/CopilotPanel.vue';
 import { askCopilot, copilot, copilotExamples } from '../stores/copilot.js';
 </script>
@@ -17,7 +17,7 @@ import { askCopilot, copilot, copilotExamples } from '../stores/copilot.js';
             <li><b>언제 수집했나요?</b><span>과거 관측값은 현재 견적과 다를 수 있습니다.</span></li>
             <li><b>근거가 있나요?</b><span>출처 원문과 환산 기준까지 확인하세요.</span></li>
           </ol>
-          <a href="#/dashboard">조건을 직접 선택해 비교하기 ↗</a>
+          <a href="/dashboard">조건을 직접 선택해 비교하기 ↗</a>
         </div>
         <details class="chat-extras">
           <summary>더 많은 질문 예시 <span>⌄</span></summary>

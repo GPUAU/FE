@@ -147,7 +147,7 @@ export function mountReportSensitivity(host, imported, restoreDetails, { onSimul
         : `<section class="panel controls" aria-labelledby="report-empty-title">
       <h2 id="report-empty-title">적용할 청구서 보고서가 없습니다</h2>
       <p class="hint">청구서 분석을 완료한 뒤 결과 화면에서 ‘제안가 × 수익성 분석 보기’를 선택하세요.</p>
-      <p class="report-empty-action"><a href="#cost">청구서 분석으로 이동</a></p>
+      <p class="report-empty-action"><a href="/cost">청구서 분석으로 이동</a></p>
     </section>`
     }
   </div>`;
