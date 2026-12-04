@@ -23,6 +23,12 @@ export const comparisonModes = { strict: '동일 조건', region_excluded: '지�
 /** 비어 있거나 unknown 이면 '미확인' */
 export const valueOrUnknown = value => value == null || value === '' || value === 'unknown' ? '미확인' : String(value);
 
+/** '리전 / 국가'. 둘 다 없으면 '미확인' 하나만, 하나만 없으면 그쪽만 '미확인' (null / null 표시 방지) */
+export const regionCountryLabel = (region, country) => {
+  const [r, c] = [valueOrUnknown(region), valueOrUnknown(country)];
+  return r === '미확인' && c === '미확인' ? '미확인' : `${r} / ${c}`;
+};
+
 export function countryLabel(code) {
   try {
     const name = new Intl.DisplayNames(['ko'], { type: 'region' }).of(code);
