@@ -5,7 +5,7 @@ import { useRoute } from 'vue-router';
 import FxPrice from '../components/FxPrice.vue';
 import RegionPicker from '../components/RegionPicker.vue';
 import ModelTabs from '../components/catalog/ModelTabs.vue';
-import { countryLabel, downloadCSV, isNumeric as valid, kstTime, money, priceOrder, termLabels, valueOrUnknown as val } from '../lib/format.js';
+import { countryLabel, downloadCSV, isNumeric as valid, kstTime, money, priceOrder, regionCountryLabel, termLabels, valueOrUnknown as val } from '../lib/format.js';
 import { marketSnapshot } from '../lib/market-data.js';
 import { providerGroups } from '../lib/providers.js';
 import { leavePair, pairState as P } from '../stores/research.js';
@@ -67,7 +67,7 @@ function gap(i) {
 }
 
 const fields = [
-  ['상품명', r => r.original_product_name], ['리전 / 국가', r => `${r.region_code} / ${r.country_code}`],
+  ['상품명', r => r.original_product_name], ['리전 / 국가', r => regionCountryLabel(r.region_code, r.country_code)],
   ['GPU 수 / 시스템', r => `${val(r.gpu_count)} GPU / ${val(r.system_type)}`],
   ['GPU당 VRAM', r => r.vram_gb_per_gpu == null ? '미확인' : Number(r.vram_gb_per_gpu).toLocaleString() + ' GB'],
   ['vCPU / RAM', r => `${val(r.vcpu_count)} / ${r.ram_gb == null ? '미확인' : Number(r.ram_gb).toLocaleString() + ' GB'}`],
