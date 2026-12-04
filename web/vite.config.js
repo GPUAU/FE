@@ -14,8 +14,9 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api/v1': spring,
-      '/agent': { target: costAgent, rewrite: path => path.replace(/^\/agent/, '') },
-      '/query': { target: queryAgent, rewrite: path => path.replace(/^\/query/, '') },
+      // '/agent/' 처럼 끝에 / 를 붙여, Copilot 화면 주소 /agent 는 프록시하지 않고 앱이 연다
+      '/agent/': { target: costAgent, rewrite: path => path.replace(/^\/agent/, '') },
+      '/query/': { target: queryAgent, rewrite: path => path.replace(/^\/query/, '') },
     },
   },
   build: {

@@ -37,7 +37,7 @@ test('invalid results never become zero or retain an older import', async () => 
 test('invoice completion publishes the exact quote source even after leaving the agent tab', async () => {
   storage.clear();
   const previous = { location: globalThis.location, matchMedia: globalThis.matchMedia };
-  globalThis.location = { hash: '#/cost' }; globalThis.matchMedia = () => ({ matches: true });
+  globalThis.location = { pathname: '/cost' }; globalThis.matchMedia = () => ({ matches: true });
   const nodes = new Map();
   for (const selector of ['[data-ca-drop]', '[data-ca-file]', '[data-ca-start]', '[data-ca-filename]',
     '.ca-start-footer > span', '[data-ca-model]', '[data-ca-gpu]']) {
@@ -49,7 +49,7 @@ test('invoice completion publishes the exact quote source even after leaving the
   const done = { step: 'DONE', simulation: { hourlyCost: '2.52', candidatePrice: '6.05' }, board: [], assumptions: {}, events: [] };
   try {
     mountAgentWorkspace({ host, onResult: r => b.acceptCost(r), onInvalidate: () => b.invalidateCost(),
-      fetchImpl: async () => { assert.equal(b.quote.source, null); globalThis.location.hash = '#/discounts'; return { ok: true, json: async () => done }; } });
+      fetchImpl: async () => { assert.equal(b.quote.source, null); globalThis.location.pathname = '/discounts'; return { ok: true, json: async () => done }; } });
     const file = new Blob(['test invoice']); file.name = 'fixture.csv';
     nodes.get('[data-ca-file]').listeners.change({ target: { files: [file] } });
     await nodes.get('[data-ca-start]').listeners.click();

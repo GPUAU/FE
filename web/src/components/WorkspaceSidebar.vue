@@ -28,13 +28,13 @@ const icon = name => `/static/icons/${name}.svg`;
 <template>
   <aside id="workspaceSidebar" aria-label="업무 메뉴" @click="event => event.target.closest('a') && closeMenu()">
     <span class="ws-caption">업무 메뉴</span>
-    <a class="ws-home" href="#/home" data-ws-route="home" :aria-current="current === 'home' ? 'page' : null"><img :src="icon('grid-3x3-gap')" alt="" width="18" height="18">홈</a>
+    <a class="ws-home" href="/home" data-ws-route="home" :aria-current="current === 'home' ? 'page' : null"><img :src="icon('grid-3x3-gap')" alt="" width="18" height="18">홈</a>
     <nav aria-label="전체 업무">
       <details v-for="(group, index) in groups" :key="group.name" class="ws-group" :open="open[index]" @toggle="event => open[index] = event.target.open">
         <summary><img :src="icon(group.icon)" alt="" width="18" height="18"><span>{{ group.name }}</span></summary>
-        <a v-for="[id, title] in group.items" :key="id" :href="'#/' + id" :data-ws-route="id" :aria-current="current === id ? 'page' : null">{{ title }}</a>
+        <a v-for="[id, title] in group.items" :key="id" :href="'/' + id" :data-ws-route="id" :aria-current="current === id ? 'page' : null">{{ title }}</a>
       </details>
-      <a class="ws-home" href="#/agent" data-ws-route="agent" :aria-current="current === 'agent' ? 'page' : null"><img :src="icon('chat-square-text')" alt="" width="18" height="18">Pricing Copilot</a>
+      <a class="ws-home" href="/agent" data-ws-route="agent" :aria-current="current === 'agent' ? 'page' : null"><img :src="icon('chat-square-text')" alt="" width="18" height="18">Pricing Copilot</a>
     </nav>
   </aside>
   <button id="workspaceMenuBackdrop" type="button" aria-label="메뉴 닫기" tabindex="-1" @click="closeMenu(true)"></button>

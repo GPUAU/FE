@@ -1,5 +1,5 @@
 <script setup>
-// 가격 이력 (#/trend). 기존 research-workspace.js history().
+// 가격 이력 (/trend). 기존 research-workspace.js history().
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import ModelTabs from '../components/catalog/ModelTabs.vue';
 import HistoryTools from '../components/trend/HistoryTools.vue';

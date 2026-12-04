@@ -1,6 +1,7 @@
-import { createRouter, createWebHashHistory } from 'vue-router';
+import { createRouter, createWebHistory } from 'vue-router';
+import { legacyHashToPath } from './lib/app-path.js';
 
-// 화면 경로. 기존 사이트의 #home, #catalog/gpu/H100 같은 주소는 main.js 에서 #/home 형식으로 바꿔 연다.
+// 화면 경로 (/home, /catalog/gpu/H100 …). 예전 해시 주소(#/home, #catalog/gpu/H100)는 main.js 가 lib/app-path.js 로 바꿔 연다.
 export const routes = [
   { path: '/', redirect: '/home' },
   { path: '/home', name: 'home', component: () => import('./views/HomeView.vue'), meta: { body: ['signature-page', 'is-home'], market: false } },
@@ -24,14 +25,13 @@ export const routes = [
   { path: '/:pathMatch(.*)*', redirect: '/home' },
 ];
 
+// 예전 주소(/#/catalog, /#dashboard/general/aws-oracle …)로 들어와도 같은 화면을 연다.
+// 라우터는 만들 때 현재 주소를 읽으므로 그 전에 경로 주소로 바꿔 둔다.
+const legacy = legacyHashToPath(location.hash);
+if (legacy) history.replaceState(history.state, '', legacy);
+
 export const router = createRouter({
-  history: createWebHashHistory(),
+  history: createWebHistory(),
   routes,
   scrollBehavior: (to, from) => (to.name !== from.name ? { top: 0 } : false),
 });
-
-/** '#catalog/gpu/H100?x=1' → '#/catalog/gpu/H100?x=1'. 이미 '#/' 형식이면 그대로. */
-export function normalizeLegacyHash(hash) {
-  if (!hash || hash === '#' || hash.startsWith('#/')) return null;
-  return '#/' + hash.slice(1);
-}

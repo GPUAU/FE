@@ -1,5 +1,5 @@
 <script setup>
-// 사업자 비교 (#/dashboard, #/dashboard/general|specialist[/aws-oracle]). 기존 research-workspace.js dashboard().
+// 사업자 비교 (/dashboard, /dashboard/general|specialist[/aws-oracle]). 기존 research-workspace.js dashboard().
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import FxPrice from '../components/FxPrice.vue';
@@ -120,7 +120,7 @@ const providerOptions = computed(() => groupProviders.value.map(p => [p, p]));
       </section>
       <ModelTabs :models="snapshot.market.models" :selected="P.model" attr="data-rw-pair-model" :rows="candidates" :term="P.term" @select="selectModel" />
       <div class="rw-filter-actions">
-        <div class="cp-modes" role="group" aria-label="비교 시장"><a class="mv-btn" :class="{ primary: P.group === 'general' }" href="#/dashboard/general">하이퍼스케일러</a><a class="mv-btn" :class="{ primary: P.group === 'specialist' }" href="#/dashboard/specialist">네오클라우드</a></div>
+        <div class="cp-modes" role="group" aria-label="비교 시장"><a class="mv-btn" :class="{ primary: P.group === 'general' }" href="/dashboard/general">하이퍼스케일러</a><a class="mv-btn" :class="{ primary: P.group === 'specialist' }" href="/dashboard/specialist">네오클라우드</a></div>
         <label>계약 유형<RegionPicker id="rwPairTerm" label="계약 유형" kind="plain" pair :options="termOptions" :model-value="P.term" @update:model-value="setTerm" /></label>
       </div>
       <div class="rw-pair-grid">

@@ -1,5 +1,5 @@
 <script setup>
-// 계약 할인·견적 (#/discounts). 기존 contract-quote-launcher.js + contract-quote-ui.mjs.
+// 계약 할인·견적 (/discounts). 기존 contract-quote-launcher.js + contract-quote-ui.mjs.
 import { computed, nextTick, ref } from 'vue';
 import ContractMarket from '../components/discounts/ContractMarket.vue';
 import QuoteMarket from '../components/discounts/QuoteMarket.vue';

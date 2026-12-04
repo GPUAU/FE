@@ -76,7 +76,7 @@ function explore() {
 }
 function compare() {
   const { model, provider, term } = form.value;
-  router.push(catalogModelListUrl(model, new URLSearchParams({ provider, term })).slice(1));
+  router.push(catalogModelListUrl(model, new URLSearchParams({ provider, term })));
 }
 
 const { reveal, cleanup } = useReveal();
@@ -105,7 +105,7 @@ const icons = {
           <p class="hc-eyebrow">GPU 시세 인덱스</p>
           <h1 id="hoTitle">GPU 클라우드의<br><em>가격을 비교합니다.</em></h1>
           <p class="hc-hero-lead">모델별 공개 요금부터 계약 조건까지.<br>GPU 도입에 필요한 정보를 확인하세요.</p>
-          <div class="hc-hero-actions"><a href="#/catalog" class="hc-primary">가격 비교</a><a href="#/catalog" class="hc-secondary">GPU 카탈로그</a></div>
+          <div class="hc-hero-actions"><a href="/catalog" class="hc-primary">가격 비교</a><a href="/catalog" class="hc-secondary">GPU 카탈로그</a></div>
         </div>
         <div class="hc-hero-foot"><button id="hcExplore" class="hc-scroll" type="button" @click="explore">가격 검색 <span class="hc-scroll-line" aria-hidden="true"></span></button></div>
       </section>
@@ -124,13 +124,13 @@ const icons = {
           <div class="ho-shortcuts">
             <span>빠른 탐색</span>
             <a v-for="model in models.slice(0, 3)" :key="model" :href="catalogModelListUrl(model)">{{ model }}</a>
-            <a href="#/dashboard/general/aws-oracle">AWS · Oracle 비교</a>
+            <a href="/dashboard/general/aws-oracle">AWS · Oracle 비교</a>
           </div>
           <div class="ho-statbar">
-            <a href="#/catalog"><strong>{{ models.length }}</strong><span>조사 대상 GPU</span></a>
-            <a href="#/catalog"><strong>{{ pricedModels.size }}</strong><span>가격 확보 모델</span></a>
-            <a href="#/dashboard"><strong>{{ pricedProviders.size }}</strong><span>가격 확보 사업자</span></a>
-            <a href="#/trend"><strong>{{ pricedOffers.toLocaleString() }}</strong><span>가격 확보 오퍼</span></a>
+            <a href="/catalog"><strong>{{ models.length }}</strong><span>조사 대상 GPU</span></a>
+            <a href="/catalog"><strong>{{ pricedModels.size }}</strong><span>가격 확보 모델</span></a>
+            <a href="/dashboard"><strong>{{ pricedProviders.size }}</strong><span>가격 확보 사업자</span></a>
+            <a href="/trend"><strong>{{ pricedOffers.toLocaleString() }}</strong><span>가격 확보 오퍼</span></a>
             <div class="ho-updated"><span>최근 수집일 · KST</span><b>{{ homeDate(latest) }}</b></div>
           </div>
         </section>
@@ -138,14 +138,14 @@ const icons = {
         <section class="hc-gateway" aria-labelledby="hcGatewayTitle">
           <div class="hc-gateway-heading"><p class="hc-eyebrow">GPU 서비스</p><h2 id="hcGatewayTitle">정보를 찾고, 조건을 비교하고,<br>사업성을 검토합니다.</h2></div>
           <div class="hc-gateway-grid">
-            <a class="hc-gateway-card hc-catalog" href="#/catalog"><img src="/static/img/cloud-infrastructure-white.png" alt="" loading="lazy"><div><span>GPU 카탈로그</span><h3>모델별 사양과<br>공개 요금</h3><p>B300 · GB300 · VR200</p></div><span class="hc-gateway-cta">카탈로그 보기</span></a>
-            <a class="hc-gateway-card hc-providers" href="#/dashboard/general/aws-oracle"><img src="/static/img/gpu-datacenter-hero.jpg" alt="" loading="lazy"><div><span>사업자 비교</span><h3>같은 GPU,<br>다른 이용 조건</h3><p>AWS · Oracle</p></div><span class="hc-gateway-cta">사업자별 요금 보기</span></a>
-            <a class="hc-gateway-card hc-business-card" href="#/cost"><span class="hc-ribbon" aria-hidden="true"></span><div><span>사업성 검토</span><h3>청구서 분석<br>원가 검토</h3><p>가동률과 제안가에 따른 사업성 검토</p></div><span class="hc-gateway-cta">사업성 검토하기</span></a>
+            <a class="hc-gateway-card hc-catalog" href="/catalog"><img src="/static/img/cloud-infrastructure-white.png" alt="" loading="lazy"><div><span>GPU 카탈로그</span><h3>모델별 사양과<br>공개 요금</h3><p>B300 · GB300 · VR200</p></div><span class="hc-gateway-cta">카탈로그 보기</span></a>
+            <a class="hc-gateway-card hc-providers" href="/dashboard/general/aws-oracle"><img src="/static/img/gpu-datacenter-hero.jpg" alt="" loading="lazy"><div><span>사업자 비교</span><h3>같은 GPU,<br>다른 이용 조건</h3><p>AWS · Oracle</p></div><span class="hc-gateway-cta">사업자별 요금 보기</span></a>
+            <a class="hc-gateway-card hc-business-card" href="/cost"><span class="hc-ribbon" aria-hidden="true"></span><div><span>사업성 검토</span><h3>청구서 분석<br>원가 검토</h3><p>가동률과 제안가에 따른 사업성 검토</p></div><span class="hc-gateway-cta">사업성 검토하기</span></a>
           </div>
         </section>
 
         <section class="ho-section" aria-labelledby="hoModels">
-          <div class="ho-section-heading"><div><p class="hc-eyebrow">수집 가격</p><h2 id="hoModels">GPU 모델별 가격</h2></div><a class="ho-text-link" href="#/catalog">전체 GPU 카탈로그</a></div>
+          <div class="ho-section-heading"><div><p class="hc-eyebrow">수집 가격</p><h2 id="hoModels">GPU 모델별 가격</h2></div><a class="ho-text-link" href="/catalog">전체 GPU 카탈로그</a></div>
           <p class="ho-section-description">수집된 온디맨드 요금입니다. 상품 구성과 지역이 다른 참고 가격으로, 세부 조건은 가격 비교에서 확인할 수 있습니다.</p>
           <div class="ho-gpu-grid">
             <article v-for="item in cards" :key="item.model" class="ho-gpu-card">
@@ -172,16 +172,16 @@ const icons = {
         <section class="ho-section" aria-labelledby="hoTools">
           <div class="ho-section-heading"><div><p class="hc-eyebrow">가격 분석</p><h2 id="hoTools">조건과 변화까지 확인합니다.</h2></div></div>
           <div class="ho-tool-grid">
-            <a href="#/dashboard/general/aws-oracle" class="ho-tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" v-html="icons.compare"></svg><h3>사업자별 가격 비교</h3><p>AWS와 Oracle의 상품 구성과<br>GPU당 요금을 비교합니다.</p><span>AWS · Oracle</span></a>
-            <a href="#/discounts" class="ho-tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" v-html="icons.contract"></svg><h3>계약 할인·견적</h3><p>우리 판매단가와 할인율로<br>3년·5년 예상 견적을 계산합니다.</p><span>사용자 할인율 · 경쟁사 가격 참고</span></a>
-            <a href="#/trend" class="ho-tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" v-html="icons.history"></svg><h3>가격 관측 이력</h3><p>수집 시점별 가격 변동과<br>원본 출처를 확인합니다.</p><span>수집 시각 · 가격 근거</span></a>
+            <a href="/dashboard/general/aws-oracle" class="ho-tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" v-html="icons.compare"></svg><h3>사업자별 가격 비교</h3><p>AWS와 Oracle의 상품 구성과<br>GPU당 요금을 비교합니다.</p><span>AWS · Oracle</span></a>
+            <a href="/discounts" class="ho-tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" v-html="icons.contract"></svg><h3>계약 할인·견적</h3><p>우리 판매단가와 할인율로<br>3년·5년 예상 견적을 계산합니다.</p><span>사용자 할인율 · 경쟁사 가격 참고</span></a>
+            <a href="/trend" class="ho-tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" v-html="icons.history"></svg><h3>가격 관측 이력</h3><p>수집 시점별 가격 변동과<br>원본 출처를 확인합니다.</p><span>수집 시각 · 가격 근거</span></a>
           </div>
         </section>
 
         <section class="ho-section ho-coverage" aria-labelledby="hoCoverage">
-          <div class="ho-section-heading"><div><h2 id="hoCoverage">수집 사업자 현황</h2></div><a class="ho-text-link" href="#/trend">가격 이력 보기</a></div>
+          <div class="ho-section-heading"><div><h2 id="hoCoverage">수집 사업자 현황</h2></div><a class="ho-text-link" href="/trend">가격 이력 보기</a></div>
           <div class="ho-provider-grid">
-            <a v-for="provider in providerCards" :key="provider.id" class="ho-provider" :href="'#/catalog/providers/' + encodeURIComponent(provider.id)">
+            <a v-for="provider in providerCards" :key="provider.id" class="ho-provider" :href="'/catalog/providers/' + encodeURIComponent(provider.id)">
               <span class="ho-provider-mark" :class="provider.id">{{ provider.mark }}</span>
               <div><h3>{{ provider.name }}</h3><p>{{ provider.summary }}</p></div>
               <span class="ho-provider-state">{{ provider.state }}</span>
@@ -194,7 +194,7 @@ const icons = {
             <p class="hc-eyebrow">사업성 검토</p>
             <h2>GPU 서비스의<br>사업성을 검토합니다.</h2>
             <p>원가와 가동률을 기준으로<br>제안가, 손익, IRR을 산정합니다.</p>
-            <div><a class="ho-button" href="#/cost">원가 분석</a></div>
+            <div><a class="ho-button" href="/cost">원가 분석</a></div>
           </div>
           <img src="/static/img/cloud-infrastructure-white.png" alt="흰 배경에 자연스럽게 어우러진 클라우드 서버 인프라 이미지" loading="lazy">
         </section>

@@ -1,10 +1,10 @@
 <script setup>
-// GPU 탐색·가격 비교 (#/catalog). 기존 gpu-explorer.js + research-workspace.js catalog()/modelDetail().
-//  #/catalog                      모델·사업자 목록
-//  #/catalog/models/<모델>?…      목록을 그 모델로 좁힌 바로가기 (side/region/offer 로 두 사업자 지정 가능)
-//  #/catalog/providers/<id>       사업자 탭을 그 사업자로 좁힌 바로가기
-//  #/catalog/provider/<id>        사업자 상품 목록
-//  #/catalog/gpu/<모델>?provider&term  모델 상세 (가격 추이 + 상품 조건 비교)
+// GPU 탐색·가격 비교 (/catalog). 기존 gpu-explorer.js + research-workspace.js catalog()/modelDetail().
+//  /catalog                      모델·사업자 목록
+//  /catalog/models/<모델>?…      목록을 그 모델로 좁힌 바로가기 (side/region/offer 로 두 사업자 지정 가능)
+//  /catalog/providers/<id>       사업자 탭을 그 사업자로 좁힌 바로가기
+//  /catalog/provider/<id>        사업자 상품 목록
+//  /catalog/gpu/<모델>?provider&term  모델 상세 (가격 추이 + 상품 조건 비교)
 import { computed, ref, shallowRef, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import FxPrice from '../components/FxPrice.vue';
@@ -125,7 +125,7 @@ function exportOffers() {
   downloadCSV('GPU_catalog.csv', ['모델', '사업자', '상품', '리전', '계약', '약정개월', 'GPU수', 'USD_GPU시간', '수집UTC', '관측ID', '출처'],
     rows.value.map(r => [r.model_name, r.provider_name, r.original_product_name, r.region_code, r.contract_product_type, r.commitment_months, r.gpu_count, r.display_price, r.collected_at, r.observation_id, r.source_url]));
 }
-const offerLink = r => `#/catalog/gpu/${encodeURIComponent(r.model_name)}?${new URLSearchParams({ provider: r.provider_name, term: r.contract_type })}`;
+const offerLink = r => `/catalog/gpu/${encodeURIComponent(r.model_name)}?${new URLSearchParams({ provider: r.provider_name, term: r.contract_type })}`;
 
 // 모델 상세: 상품 조건 필터와 그래프 범위
 const selection = computed(() => {
@@ -185,7 +185,7 @@ function onComparisonChange(current) {
         <div><span>수집된 가격 오퍼</span><strong>{{ overview.offers }}<small>개</small></strong><p>온디맨드 · 스팟 · 장기약정</p></div>
         <CollectionCard :rows="candidates" />
       </section>
-      <a v-if="detailProvider" class="rw-back" href="#/catalog">전체 GPU 카탈로그</a>
+      <a v-if="detailProvider" class="rw-back" href="/catalog">전체 GPU 카탈로그</a>
       <div v-else class="cp-explorer-head"><h2>모델과 사업자</h2>
         <div class="cp-modes" role="group" aria-label="카탈로그 종류">
           <button class="mv-btn" :class="{ primary: C.tab === 'models' }" type="button" data-rw-cat="models" :aria-pressed="String(C.tab === 'models')" @click="setTab('models')">GPU 모델</button>
@@ -230,7 +230,7 @@ function onComparisonChange(current) {
           <thead><tr><th v-for="title in ['GPU 모델', '세대 / 상품 메모리', '수집 단가 범위 · 참고', '가격 확보 사업자', '수집 오퍼', '상세 보기']" :key="title" scope="col">{{ title }}</th></tr></thead>
           <tbody>
             <tr v-for="m in modelRows" :key="m.model" :class="{ 'rw-model-empty': !m.prices.length }">
-              <td><a class="cp-product rw-model-link" :href="`#/catalog/gpu/${encodeURIComponent(m.model)}`"><img src="/static/icons/nvidia.svg" alt="NVIDIA"><div><b>{{ m.model }}</b><span>NVIDIA GPU</span></div></a></td>
+              <td><a class="cp-product rw-model-link" :href="`/catalog/gpu/${encodeURIComponent(m.model)}`"><img src="/static/icons/nvidia.svg" alt="NVIDIA"><div><b>{{ m.model }}</b><span>NVIDIA GPU</span></div></a></td>
               <td><b>{{ m.gens.join(' · ') || '사양 미확보' }}</b><span v-if="m.vram.length">{{ m.vram.map(x => x.toLocaleString()).join(' / ') }} GB/GPU · <span class="rw-nowrap">수집 상품 기준</span></span></td>
               <td class="cp-price rw-model-price">
                 <template v-if="m.prices.length"><strong>{{ money(m.lowest) }}<template v-if="m.highest !== m.lowest"><span class="rw-range-sep" aria-label="부터">–</span>{{ money(m.highest) }}</template></strong><span>USD / GPU·시간</span></template>
@@ -238,7 +238,7 @@ function onComparisonChange(current) {
               </td>
               <td><span v-if="m.providers.length" class="rw-provider-list"><span v-for="name in m.providers" :key="name">{{ name }}</span></span><span v-else class="rw-missing">미확보</span></td>
               <td><b v-if="m.offers">{{ m.offers }}개</b><span v-else class="rw-missing">0개</span></td>
-              <td><a class="mv-btn" :href="`#/catalog/gpu/${encodeURIComponent(m.model)}`">상품·가격 보기</a></td>
+              <td><a class="mv-btn" :href="`/catalog/gpu/${encodeURIComponent(m.model)}`">상품·가격 보기</a></td>
             </tr>
             <tr v-if="!modelRows.length"><td colspan="6"><div class="rw-empty"><strong>검색 조건에 맞는 모델이 없습니다.</strong><p>미확보는 0원이나 미판매를 뜻하지 않습니다. 다른 조건을 선택해 주세요.</p></div></td></tr>
           </tbody>
@@ -254,7 +254,7 @@ function onComparisonChange(current) {
               <td><b>{{ [...new Set(p.rows.map(r => r.model_name))].join(' · ') || '미확보' }}</b></td>
               <td><b>{{ count(p.rows, 'offer_id') }}개</b></td>
               <td>{{ count(p.rows, 'country_code') }}개 국가</td>
-              <td><a class="mv-btn" :href="`#/catalog/provider/${encodeURIComponent(p.id)}`">상품 보기</a></td>
+              <td><a class="mv-btn" :href="`/catalog/provider/${encodeURIComponent(p.id)}`">상품 보기</a></td>
             </tr>
             <tr v-if="!providerRows.length"><td colspan="5"><div class="rw-empty"><strong>일치하는 사업자가 없습니다.</strong><p>미확보는 0원이나 미판매를 뜻하지 않습니다. 다른 조건을 선택해 주세요.</p></div></td></tr>
           </tbody>
