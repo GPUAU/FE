@@ -1,0 +1,163 @@
+# GPUAU 전체 로컬 실행 (FE + BE + cost-agent + query-agent + PostgreSQL)
+#
+# 세 저장소(FE, BE, AI)를 같은 폴더 아래에 나란히 두고 이 폴더에서 실행한다.
+#   cp .env.example .env      # 키 입력 (비워 둬도 화면은 뜬다)
+#   docker compose up -d --build
+#   → http://127.0.0.1:8088
+#
+# 저장소 폴더 이름이 FE·BE·AI가 아니면(예: zip을 풀어 생긴 BE-main) .env의 BE_DIR·AI_DIR을 바꾼다.
+# 자세한 내용은 같은 폴더의 README.md.
+
+name: gpuau
+
+include:
+  # DB는 AI 저장소의 로컬 DB 정의(pgvector/pgvector:pg18, 127.0.0.1:5435, gpu_erd)를 그대로 쓴다.
+  # AI 폴더에서 `docker compose up -d`로 띄운 DB와 같은 컨테이너·볼륨이다.
+  - path: ${AI_DIR:-../../AI}/docker-compose.yml
+
+x-collector-build: &collector-build
+  context: ${AI_DIR:-../../AI}/collector
+  dockerfile_inline: |
+    FROM python:3.12-slim
+    ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+    WORKDIR /src
+    COPY pyproject.toml ./
+    COPY src ./src
+    RUN pip install --no-cache-dir .
+    WORKDIR /work
+
+x-query-agent-build: &query-agent-build
+  context: ${AI_DIR:-../../AI}/query-agent
+  additional_contexts:
+    schema: ${AI_DIR:-../../AI}/collector/src/gpu_collector/sql
+
+services:
+  # 1) ERD 스키마(DDL·seed). 빈 DB에만 DDL을 적용하고 seed는 매번 맞춘다(여러 번 돌려도 된다).
+  schema:
+    build: *collector-build
+    image: gpuau-local/collector
+    command: ["python", "-m", "gpu_collector.erd", "init"]
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/gpu_erd
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  # 2) query-agent용 조회 뷰(agent 스키마)와 템플릿 테이블. 여러 번 돌려도 된다.
+  query-agent-setup:
+    build: *query-agent-build
+    image: gpuau-local/query-agent
+    command: ["sh", "-c", "python -m app.template_admin views && python -m app.template_admin init"]
+    environment:
+      QUERY_DATABASE_URL: postgresql://postgres:postgres@db:5432/gpu_erd
+      EMBEDDING_MODEL: ""
+    depends_on:
+      schema:
+        condition: service_completed_successfully
+    restart: "no"
+
+  # 3) Spring BE. local 프로필(화면용 공개 API 허용, Swagger 켬). 컨테이너 안에서는 0.0.0.0에 바인딩한다.
+  backend:
+    build:
+      context: ${BE_DIR:-../../BE}
+    image: gpuau-local/backend
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      SERVER_ADDRESS: 0.0.0.0
+      SERVER_PORT: "8080"
+      DATABASE_URL: jdbc:postgresql://db:5432/gpu_erd
+      DATABASE_USER: postgres
+      DATABASE_PASSWORD: postgres
+      # 환율은 BE가 직접 받지 않고 DB에서 읽는다(collector의 `collect fx`가 적재).
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-18092}:8080"   # Swagger: http://127.0.0.1:18092/swagger-ui.html
+    depends_on:
+      schema:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # 4) 원가 에이전트. 키가 없으면 규칙 매퍼로 동작한다(MAPPER=auto).
+  cost-agent:
+    build:
+      context: ${AI_DIR:-../../AI}/cost-agent
+    image: gpuau-local/cost-agent
+    environment:
+      SPRING_URL: http://backend:8080
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-6.2-astra}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      MAPPER: ${COST_AGENT_MAPPER:-auto}
+      LANGSMITH_API_KEY: ${LANGSMITH_API_KEY:-}
+      LANGSMITH_TRACING: ${LANGSMITH_TRACING:-false}
+      LANGSMITH_PROJECT: gpuau-cost-agent
+    volumes:
+      - cost_agent_templates:/data/templates
+    ports:
+      - "127.0.0.1:${COST_AGENT_PORT:-18096}:8000"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  # 5) 가격 질의 챗봇(Copilot). OPENAI_API_KEY가 없으면 자리 표시 값으로 뜨고,
+  #    질문하면 "AI 서버에 연결하지 못했어요" 오류 문구를 돌려준다(키를 넣고 다시 시작하면 답한다).
+  query-agent:
+    build: *query-agent-build
+    image: gpuau-local/query-agent
+    environment:
+      QUERY_DATABASE_URL: postgresql://postgres:postgres@db:5432/gpu_erd
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-not-set}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-6.2-astra}
+      ROUTER_MODEL: ${ROUTER_MODEL:-}
+      REVIEW_MODEL: ${REVIEW_MODEL:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
+      LANGSMITH_API_KEY: ${LANGSMITH_API_KEY:-}
+      LANGSMITH_TRACING: ${LANGSMITH_TRACING:-false}
+      LANGSMITH_PROJECT: gpuau-query-agent
+    ports:
+      - "127.0.0.1:${QUERY_AGENT_PORT:-18097}:8000"
+    depends_on:
+      query-agent-setup:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # 6) FE (배포와 같은 nginx 이미지). /api/v1 → backend, /agent → cost-agent, /query → query-agent
+  frontend:
+    build:
+      context: ${FE_DIR:-..}
+    image: gpuau-local/frontend
+    environment:
+      BACKEND_URL: http://backend:8080
+      AGENT_URL: http://cost-agent:8000
+      QUERY_AGENT_URL: http://query-agent:8000
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8088}:8080"
+    depends_on:
+      - backend
+      - cost-agent
+      - query-agent
+    restart: unless-stopped
+
+  # 가격 수집기(필요할 때만 실행). 예: docker compose run --rm collector collect azure
+  collector:
+    build: *collector-build
+    image: gpuau-local/collector
+    profiles: ["tools"]
+    entrypoint: ["python", "-m", "gpu_collector.erd"]
+    command: ["report"]
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/gpu_erd
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      KOREAEXIM_API_KEY: ${KOREAEXIM_API_KEY:-}
+      HYPERSTACK_API_KEY: ${HYPERSTACK_API_KEY:-}
+      CACHE_DIR: /work/cache
+    volumes:
+      - collector_cache:/work/cache
+    depends_on:
+      schema:
+        condition: service_completed_successfully
+
+volumes:
+  cost_agent_templates:
+  collector_cache:

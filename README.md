@@ -19,8 +19,20 @@ GPU 클라우드 가격 비교 화면입니다. Vue 3 앱(`web/`) 하나로 되�
 | `k8s/` | 쿠버네티스 배포 정의 |
 | `ui-spec/` | 디자인·화면·접근성 명세 |
 | `docs/` | Vue 이전 기록 |
+| `local/` | FE·BE·AI 전체 로컬 실행 (Docker Compose) |
 
-## 실행
+## 전체 로컬 실행 (FE + BE + AI)
+
+세 저장소를 나란히 두고 `local/`에서 Docker로 한 번에 띄운다. 키는 `local/.env`에 넣는다.
+
+```sh
+cd local
+./start.sh        # 또는: cp .env.example .env && docker compose up -d --build
+```
+
+화면: http://127.0.0.1:8088 — 자세한 내용(키, 가격 데이터 넣기, 개발 모드, 문제 해결)은 [`local/README.md`](local/README.md).
+
+## 실행 (FE만)
 
 Node 20.19 이상.
 
