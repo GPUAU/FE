@@ -79,7 +79,18 @@ docker compose up -d --build
 
 ## 4. 가격 데이터 넣기
 
-새 DB에는 사업자·모델 같은 기준 정보만 있고 가격이 없다(화면에 0개·미확보로 보인다). 공개 원천에서 한 번 수집한다.
+새 DB에는 사업자·모델 같은 기준 정보만 있고 가격이 없다(화면에 0개·미확보로 보인다).
+
+### 운영 RDS 데이터 옮기기 (권장)
+
+```bash
+./rds-dump.sh      # RDS public 스키마 → data/gpu_erd.dump (kubectl, ~/.kube/u1-3.yaml, 학교망 필요. RDS는 읽기만)
+./restore.sh       # data/gpu_erd.dump → 로컬 gpu_erd (기존 로컬 데이터 교체, 조회 뷰 재생성, 앱 재기동)
+```
+
+윈도우는 `rds-dump.bat`, `restore.bat`(PowerShell `>`는 덤프를 깨뜨린다). `data/gpu_erd.dump`가 있으면 `start.sh`가 처음 실행할 때(가격 0건) 자동으로 적재한다. 덤프는 Git에 올리지 않는다.
+
+### 공개 원천에서 직접 수집
 
 ```bash
 ./collect.sh                 # 키 없이 되는 azure·verda·nebius·oracle·scaleway + .env에 키가 있는 fx·aws·hyperstack

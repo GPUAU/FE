@@ -58,10 +58,19 @@ else
   docker compose up -d --build
 fi
 
+# data/gpu_erd.dump가 있고 로컬 DB에 가격이 하나도 없으면 덤프를 자동으로 넣는다(처음 실행 때)
+if [ -f data/gpu_erd.dump ]; then
+  n="$(docker compose exec -T db psql -U postgres -d gpu_erd -tAc 'select count(*) from price_observation' 2>/dev/null || echo 0)"
+  if [ "${n:-0}" = "0" ]; then
+    echo "data/gpu_erd.dump를 로컬 DB에 적재합니다"
+    ./restore.sh data/gpu_erd.dump
+  fi
+fi
+
 port="$(current WEB_PORT)"; port="${port:-8088}"
 echo
 docker compose ps
 echo
 echo "화면:    http://127.0.0.1:${port}"
 echo "Swagger: http://127.0.0.1:$(current BACKEND_PORT | sed 's/^$/18092/')/swagger-ui.html"
-echo "가격 데이터 넣기: ./collect.sh   (README.md '가격 데이터 넣기')"
+echo "데이터 넣기: ./rds-dump.sh → ./restore.sh (운영 RDS) 또는 ./collect.sh (공개 원천)"
