@@ -77,7 +77,7 @@ export function jobProgressText(job) {
 }
 
 /**
- * 세션 시작. 스캔 PDF OCR은 수 분 걸릴 수 있어 서버 백그라운드 작업(/agent/jobs)으로 맡기고 진행률을 받아 온다.
+ * 세션 시작. 여러 문서 분석은 수 분 걸릴 수 있어 서버 백그라운드 작업(/agent/jobs)으로 맡기고 진행률을 받아 온다.
  * onProgress(job)로 진행 상황을 알리고, cancelled()가 참이면 기다리기를 멈춘다. 서버가 예전 버전이면(404·405) 기다리는 방식으로.
  */
 export async function startSession(fileOrFiles, goal, fetchImpl = fetch, { onProgress, cancelled, wait = sleep } = {}) {
@@ -138,7 +138,7 @@ export function renderStart(models = []) {
         <span class="ca-document" aria-hidden="true"><svg viewBox="0 0 48 56" fill="none"><path d="M8 2h22l12 12v38a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M30 2v12h12M15 25h18M15 32h18M15 39h10"/></svg></span>
         <strong>청구서·부서 문서를 여기에 놓으세요</strong>
         <span class="ca-upload-sub">또는 <span class="ca-file-action">파일 선택</span></span>
-        <small>XLSX, CSV, PDF (스캔본은 서버 안에서 OCR) · 파일당 최대 5MB · 여러 개를 함께 올리면 원가 기준표로 합칩니다</small>
+        <small>XLSX, CSV, 텍스트 PDF (스캔본은 받지 않음) · 파일당 최대 5MB · 여러 개를 함께 올리면 원가 기준표로 합칩니다</small>
         <span class="ca-file" data-ca-filename aria-live="polite"></span>
       </label>
       <div class="ca-start-footer"><span>파일 등록 후 분석을 시작할 수 있습니다.</span><button type="button" class="ca-btn ca-btn-primary" data-ca-start disabled>청구서 분석 시작 <span aria-hidden="true">→</span></button></div>
